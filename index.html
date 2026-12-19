@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#faf7ef">
+  <meta name="description" content="我是 LSJ，这里展示我为自学做的开源 AI 工具，包括 STG Desk、StepsToGreat、STG Learning 和 Steps2Great Skill。">
+  <title>LSJ 的作品集 · 开源学习工具</title>
+  <link rel="canonical" href="https://wildcat430524.github.io/">
+  <meta property="og:title" content="LSJ 的作品集">
+  <meta property="og:description" content="为自学做的几款开源 AI 工具。">
+  <meta property="og:image" content="https://wildcat430524.github.io/assets/coast.webp">
+  <meta property="og:url" content="https://wildcat430524.github.io/">
+  <link rel="icon" href="assets/cat.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/jakarta.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/noto.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script src="site.js" defer></script>
+</head>
+<body id="home">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="github" viewBox="0 0 24 24">
+      <path fill="currentColor" stroke="none" d="M12 .7a11.6 11.6 0 0 0-3.67 22.6c.58.1.79-.25.79-.56v-2.17c-3.23.7-3.91-1.37-3.91-1.37-.53-1.33-1.29-1.68-1.29-1.68-1.05-.72.08-.71.08-.71 1.16.08 1.78 1.19 1.78 1.19 1.04 1.78 2.72 1.27 3.38.97.11-.75.41-1.27.74-1.56-2.57-.29-5.28-1.29-5.28-5.73 0-1.27.46-2.31 1.2-3.12-.12-.29-.52-1.47.12-3.06 0 0 .98-.31 3.2 1.19a11.1 11.1 0 0 1 5.81 0c2.22-1.5 3.2-1.19 3.2-1.19.64 1.59.24 2.77.12 3.06.75.81 1.2 1.85 1.2 3.12 0 4.45-2.71 5.43-5.3 5.72.42.36.79 1.06.79 2.15v3.19c0 .31.21.67.8.56A11.6 11.6 0 0 0 12 .7Z"/>
+    </symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></symbol>
+    <symbol id="sunburst" viewBox="0 0 48 50" stroke="none">
+      <path fill="currentColor" d="M3 20C3 15 6-2 10 1s1 13-4 20q-3 3-3-1ZM16 26C18 21 32 5 35 9s-10 15-17 19q-4 1-2-2ZM24 37c6-3 24-8 23-2s-17 6-23 5q-3-1 0-3Z"/>
+    </symbol>
+    <symbol id="underline" viewBox="0 0 120 16" preserveAspectRatio="none" stroke="none">
+      <path fill="currentColor" d="M1 11C26 1 83-4 117 6q5 2 0 4C74 8 41 9 6 16q-8 1-5-5Z"/>
+    </symbol>
+  </svg>
+  <a class="skip" href="#works" data-en="Skip to projects">跳到作品</a>
+  <header class="container">
+    <a class="brand" href="#home"><img src="assets/cat.svg" width="42" height="42" alt="">LSJ</a>
+    <nav aria-label="主导航" data-en-label="Main navigation">
+      <a href="#home" aria-current="location" data-en="Home">首页</a>
+      <a href="#works" data-en="Work">作品</a>
+      <a href="#about" data-en="About">关于我</a>
+    </nav>
+    <button class="language" type="button" aria-label="Switch to English">
+      <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.3" ry="9.5"/><path d="M2.5 12h19"/></svg>
+      <span>EN</span>
+    </button>
+  </header>
+  <main class="container">
+    <section class="hero" aria-labelledby="greeting">
+      <div class="intro">
+        <h1 id="greeting"><span data-en="Hi, I’m">你好，我是</span> <span class="name">LSJ<svg aria-hidden="true" class="rays"><use href="#sunburst"/></svg><svg aria-hidden="true" class="stroke"><use href="#underline"/></svg></span></h1>
+        <p><span data-en="I like writing code and exploring how we learn.">我喜欢写代码，也喜欢琢磨怎么学得更好。</span><br><span data-en="I build open-source AI tools for self-study.">这里是我为自学做的几款开源 AI 工具。</span></p>
+        <div class="actions">
+          <a class="primary" href="#works"><span data-en="See my work">查看作品</span><svg class="icon down" aria-hidden="true"><use href="#arrow"/></svg></a>
+          <a class="out" href="https://github.com/wildcat430524" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#github"/></svg>GitHub<svg class="icon small" aria-hidden="true"><use href="#external"/></svg></a>
+        </div>
+      </div>
+      <img class="coast" src="assets/coast.webp" width="1536" height="1024" fetchpriority="high" alt="一只系红领巾的黑猫，在海边的草坡上敲代码" data-en-alt="A black cat in a red scarf coding on a grassy bluff by the sea">
+    </section>
+
+    <section id="works" aria-labelledby="works-title">
+      <div class="section-head">
+        <h2 id="works-title"><span data-en="Selected work">精选作品</span><svg class="stroke" aria-hidden="true"><use href="#underline"/></svg></h2>
+        <div class="view" role="group" aria-label="作品布局" data-en-label="Project layout">
+          <button type="button" aria-pressed="true" data-mode="grid" aria-label="网格视图" data-en-label="Grid view">
+            <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.4"/><rect x="14" y="3" width="7" height="7" rx="1.4"/><rect x="3" y="14" width="7" height="7" rx="1.4"/><rect x="14" y="14" width="7" height="7" rx="1.4"/></svg>
+          </button>
+          <button type="button" aria-pressed="false" data-mode="list" aria-label="列表视图" data-en-label="List view">
+            <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M9 5h12M9 12h12M9 19h12M3 5h1m-1 7h1m-1 7h1"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="projects" data-layout="grid">
+        <article id="desk">
+          <div class="art" aria-hidden="true"></div>
+          <h3><a href="https://github.com/wildcat430524/STG-Desk">STG Desk</a></h3>
+          <p data-en="Read a lesson and write answers side by side. Come back to your draft right where you left it.">把讲义和答题区放在同一个窗口。关掉再打开，草稿和阅读位置都还在。</p>
+          <span class="type" data-en="Desktop app">桌面应用</span>
+          <svg class="icon next" aria-hidden="true"><use href="#arrow"/></svg>
+          <template>
+            <p data-en="When I work through a programming lesson, I often jump back to earlier examples. In STG Desk I can look up an old answer, check its feedback, then return to my unfinished exercise. The entire course lives in a local folder.">学编程时，我经常写到一半，想回头看看前面讲过的例子。在 STG Desk 里，可以翻回旧题，对照当时的回答和反馈，再回来接着写。整门课都保存在本地文件夹里。</p>
+            <img src="assets/projects/desk.png" width="1614" height="1062" alt="STG Desk 的 Python 入门讲义与右侧作答区" data-en-alt="Python lesson and answer pane in STG Desk">
+          </template>
+        </article>
+        <article id="steps">
+          <div class="art" aria-hidden="true"></div>
+          <h3><a href="https://github.com/wildcat430524/StepsToGreat">StepsToGreat</a></h3>
+          <p data-en="A Markdown routine for studying with AI. Practice a few questions at a time and take your progress to another model.">用 Markdown 记录每一轮练习。换个 AI 打开同一份资料，就能接着学。</p>
+          <span class="type" data-en="Learning protocol">学习协议</span>
+          <svg class="icon next" aria-hidden="true"><use href="#arrow"/></svg>
+          <template>
+            <p data-en="An AI tutor gives you one to three questions per round. Your first answer and later corrections stay separate so you can trace how your thinking changed. A new session can pick up the next exercise from those same files.">每轮只做一到三道题。最初的答案和后来的订正分开保存，复习时能看出自己在哪一步想错了。下次开始新对话，AI 可以读这些文件，继续出题。</p>
+            <img src="assets/projects/steps.png" width="1600" height="674" alt="StepsToGreat 的课程目录、作答、反馈和进度记录" data-en-alt="StepsToGreat course files, answers, feedback and progress">
+          </template>
+        </article>
+        <article id="workbench">
+          <div class="art" aria-hidden="true"></div>
+          <h3><a href="https://github.com/wildcat430524/dsh-stg">STG Learning</a></h3>
+          <p data-en="A learning workspace inside DSH. Select a tricky line in a lesson and ask about it in context.">在 DSH 里边读讲义边提问。选中没看懂的句子，提问时会自动带上原文。</p>
+          <span class="type" data-en="DSH plugin">DSH 插件</span>
+          <svg class="icon next" aria-hidden="true"><use href="#arrow"/></svg>
+          <template>
+            <p data-en="The STG Learning Workbench plugin keeps your course outline, lesson and conversation together. Select a line of code to discuss it with the tutor, then carry on with the exercise in the same workspace.">STG Learning Workbench 把课程目录、讲义和对话排在一起。比如读到一行没看懂的 Python 切片代码，选中它就能问导师。弄懂以后，留在原处继续做题。</p>
+            <img src="assets/projects/workbench.png" width="1576" height="990" alt="STG Learning Workbench 中的切片练习与对话栏" data-en-alt="A slicing exercise and chat panel in STG Learning Workbench">
+          </template>
+        </article>
+        <article id="skill">
+          <div class="art" aria-hidden="true"></div>
+          <h3><a href="https://github.com/wildcat430524/Steps2Great-skill">Steps2Great Skill</a></h3>
+          <p data-en="Start a lesson with your own material in an AI assistant. Export your notes and answers as a standalone project.">把资料交给 AI 助手就能开课，笔记和作答可以随时导出。</p>
+          <span class="type">Agent Skill</span>
+          <svg class="icon next" aria-hidden="true"><use href="#arrow"/></svg>
+          <template>
+            <p data-en="Install the skill once in a compatible assistant. In lightweight mode you only keep the learning files in your folder. Export the full protocol when you want to study offline, switch clients or open your course in STG Desk.">在支持 Skill 的 AI 助手里安装一次，就能用自己的材料开始练习。平时文件夹里只放学习资料和记录。想换客户端，或用 STG Desk 打开课程时，可以把完整的学习规则一起导出。</p>
+            <img src="assets/projects/skill.png" width="1600" height="571" alt="Steps2Great Skill 的轻量与独立两种工作区" data-en-alt="Lightweight and standalone study folders in Steps2Great Skill">
+          </template>
+        </article>
+      </div>
+    </section>
+
+    <section id="about" aria-labelledby="about-title">
+      <h2 id="about-title"><span data-en="About me">关于我</span><svg class="stroke" aria-hidden="true"><use href="#underline"/></svg></h2>
+      <div class="bio">
+        <p data-en="I’m LSJ. I started these projects with a question. Why should switching AI tools mean explaining what I’ve learned all over again?">我是 LSJ。做这几个项目的起点，是自学时的一个小麻烦。每换一次 AI，就得重新解释我学到了哪儿、做过哪些题。</p>
+        <p data-en="So I built a way to keep lessons, answers and corrections in plain files. Now I can read them on my desktop, ask questions in an AI assistant, and take the same folder with me when I switch tools.">所以我把讲义、作答和订正都存成普通文件。想安静读书时就打开桌面端，遇到问题再去问 AI。换工具时，带上同一个文件夹就好。</p>
+        <a class="out" href="https://github.com/wildcat430524" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#github"/></svg>@wildcat430524 <svg class="icon small" aria-hidden="true"><use href="#external"/></svg></a>
+      </div>
+    </section>
+  </main>
+  <footer class="container">
+    <span>© 2026 LSJ</span>
+    <a href="#home"><span data-en="Back to top">回到顶部</span><svg class="icon up" aria-hidden="true"><use href="#arrow"/></svg></a>
+  </footer>
+  <dialog aria-labelledby="project-title">
+    <div class="sheet">
+      <button class="close" type="button" aria-label="关闭" data-en-label="Close"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></svg></button>
+      <h2 id="project-title"></h2>
+      <div class="description"></div>
+      <div class="actions">
+        <a class="primary source" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#github"/></svg><span data-en="View source">查看源码</span></a>
+        <a class="out release" target="_blank" rel="noopener"><span data-en="Releases">发布版本</span><svg class="icon small" aria-hidden="true"><use href="#external"/></svg></a>
+      </div>
+    </div>
+  </dialog>
+</body>
+</html>
