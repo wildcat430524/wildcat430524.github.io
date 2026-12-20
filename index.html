@@ -22,7 +22,7 @@
     if ((!location.hash || location.hash === '#home') &&
         !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       let seen = false;
-      try { seen = sessionStorage.getItem('wildcat-intro') === 'v3'; } catch {}
+      try { seen = sessionStorage.getItem('wildcat-intro') === 'v4'; } catch {}
       if (!seen) {
         document.documentElement.dataset.opening = 'pending';
         setTimeout(() => {
@@ -31,9 +31,10 @@
       }
     }
   </script>
-  <link rel="stylesheet" href="style.css?v=6">
-  <script src="site.js?v=5" defer></script>
-  <script src="opening.js?v=4" defer></script>
+  <link rel="stylesheet" href="style.css?v=10">
+  <script src="sound.js?v=2" defer></script>
+  <script src="site.js?v=7" defer></script>
+  <script src="opening.js?v=9" defer></script>
 </head>
 <body id="home">
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -50,6 +51,31 @@
     </symbol>
     <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
     <symbol id="full" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
+    <symbol id="speaker" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/></symbol>
+    <symbol id="quiet" viewBox="0 0 24 24"><path d="m17 10 5 5m-5 0 5-5"/></symbol>
+    <symbol id="paw-postmark" viewBox="0 0 110 60">
+      <g stroke="currentColor" fill="none" stroke-width="2.2">
+        <circle cx="79" cy="30" r="26"/>
+        <circle cx="79" cy="30" r="21.5" stroke-dasharray="14 3 2 2 8 5" stroke-width="1.4"/>
+        <path d="M2 25q13 -8 24 -2t22-1M2 32q13 -8 24 -2t22 -1M2 39q13 -8 24 -2t22 -1"/>
+      </g>
+      <g fill="currentColor">
+        <ellipse cx="68" cy="28" rx="2.8" ry="4" transform="rotate(-25 68 28)"/>
+        <ellipse cx="75" cy="22" rx="3" ry="4.6"/>
+        <ellipse cx="83" cy="22" rx="3" ry="4.6"/>
+        <ellipse cx="90" cy="28" rx="2.8" ry="4" transform="rotate(25 90 28)"/>
+        <path d="M69 37Q69 34 75 30Q79 26 83 30Q89 34 89 37Q89 43 82 40Q79 39 76 40Q69 43 69 37Z"/>
+      </g>
+    </symbol>
+    <symbol id="sound" viewBox="0 0 24 24"><path d="M16 9q3 3 0 6M19 6q6 6 0 12"/></symbol>
+    <symbol id="aeroplane" viewBox="0 0 64 48" stroke-linejoin="round">
+      <path d="M3 15 61 3 37 44 25 30 16 39l2-16Z" fill="#fff8df" stroke="#fff8df" stroke-width="4"/>
+      <path fill="#ff6b38" d="M3 15 61 3 18 23Z"/>
+      <path fill="#ac311a" d="M18 23 61 3 16 39Z"/>
+      <path fill="#ffae64" d="M16 39 22 26 61 3Z"/>
+      <path fill="#eb4219" d="M22 26 61 3 37 44Z"/>
+      <path fill="#ffdf8b" d="m30 16 28-12-20 10ZM27 27 53 9 30 27Z"/>
+    </symbol>
     <!-- Colour plates for the gallery print: CMY multiplies on paper, RGB adds up at night. -->
     <filter id="plate-y" color-interpolation-filters="sRGB"><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 1 0 0  0 0 0 1 0"/></filter>
     <filter id="plate-m" color-interpolation-filters="sRGB"><feColorMatrix values="0 0 0 0 1  0 1 0 0 0  0 0 0 0 1  0 0 0 1 0"/></filter>
@@ -58,9 +84,18 @@
     <filter id="plate-g" color-interpolation-filters="sRGB"><feColorMatrix values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0"/></filter>
     <filter id="plate-b" color-interpolation-filters="sRGB"><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0"/></filter>
   </svg>
-  <div class="opening">
+  <div class="opening" role="group" aria-label="小猫的海边来信" data-en-label="A letter from the coast">
     <canvas aria-hidden="true"></canvas>
-    <button type="button"><span data-en="Skip">跳过</span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m5 6 6 6-6 6m8-12 6 6-6 6"/></svg></button>
+    <button class="skip-intro" type="button"><span data-en="Skip">跳过</span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m5 6 6 6-6 6m8-12 6 6-6 6"/></svg></button>
+    <button type="button" class="audio" aria-pressed="false" aria-label="音效" data-en-label="Sound effects" hidden>
+      <svg class="icon" aria-hidden="true"><use href="#speaker"/><use href="#quiet"/><use href="#sound"/></svg>
+      <span data-en="Sound">音效</span>
+    </button>
+    <label class="route">
+      <span class="path" aria-hidden="true"><i></i><i></i><i></i><svg><use href="#aeroplane"/></svg></span>
+      <input type="range" min="0" max="1000" value="0" aria-label="拖动纸飞机控制开场进度" data-en-label="Drag the paper plane to scrub the intro">
+      <span data-en="Drag the plane to move through the story">拖动纸飞机，控制小猫的脚步</span>
+    </label>
   </div>
   <a class="skip" href="#works" data-en="Skip to projects">跳到作品</a>
   <header>
@@ -72,6 +107,9 @@
       <a href="#about" data-en="About">关于我</a>
     </nav>
     <div class="tools">
+      <button type="button" class="audio" aria-pressed="false" aria-label="音效" data-en-label="Sound effects" hidden>
+        <svg class="icon" aria-hidden="true"><use href="#speaker"/><use href="#quiet"/><use href="#sound"/></svg>
+      </button>
       <button type="button" class="language" aria-label="Switch to English"><span>EN</span></button>
       <button type="button" class="theme" aria-label="夜间模式" data-en-label="Night mode" aria-pressed="false">
         <svg class="icon moon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.9 13.3a9.3 9.3 0 0 1-10.3-10A9.1 9.1 0 1 0 20.9 13.3Z"/><path d="M17 3v5m-2.5-2.5h5"/></svg>
@@ -83,16 +121,26 @@
   <main>
     <section class="hero" aria-labelledby="greeting">
       <div class="coast" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <div class="weather" aria-hidden="true">
+        <div class="steam"><i></i><i></i><i></i></div>
+        <div class="beacon"></div>
+      </div>
+      <button type="button" hidden class="sundial" aria-label="切换昼夜" data-en-label="Switch day and night">
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <circle cx="50" cy="50" r="43"/><circle cx="50" cy="50" r="48" stroke-dasharray="1 5.28"/>
+          <path d="M50 -1q1 8 6 9-5 1-6 9-1-8-6-9 5-1 6-9ZM50 83q1 8 6 9-5 1-6 9-1-8-6-9 5-1 6-9ZM0 50l8-4 8 4-8 4zm84 0 8-4 8 4-8 4Z"/>
+        </svg>
+      </button>
       <div class="container intro">
         <h1 id="greeting"><span data-en="Hi, I’m">你好，我是</span> <span class="name">wildcat<svg aria-hidden="true" class="rays"><use href="#sunburst"/></svg><svg aria-hidden="true" class="stroke"><use href="#underline"/></svg></span></h1>
         <p><span data-en="I build open-source tools for self-study.">我做了四个开源工具，让你换个 AI，</span><br><span data-en="Switch AI tutors without losing your place.">也能从上次停下的地方接着学。</span></p>
         <div class="actions">
-          <a class="primary" href="#works"><span data-en="See my work">查看作品</span><svg class="icon down" aria-hidden="true"><use href="#arrow"/></svg></a>
+          <a class="primary" href="#works"><span data-en="See my work">查看作品</span><svg class="plane" aria-hidden="true"><use href="#aeroplane"/></svg></a>
           <a class="out" href="https://github.com/wildcat430524" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#github"/></svg>GitHub<svg class="icon small" aria-hidden="true"><use href="#external"/></svg></a>
         </div>
       </div>
       <button class="replay" type="button" aria-label="重播小猫开场动画" data-en-label="Replay the kitten animation" hidden>
-        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2.4 7M3 4v7h7"/></svg>
+        <span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2.4 7M3 4v7h7"/></svg><span data-en="Replay">重播开场</span></span>
       </button>
       <svg aria-hidden="true" class="shore" viewBox="0 0 1440 40" preserveAspectRatio="none">
         <path fill="currentColor" d="M0 17C172 35 305 6 496 14S754 41 986 20 1264 4 1440 16V41H0Z"/>
@@ -101,7 +149,12 @@
 
     <section id="works" class="container" aria-labelledby="works-title">
       <div class="section-head">
-        <h2 id="works-title"><span data-en="Selected work">精选作品</span><svg class="stroke" aria-hidden="true"><use href="#underline"/></svg></h2>
+        <h2 id="works-title"><span data-en="Selected work">精选作品</span><svg class="stroke" aria-hidden="true"><use href="#underline"/></svg>
+          <svg class="post-route" aria-hidden="true" viewBox="0 0 172 52">
+            <path d="M2 35C46 57 89 15 64 9S22 62 129 27" pathLength="100"/>
+            <use href="#aeroplane" x="119" y="0" width="51" height="40"/>
+          </svg>
+        </h2>
         <div class="view" role="group" aria-label="作品布局" data-en-label="Project layout">
           <button type="button" aria-pressed="true" data-mode="grid" aria-label="网格视图" data-en-label="Grid view">
             <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.4"/><rect x="14" y="3" width="7" height="7" rx="1.4"/><rect x="3" y="14" width="7" height="7" rx="1.4"/><rect x="14" y="14" width="7" height="7" rx="1.4"/></svg>
@@ -180,11 +233,45 @@
     <a href="#home"><span data-en="Back to top">回到顶部</span><svg class="icon up" aria-hidden="true"><use href="#arrow"/></svg></a>
   </footer>
   <dialog id="project" aria-labelledby="project-title">
+    <div class="seascape" aria-hidden="true">
+      <svg class="orbit" viewBox="0 0 240 240" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+        <g class="brass">
+          <circle cx="120" cy="120" r="104" stroke-dasharray="1 5.8"/>
+          <circle cx="120" cy="120" r="92"/>
+          <circle cx="120" cy="120" r="83" stroke-dasharray="21 11 1 11" opacity=".6"/>
+          <path fill="currentColor" d="M120 4q3 22 14 24-11 1-14 20-3-19-14-20 11-2 14-24ZM120 193l6 18-6 18-6-18ZM10 120l18-6 18 6-18 6ZM192 120l19-6 19 6-19 6Z"/>
+        </g>
+        <g stroke-width="3">
+          <g class="motif desk">
+            <path d="M77 72h84q11 0 10 11v58q-1 9-11 9H77q-8 0-8-9V83q0-11 8-11Zm12 12h62q8 0 8 9v28q0 7-8 7H89q-8 0-8-7V92q0-8 8-8ZM103 98v6m34-6v6m-28 8q11 9 22 0M142 139h16M93 150l-11 15h77l-10-15"/>
+          </g>
+          <g class="motif steps">
+            <path d="M65 92l111-18-50 95-24-37-18 13 9-36Z M93 109l83-35-74 58M84 145l92-71M103 132l73-58"/>
+            <path stroke-dasharray="4 6" d="M48 129q-3 49 41 37 26-7 14-18-6-7-19 8"/>
+          </g>
+          <g class="motif workbench">
+            <path d="M92 91h56l-28-22ZM120 61v8M92 113h56m-46 0V91m12 0v22m12 0V91m12 0v22m-29 0-12 47m34-47 12 47m-37-34 26-7m-30 23 34-10M76 104l14-3m-21-12 20 5m75 10-14-3m21-12-20 5M69 160q12-10 24 0t24 0 24 0 24 0m-80 10q12-7 24 0t24 0 24 0"/>
+          </g>
+          <g class="motif skill">
+            <path d="M97 122q18-48 68-48 0 48-48 68ZM102 110l-24 6-10 22 26-8 16 15-8 26 22-10 6-24M89 145l-15 16m24-11-9 12m-7-24-10 9M123 84l31 31"/>
+            <circle cx="121" cy="116" r="9"/>
+          </g>
+        </g>
+      </svg>
+      <svg class="billows" viewBox="0 0 1440 320" preserveAspectRatio="none">
+        <path fill="currentColor" opacity=".3" d="M0 8C96 224 263 71 422 115S648 282 898 214 1161 320 1440 0V330H0Z"/>
+        <path fill="currentColor" opacity=".56" d="M0 58C139 230 259 -18 482 215Q277 99 149 242C378 104 622 297 888 212S1268 39 1351 77Q1296 78 1277 108Q1384 105 1440 49V330H0Z"/>
+        <path fill="#061f43" opacity=".8" d="M0 142Q50 230 196 181T508 218Q417 196 339 221C713 195 829 373 1211 149C1302 93 1388 157 1440 120V330H0Z"/>
+        <path fill="none" stroke="#ffdd8d" stroke-width="2" d="M0 61C130 237 250 0 455 188M-30 165C55 278 251 64 403 197M827 307C1077 360 1208 73 1320 141S1436 101 1478 85M1150 257Q1289 124 1365 163T1470 122"/>
+        <path fill="#fff6d1" d="M0 24Q51 115 162 86Q103 110 78 103C114 120 254 53 333 104C140 66 82 231 0 98ZM1440 29Q1406 123 1291 89Q1331 106 1352 107C1282 120 1221 66 1148 143C1283 72 1378 219 1440 109Z"/>
+      </svg>
+    </div>
+    <div class="postage" role="group" aria-label="切换作品" data-en-label="Switch projects"></div>
     <div class="hang">
       <i class="cord" aria-hidden="true"></i>
+      <button class="close" type="button" aria-label="关闭" data-en-label="Close" autofocus><svg class="icon" aria-hidden="true"><use href="#cross"/></svg></button>
       <div class="sheet">
-        <button class="close" type="button" aria-label="关闭" data-en-label="Close" autofocus><svg class="icon" aria-hidden="true"><use href="#cross"/></svg></button>
-        <h2 id="project-title"><span class="title"></span><svg class="stroke" aria-hidden="true"><use href="#underline"/></svg></h2>
+        <h2 id="project-title" aria-live="polite"><span class="title"></span><svg class="stroke" aria-hidden="true"><use href="#underline"/></svg></h2>
         <div class="description"></div>
         <figure>
           <button class="preview" type="button" aria-label="放大图片" data-en-label="Enlarge image">

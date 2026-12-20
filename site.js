@@ -3,6 +3,7 @@ const languageButton = document.querySelector('.language');
 const dialog = document.querySelector('#project');
 const viewer = document.querySelector('#lightbox');
 const themeButton = document.querySelector('.theme');
+const sundial = document.querySelector('.sundial');
 const header = document.querySelector('header');
 const projects = document.querySelector('.projects');
 const views = document.querySelectorAll('[data-mode]');
@@ -11,7 +12,7 @@ const portraitCoast = matchMedia('(max-width: 730px) and (orientation: portrait)
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 
 // A closed curve through 64 points: a circle when petals is 0, a four-lobed garden window when 1.
-function flower(x, y, radius, petals) {
+function flower(x, y, radius, petals, outside = false) {
   const points = [];
   for (let i = 0; i < 64; i++) {
     const angle = i / 64 * Math.PI * 2;
@@ -26,19 +27,28 @@ function flower(x, y, radius, petals) {
     path += 'C' + xy(b[0] + (c[0] - a[0]) / 6, b[1] + (c[1] - a[1]) / 6) + ' ' +
       xy(c[0] - (d[0] - b[0]) / 6, c[1] - (d[1] - b[1]) / 6) + ' ' + xy(...c);
   }
+  if (outside) {
+    const edge = `M-2 -2H${innerWidth + 2}V${innerHeight + 2}H-2Z`;
+    return 'path(evenodd,"' + edge + path + 'Z")';
+  }
   return 'path("' + path + 'Z")';
 }
 
 // The new theme opens from the button: a small sun or moon that blooms into a window and fills the page.
-function bloom() {
-  const box = themeButton.getBoundingClientRect();
+function bloom(origin) {
+  const box = origin.getBoundingClientRect();
   const x = box.left + box.width / 2, y = box.top + box.height / 2;
   const reach = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-  root.animate({
-    clipPath: [flower(x, y, 2, 0), flower(x, y, 24, 0), flower(x, y, reach * .4, 1), flower(x, y, reach * 1.5, 1)],
-    offset: [0, .2, .5, 1],
-    easing: ['cubic-bezier(.2,.8,.3,1)', 'cubic-bezier(.5,0,.5,1)', 'cubic-bezier(.55,0,.3,1)']
-  }, {duration: 1100, fill: 'both', pseudoElement: '::view-transition-new(root)'});
+  // Two matching apertures briefly uncover the gold leaf between both prints.
+  for (const outside of [false, true]) {
+    const ring = outside ? 1.045 : 1;
+    root.animate({
+      clipPath: [[1,0], [box.width * .43,0], [reach * .34,1], [reach * 1.5,1]]
+        .map(([r, petals]) => flower(x, y, r * ring, petals, outside)),
+      offset: [0, .22, .49, 1],
+      easing: ['cubic-bezier(.2,.8,.3,1)', 'cubic-bezier(.5,0,.5,1)', 'cubic-bezier(.55,0,.3,1)']
+    }, {duration: 970, fill: 'both', pseudoElement: outside ? '::view-transition-old(root)' : '::view-transition-new(root)'});
+  }
 }
 
 function syncTheme() {
@@ -48,8 +58,12 @@ function syncTheme() {
 }
 
 syncTheme();
-themeButton.addEventListener('click', async () => {
+sundial.hidden = false;
+sundial.addEventListener('click', switchTheme);
+themeButton.addEventListener('click', switchTheme);
+async function switchTheme(event) {
   if (themeButton.hasAttribute('aria-busy')) return;
+  const origin = event.currentTarget;
   const night = !root.hasAttribute('data-night');
   const mobile = portraitCoast.matches;
   const image = new Image();
@@ -64,11 +78,12 @@ themeButton.addEventListener('click', async () => {
   };
   try {
     await image.decode();
+    score.play(night ? [81, 76, 74, 66] : [62, 69, 76, 81], .13, .71);
     if (document.startViewTransition && !still.matches) {
       root.dataset.window = '';
       const transition = document.startViewTransition(apply);
       await transition.ready;
-      bloom();
+      bloom(origin);
       await transition.finished;
     } else {
       apply();
@@ -79,7 +94,7 @@ themeButton.addEventListener('click', async () => {
     delete root.dataset.window;
     themeButton.removeAttribute('aria-busy');
   }
-});
+}
 
 function translate(container, english) {
   for (const [selector, attribute, target] of [
@@ -132,8 +147,22 @@ languageButton.addEventListener('click', () => {
 });
 for (const button of views) {
   button.addEventListener('click', () => {
+    if (button.dataset.mode === projects.dataset.layout) return;
+    const prints = [...projects.querySelectorAll('.art')];
+    const before = prints.map(art => art.getBoundingClientRect());
     setLayout(button.dataset.mode);
     updatePreference('view', button.dataset.mode === 'list' ? 'list' : '');
+    if (still.matches) return;
+    score.play([74, 76], .066, .22);
+    const after = prints.map(art => art.getBoundingClientRect());
+    prints.forEach((art, i) => {
+      const a = before[i], b = after[i];
+      const start = `translate(${a.x - b.x}px,${a.y - b.y}px) scale(${a.width / b.width})`;
+      art.animate([{transform: start}, {transform: 'none'}], {
+        duration: 520, delay: 42 * i, fill: 'backwards',
+        easing: 'cubic-bezier(.22,.74,.18,1)'
+      });
+    });
   });
 }
 
@@ -142,6 +171,8 @@ const zoom = viewer.querySelector('.zoom');
 const sheet = dialog.querySelector('.sheet');
 const charm = dialog.querySelector('.charm');
 const effects = dialog.querySelector('.fx');
+const postage = dialog.querySelector('.postage');
+const links = [...projects.querySelectorAll('h3 a')];
 // When the flying stamp reaches the bow. The CSS delays on the dialog follow this.
 const landing = 480;
 let gallery = [];
@@ -198,6 +229,7 @@ function printImage(image, delay) {
 }
 
 function showImage(index, delay = 0) {
+  if (index !== current && !delay) score.play([index > current ? 81 : 76], .06, .19);
   current = (index + gallery.length) % gallery.length;
   const image = gallery[current];
   preview.querySelector(':scope > img')?.remove();
@@ -212,10 +244,12 @@ function showImage(index, delay = 0) {
 }
 
 // The chosen card's art flies up to the bow, shrinking into the stamp that hangs from the thread.
-function fly(art, pivotX, pivotY) {
+function fly(art, returning = false) {
   const from = art.getBoundingClientRect();
   if (!from.width || from.bottom < 0 || from.top > innerHeight) return;
   const box = dialog.getBoundingClientRect();
+  const pivotX = box.left + charm.offsetLeft + charm.offsetWidth / 2;
+  const pivotY = box.top + charm.offsetTop;
   const inner = charm.offsetWidth - 10;
   const end = inner / from.width;
   const swing = from.left + from.width / 2 < pivotX ? 1 : -1;
@@ -245,7 +279,12 @@ function fly(art, pivotX, pivotY) {
   dialog.style.setProperty('--swing', swing);
   dialog.append(ghost);
   dialog.classList.add('flying');
-  ghost.animate(frames, {duration: landing, easing: 'cubic-bezier(.5,0,.3,1)'}).finished.then(() => {
+  const animation = ghost.animate(frames, {
+    duration: returning ? 340 : landing, direction: returning ? 'reverse' : 'normal',
+    easing: 'cubic-bezier(.5,0,.3,1)', fill: 'both'
+  });
+  animation.finished.then(() => {
+    if (returning || !ghost.isConnected) return;
     ghost.remove();
     dialog.classList.remove('flying');
   }, () => ghost.remove());
@@ -293,9 +332,12 @@ function burst() {
 
 function closeProject() {
   if (!dialog.open || dialog.classList.contains('leaving')) return;
+  clearFlight();
+  score.play([74, 69], .07, .27);
   if (still.matches) return dialog.close();
+  fly(drawn.querySelector('.art'), true);
   dialog.classList.add('leaving');
-  timers.push(setTimeout(() => dialog.close(), 300));
+  timers.push(setTimeout(() => dialog.close(), 340));
 }
 
 dialog.querySelector('.previous').addEventListener('click', () => showImage(current - 1));
@@ -319,6 +361,15 @@ for (const surface of [preview, zoom]) {
 }
 document.addEventListener('keydown', event => {
   if (!dialog.open || event.altKey || event.ctrlKey || event.metaKey) return;
+  if (postage.contains(event.target) && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) {
+    event.preventDefault();
+    const step = event.key === 'ArrowUp' || event.key === 'ArrowLeft' ? -1 : 1;
+    const index = [...postage.children].indexOf(event.target);
+    const next = postage.children[(index + step + links.length) % links.length];
+    next.focus({preventScroll: true});
+    next.click();
+    return;
+  }
   if (zoom.getAttribute('aria-pressed') === 'true' && viewer.open) return;
   if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
     event.preventDefault();
@@ -327,6 +378,7 @@ document.addEventListener('keydown', event => {
 });
 
 preview.addEventListener('click', () => {
+  score.play([74, 81], .065, .15);
   zoom.setAttribute('aria-pressed', 'false');
   zoom.replaceChildren(gallery[current].cloneNode());
   viewer.showModal();
@@ -341,31 +393,71 @@ zoom.addEventListener('click', event => {
   viewer.scrollTop = image.offsetTop + image.offsetHeight * y - viewer.clientHeight / 2;
 });
 
-// The original links remain usable with JavaScript disabled or a modifier key.
-for (const link of projects.querySelectorAll('h3 a')) {
+function clearFlight() {
+  for (const timer of timers) clearTimeout(timer);
+  timers = [];
+  dialog.querySelector('.flight')?.remove();
+  dialog.classList.remove('flying');
+  effects.replaceChildren();
+}
+
+function selectProject(link) {
+  const article = link.closest('article');
+  if (drawn === article || dialog.classList.contains('leaving')) return;
+  const switching = dialog.open;
+  const index = links.indexOf(link);
+  const direction = drawn && links.indexOf(drawn.querySelector('h3 a')) > index ? -1 : 1;
+  clearFlight();
+  if (drawn) postmark(drawn);
+  drawn?.classList.remove('drawn');
+  drawn = article;
+  article.classList.add('drawn');
+  const details = article.querySelector('template').content.cloneNode(true);
+  translate(details, root.lang === 'en');
+  gallery = [...details.querySelectorAll('img')];
+  dialog.dataset.project = article.id;
+  for (const tab of postage.children) tab.setAttribute('aria-pressed', String(tab.dataset.project === article.id));
+  showImage(0, switching ? 120 : landing + 40);
+  dialog.querySelector('.description').replaceChildren(details.querySelector('p'));
+  dialog.querySelector('.title').textContent = link.textContent;
+  dialog.querySelector('.source').href = link.href;
+  dialog.querySelector('.release').href = link.href + '/releases';
+  if (!switching) dialog.showModal();
+  sheet.scrollTop = 0;
+  score.play([[62,69], [66,74], [67,76], [69,81]][index], .065, .36);
+  if (still.matches) return;
+  if (switching) {
+    // Turn just the paper. Keep the four stamps in place for rapid comparison.
+    sheet.animate([
+      {transform: `perspective(950px) translateX(${direction * Math.min(24, innerWidth * .02)}px) rotateY(${direction * 16}deg)`, opacity: .48},
+      {transform: 'perspective(950px) translateX(0) rotateY(0)', opacity: 1}
+    ], {duration: 470, easing: 'cubic-bezier(.13,.76,.23,1)'});
+    charm.animate([{transform: `rotate(${direction * 27}deg)`}, {transform:'rotate(0)'}],
+      {duration: 650, easing: 'cubic-bezier(.2,1.72,.34,1)'});
+    burst();
+  } else {
+    fly(article.querySelector('.art'));
+    timers.push(setTimeout(() => {
+      burst();
+      score.play([74, 81, 86], .058, .12);
+    }, landing));
+  }
+}
+
+// Both the gallery tabs and the original links refer to the same four templates.
+for (const link of links) {
+  const tab = document.createElement('button');
+  tab.type = 'button';
+  tab.dataset.project = link.closest('article').id;
+  tab.setAttribute('aria-label', link.textContent);
+  tab.title = link.textContent;
+  tab.addEventListener('click', () => selectProject(link));
+  postage.append(tab);
   link.setAttribute('aria-haspopup', 'dialog');
   link.addEventListener('click', event => {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    const article = link.closest('article');
-    const details = article.querySelector('template').content.cloneNode(true);
-    translate(details, root.lang === 'en');
-    gallery = [...details.querySelectorAll('img')];
-    dialog.dataset.project = article.id;
-    dialog.style.setProperty('--swing', 1);
-    showImage(0, landing + 40);
-    dialog.querySelector('.description').replaceChildren(details.querySelector('p'));
-    dialog.querySelector('.title').textContent = link.textContent;
-    dialog.querySelector('.source').href = link.href;
-    dialog.querySelector('.release').href = link.href + '/releases';
-    dialog.showModal();
-    sheet.scrollTop = 0;
-    drawn = article;
-    article.classList.add('drawn');
-    if (still.matches) return;
-    const box = dialog.getBoundingClientRect();
-    fly(article.querySelector('.art'), box.left + charm.offsetLeft + charm.offsetWidth / 2, box.top + charm.offsetTop);
-    timers.push(setTimeout(burst, landing));
+    selectProject(link);
   });
 }
 dialog.querySelector('.close').addEventListener('click', closeProject);
@@ -378,12 +470,19 @@ dialog.addEventListener('cancel', event => {
   event.preventDefault();
   closeProject();
 });
+// The mark belongs to the paper on this page. A new visit starts with fresh stamps.
+function postmark(article) {
+  if (article.querySelector('.postmark')) return;
+  const impression = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  impression.setAttribute('aria-hidden', 'true');
+  impression.classList.add('postmark');
+  impression.innerHTML = '<use href="#paw-postmark"/>';
+  article.querySelector('.art').append(impression);
+}
 dialog.addEventListener('close', () => {
-  for (const timer of timers) clearTimeout(timer);
-  timers = [];
-  dialog.classList.remove('leaving', 'flying');
-  dialog.querySelector('.flight')?.remove();
-  effects.replaceChildren();
+  clearFlight();
+  dialog.classList.remove('leaving');
+  if (drawn) postmark(drawn);
   drawn?.classList.remove('drawn');
   drawn = null;
 });
@@ -406,6 +505,61 @@ if ('IntersectionObserver' in window && !still.matches) {
 const navigation = document.querySelectorAll('nav a');
 const works = document.querySelector('#works');
 const about = document.querySelector('#about');
+
+// Follow the document's native anchor scroll, including its real end position
+// when "About" is too close to the bottom to align with the top of the viewport.
+let courier;
+function deliver(event) {
+  if (still.matches || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const link = event.currentTarget;
+  const toWork = link.hash === '#works';
+  const toHome = link.hash === '#home';
+  const source = link.querySelector('.plane') || link;
+  const destination = toWork ? document.querySelector('.post-route use')
+    : toHome ? document.querySelector('.intro .plane') : document.querySelector('.books');
+  if (!destination.getBoundingClientRect().width || link.hasAttribute('aria-current')) return;
+  courier?.remove();
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.classList.add('courier');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.innerHTML = '<path/><use href="#aeroplane" x="-24" y="-18" width="48" height="36"/>';
+  const trace = svg.firstChild, plane = svg.lastChild;
+  document.body.append(svg);
+  courier = svg;
+  const start = performance.now();
+  const origin = source.getBoundingClientRect();
+  const x = origin.x + origin.width / 2, y = origin.y + origin.height / 2;
+  const tail = [];
+  score.play([62, 69, 74], .11, .55);
+  function flight(now) {
+    if (!svg.isConnected) return;
+    const elapsed = (now - start) / 980;
+    if (elapsed > 1 || dialog.open || root.hasAttribute('data-opening') || still.matches) {
+      svg.remove();
+      return;
+    }
+    const rect = destination.getBoundingClientRect();
+    const endX = rect.x + rect.width * .5, endY = rect.y + rect.height * .5;
+    const t = Math.min(1, Math.max(0, elapsed * 1.12));
+    const u = t * t * (3 - 2 * t);
+    const bend = Math.sin(u * Math.PI);
+    const px = x + (endX - x) * u + bend * Math.min(innerWidth * .32, 360) * (x > innerWidth / 2 ? -1 : 1);
+    const py = y + (endY - y) * u - Math.sin(u * Math.PI * 2) * Math.min(innerHeight * .14, y * .65);
+    tail.push({px, py, now});
+    while (tail[0].now < now - 360) tail.shift();
+    trace.setAttribute('d', 'M' + tail.map(p => p.px + ',' + p.py).join('L'));
+    const turn = (x > innerWidth / 2 ? -140 : 0) + Math.sin(u * Math.PI * 1.6) * 85 + 15;
+    const size = .68 + bend * .83;
+    plane.setAttribute('transform', `translate(${px} ${py}) rotate(${turn}) scale(${size})`);
+    svg.style.opacity = Math.min(1, elapsed * 12, (1 - elapsed) * 7);
+    requestAnimationFrame(flight);
+  }
+  requestAnimationFrame(flight);
+}
+for (const link of document.querySelectorAll('nav a, .intro .primary, footer a, .brand')) {
+  link.addEventListener('click', deliver);
+}
+
 function markSection() {
   const atBottom = window.scrollY + innerHeight >= root.scrollHeight - 3;
   const current = atBottom || about.getBoundingClientRect().top < innerHeight * .4

@@ -5,7 +5,10 @@
   const stage = document.querySelector('.opening');
   const canvas = stage.querySelector('canvas');
   const ctx = canvas.getContext('2d');
-  const skip = stage.querySelector('button');
+  const skip = stage.querySelector('.skip-intro');
+  const route = stage.querySelector('.route');
+  const slider = route.querySelector('input');
+  const plane = route.querySelector('svg');
   const replay = document.querySelector('.replay');
   const coast = document.querySelector('.coast');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -17,9 +20,9 @@
     const u = clamp((t - a) / (b - a));
     return u * u * (3 - 2 * u);
   };
-  let width, height, scale, stride, rise, wide, home, night, ink, paper, sea, grain;
-  // The painting is printed under the kitten in three passes. See print() below.
-  let press, pctx, plates, plateKey, printing;
+  let width, height, scale, stride, rise, wide, home, night, ink, paper, grain;
+  // All three inks come through together as the steps give way to the shore.
+  let press, plateKey;
 
   function fill(d, color) {
     ctx.fillStyle = color;
@@ -52,76 +55,92 @@
     return ctx.createPattern(tile, 'repeat');
   }
 
-  // Cubic interpolation between drawings. Feet stay planted on hold frames.
+  // Time-aware Hermite tangents. A hold or reversal has zero velocity, so
+  // planted toes never slip below a step, even when drawings are close together.
+  function tangent(a, b, c, k) {
+    if (!a || !c) return 0;
+    const incoming = (b[k] - a[k]) / (b[0] - a[0]);
+    const outgoing = (c[k] - b[k]) / (c[0] - b[0]);
+    return incoming * outgoing > 0 ? 2 * incoming * outgoing / (incoming + outgoing) : 0;
+  }
+
   function sample(frames, time) {
     const i = frames.findIndex(f => f[0] > time);
     if (i <= 0) return frames[i === 0 ? 0 : frames.length - 1].slice(1);
     const a = frames[i - 1], b = frames[i];
-    const prev = frames[Math.max(0, i - 2)], next = frames[Math.min(i + 1, frames.length - 1)];
-    const u = (time - a[0]) / (b[0] - a[0]);
+    const dt = b[0] - a[0], u = (time - a[0]) / dt;
+    const ease = u * u * (3 - 2 * u);
     return a.slice(1).map((v, index) => {
       const k = index + 1;
       if (v === b[k]) return v;
-      const enter = (b[k] - prev[k]) * (1 - u);
-      const exit = (next[k] - a[k]) * u;
-      return mix(v, b[k], smooth(0, 1, u)) + .5 * u * (1 - u) * (enter - exit);
+      const enter = tangent(frames[i - 2], a, b, k);
+      const exit = tangent(a, b, frames[i + 1], k);
+      return mix(v, b[k], ease) + dt * u * (1 - u) * ((1 - u) * enter - u * exit);
     });
   }
 
-  // Each leap has its own drawings on the same clock. Positions are relative
-  // to the point between the paws, carried along the ballistic path below.
-  //       face x y tilt    shoulder   hip       near fore / hind    far fore / hind    scarf
+  // Feet are sole positions relative to the moving step origin. Let the gaze
+  // lead, then the chin, then the paw. Hold the head still through the swat.
+  //  sec    head x y tilt   shoulder    hips    near fore / hind    far fore / hind    scarf
   const drawings = [
-    [0,    -31,-100,-10,  -21,-53, 33,-34,   -37,  0,  35,  0,  -19,  0,  17,  0,   3],
-    [.13,  -38,-111,  8,  -22,-62, 34,-36,   -38, -3,  35,  0,  -19,  0,  17,  0,  -4],
-    [.22,  -32,-115, 18,  -25,-67, 33,-41,   -65,-22,  35,  0,  -19,  0,  17,  0,  -8],
-    [.29,  -43,-107, 12,  -30,-64, 34,-44,  -111,-62,  35,  0,  -19,  0,  17,  0, -15],
-    [.37,  -49,-100,  3,  -30,-58, 32,-46,   -76,-26,  35,  0,  -19,  0,  17,  0, -12],
-    [.48,  -54, -63,  8,  -32,-29, 26,-36,   -52,  0,  35,  0,  -19,  0,  17,  0, -18],
-    // Quick spring. The hind feet are the last points to leave the ground.
-    [.56,  -62,-106, 25,  -34,-65, 26,-32,   -67,-20,  35,  0,  -36,-13,  17,  0,  -6],
-    [.63,  -71,-123, 24,  -43,-84, 24,-43,   -67,-39,  69, 12,  -47,-35,  42,  5,   9],
-    [.72,  -72,-110, 13,  -39,-68, 40,-50,  -119,-36,  91,  4,  -81,-17,  56, -2,   1],
-    [.82,  -70, -86, -8,  -33,-51, 32,-68,   -99,-15,  44, -9,  -65,  4,  12,-22, -18],
-    [.92,  -57, -70,-16,  -26,-45, 27,-75,   -67,  6,  20,-18,  -32, -5,   6,-26, -29],
-    [.98,  -51, -75, -9,  -25,-48, 34,-67,   -45,  0,  28,-14,  -24, -6,   7,-24, -26],
-    [1.04, -55, -60,  4,  -32,-25, 20,-34,   -45,  0,  28,  0,  -25,  0,  10, -3, -16],
-    [1.08, -51, -74, 12,  -28,-36, 19,-28,   -45,  0,  28,  0,  -25,  0,  11,  0, -12],
-    // Gather all four feet under the belly on the second, rounder hop.
-    [1.12, -53,-107, 16,  -29,-64, 23,-38,   -51,-18,  28,  0,  -39,-13,  11,  0,   4],
-    [1.19, -48,-123,  6,  -26,-72, 25,-52,   -39,-28,  58,  7,  -70,-36,  25, -4,  12],
-    [1.28, -45,-109, -6,  -18,-59, 23,-69,   -43,-19,  25,-18,  -68,-23,   3,-29,  -2],
-    [1.37, -55, -89,-14,  -24,-49, 19,-78,   -54,-13,  13,-21,  -86, -7,  30,-32, -17],
-    [1.49, -51, -79,-10,  -23,-49, 32,-66,   -33, -6,  34,-21,  -58,  0,  10,-11, -26],
-    [1.56, -52, -64,  3,  -25,-30, 24,-35,   -33,  0,  34, -2,  -58,  0,  12,  0, -19],
-    // The butterfly doubles back. Look up, sink down and wiggle before pouncing.
-    [1.67, -38,-106, 16,  -20,-59, 31,-38,   -33,  0,  34,  0,  -58,  0,  12,  0,  -2],
-    [1.76, -44, -98,  3,  -26,-51, 30,-42,   -33,  0,  34,  0,  -58,  0,  12,  0,  -7],
-    [1.83, -55, -72, -2,  -31,-33, 39,-53,   -43,  0,  34,  0,  -58,  0,  12,  0, -17],
-    [1.89, -55, -67,  5,  -32,-29, 26,-47,   -43,  0,  34,  0,  -58,  0,  12,  0, -14],
-    [1.95, -54, -66, 12,  -32,-28, 36,-49,   -43,  0,  34,  0,  -58,  0,  12,  0, -13],
-    [2.00, -57, -76, 22,  -33,-42, 24,-27,   -48, -3,  34,  0,  -58,  0,  12,  0,  -8],
-    // A diagonal take-off, one paw reaching for the butterfly, then a nose dive.
-    [2.05, -62,-121, 29,  -32,-77, 24,-39,   -61,-34,  34,  0,  -73,-23,  17, -4,   6],
-    [2.14, -65,-127, 24,  -44,-86, 31,-44,  -108,-50,  75, 19,  -65,-23,  46, 11,  10],
-    [2.23, -61,-111, 14,  -41,-63, 44,-48,  -140,-47, 103,  5,  -91,-15,  71, 13,   0],
-    [2.30, -60,-106, 13,  -42,-55, 47,-55,  -148,-77,  94,  1,  -90,-10,  53, -2,  -9],
-    [2.39, -69, -85, -3,  -35,-49, 37,-69,  -122,-28,  51,-11,  -75,-10,  18,-21, -16],
-    [2.52, -62, -69,-18,  -25,-44, 25,-83,   -82, 11,  22,-24,  -49, -2,   2,-32, -34],
-    [2.64, -50, -82,-11,  -22,-53, 34,-75,   -47,  0,  31,-26,  -24, -9,  18,-17, -30],
-    [2.71, -54, -60, -2,  -30,-27, 29,-42,   -47,  0,  20, -7,  -26,  0,  11,  0, -21],
-    [2.77, -52, -68,  6,  -28,-32, 22,-28,   -47,  0,  25,  0,  -26,  0,  11,  0, -12],
-    [2.93, -38,-106, 18,  -21,-58, 35,-37,   -47,  0,  25,  0,  -26,  0,  11,  0,   4],
-    [3.10, -25,-125, -8,   -9,-74, 43,-32,   -47,  0,  25,  0,  -26,  0,  11,  0, -10],
-    [3.23, -26,-121,  5,   -4,-75, 48,-33,   -48,-15,  28, -3,  -62,-13,  10, -3, -15],
-    // Back to work: turn away from the butterfly, hunch over the keyboard and end in
-    // the pose of the painted cat, so the print below lands on the same outline.
-    [3.36, -33,-134,-10,   -5,-88, 53,-33,   -46,-17,  32, -2,  -68,-21,  14, -2, -15],
-    [3.50, -31,-132,-26,   -6,-96, 55,-32,   -44,-14,  34,  0,  -71,-18,  16,  0, -16],
-    [3.62, -28,-136,-23,   -5,-95, 55,-32,   -43,-12,  52, -2,  -70,-14,  62, -4, -15],
+    [0,     -29,-102,-10,  -18,-54, 34,-33,   -40,  0,  39,  0,  -15,  0,  14,  0,    1],
+    [.09,   -29,-102,-10,  -18,-54, 34,-33,   -40,  0,  39,  0,  -15,  0,  14,  0,    3],
+    [.17,   -42,-115, 13,  -24,-62, 34,-33,   -43, -4,  39,  0,  -15,  0,  14,  0,   -7],
+    [.235,  -43,-112, 11,  -26,-64, 34,-36,   -58,-24,  39,  0,  -15,  0,  14,  0,   -3],
+    [.305,  -47,-112,  5,  -44,-58, 31,-42,  -120,-75,  39,  0,  -15,  0,  14,  0,  -12],
+    [.35,   -47,-112,  5,  -43,-58, 30,-44,  -114,-64,  39,  0,  -15,  0,  14,  0,  -15],
+    [.43,   -54, -84,  9,  -35,-39, 29,-48,   -67,  0,  39,  0,  -15,  0,  14,  0,  -20],
+    [.49,   -55, -62,  7,  -35,-25, 24,-36,   -67,  0,  39,  0,  -15,  0,  14,  0,  -10],
+    // A long first stride. The back paws peel off in succession, then fold.
+    [.56,   -71,-102, 23,  -44,-66, 15,-38,   -74,-19,  39,  0,  -45,-24,  22, -5,    1],
+    [.635,  -75,-120, 22,  -48,-82, 23,-44,   -76,-44,  79, 14,  -52,-32,  51,  5,   14],
+    [.725,  -76,-106, 10,  -45,-64, 42,-53,  -126,-40,  97,  2,  -83,-12,  54, -8,    3],
+    [.82,   -68, -89, -5,  -34,-52, 32,-71,  -108,-13,  39,-18,  -61,-25,   4,-21,  -14],
+    [.925,  -57, -80,-13,  -24,-49, 28,-78,   -74,  6,  19,-17,  -34,-10,   2,-29,  -26],
+    [.98,   -52, -75,-10,  -25,-47, 31,-67,   -52,  0,  36,-18,  -24, -9,  12,-23,  -29],
+    [1.012, -58, -64, -4,  -32,-31, 25,-52,   -52,  0,  31, -6,  -24,  0,   9,-13,  -22],
+    [1.048, -61, -60,  7,  -35,-25, 17,-33,   -52,  0,  27,  0,  -24,  0,   6, -3,  -12],
+    [1.075, -61, -69, 12,  -34,-34, 15,-30,   -52,  0,  27,  0,  -24,  0,   6,  0,   -9],
+    // Rebound immediately with the other paw leading. Round the spine in flight.
+    [1.12,  -60,-101, 18,  -33,-62, 15,-39,   -53,-22,  27,  0,  -65,-16,   8, -3,    4],
+    [1.19,  -47,-113,  5,  -24,-69, 21,-54,   -29,-30,  50,  4,  -70,-26,  21,-13,   12],
+    [1.275, -43,-104, -3,  -17,-54, 18,-68,   -29,-16,  27,-21,  -61,-27,  -1,-30,   -2],
+    [1.38,  -54, -91,-11,  -24,-49, 23,-74,   -48,-23,  12,-21,  -89, -1,  32,-30,  -20],
+    [1.49,  -50, -80, -9,  -23,-49, 32,-64,   -29, -9,  39,-25,  -59,  0,  13,-13,  -28],
+    [1.525, -57, -66, -4,  -30,-29, 34,-48,   -29,  0,  44,-10,  -59,  0,  13, -6,  -23],
+    [1.56,  -57, -62,  4,  -30,-28, 29,-33,   -29,  0,  43, -3,  -59,  0,  13,  0,  -16],
+    // Check the insect, freeze, then stalk. Only the haunches wriggle.
+    [1.665, -43,-103, 18,  -22,-54, 31,-38,   -29,  0,  41,  0,  -59,  0,  13,  0,   -1],
+    [1.74,  -43,-103, 18,  -22,-54, 31,-38,   -29,  0,  41,  0,  -59,  0,  13,  0,   -3],
+    [1.815, -60, -64,  1,  -37,-26, 34,-59,   -40, -7,  41,  0,  -59,  0,  13,  0,  -20],
+    [1.86,  -61, -59,  4,  -38,-22, 23,-51,   -41,  0,  41,  0,  -59,  0,   9, -4,  -11],
+    [1.925, -61, -59,  4,  -38,-22, 36,-57,   -41,  0,  37, -5,  -59,  0,   6,  0,   -8],
+    [1.99,  -62, -61,  9,  -38,-25, 19,-32,   -41,  0,  33,  0,  -59,  0,   6,  0,  -10],
+    // One last reach. The other forepaw stays folded until the miss.
+    [2.05,  -75,-108, 26,  -45,-72, 13,-43,   -76,-32,  33,  0,  -52,-14,  10, -6,    4],
+    [2.13,  -78,-124, 21,  -53,-86, 24,-43,  -106,-44,  78, 15,  -55,-28,  48,  8,   14],
+    [2.225, -76,-112, 10,  -52,-69, 42,-49,  -132,-50, 105,  0,  -71,-23,  73, 10,    3],
+    [2.305, -73,-110,  5,  -54,-61, 45,-57,  -148,-80,  97, -5,  -69, -6,  58,  2,   -4],
+    [2.355, -73,-110,  9,  -51,-60, 45,-63,  -140,-73,  74, -7,  -78, -8,  32,-13,  -11],
+    [2.43,  -67, -94,  1,  -39,-52, 37,-78,  -101,-21,  42, -9,  -79,-25,   9,-19,  -19],
+    [2.53,  -63, -80,-14,  -31,-47, 25,-85,   -86,  9,  22,-26,  -49, -4,   1,-29,  -35],
+    [2.64,  -54, -76,-11,  -24,-46, 34,-72,   -69,  0,  33,-23,  -32,-11,  13,-33,  -32],
+    [2.682, -63, -59, -5,  -38,-29, 32,-57,   -69,  0,  39,-11,  -34,  0,  13,-20,  -28],
+    [2.732, -68, -51,  0,  -43,-21, 19,-33,   -69,  0,  36,  0,  -34,  0,  10, -6,  -18],
+    [2.80,  -67, -55,  1,  -43,-23, 22,-30,   -69,  0,  36,  0,  -34,  0,   9,  0,   -4],
+    [2.86,  -65, -62,  6,  -42,-26, 24,-30,   -69,  0,  36,  0,  -34,  0,   9,  0,   -6],
+    // Catch the viewer's eye for a beat, then place each paw on the keyboard.
+    [2.975, -45,-108, 19,  -23,-59, 33,-36,   -69,  0,  36,  0,  -34,  0,   9,  0,    7],
+    [3.07,  -24,-125,-11,   -9,-74, 44,-32,   -51,-10,  36,  0,  -34,  0,   9,  0,   -8],
+    [3.19,  -24,-124,-11,   -9,-74, 44,-32,   -50,  0,  36,  0,  -34,  0,   9,  0,  -10],
+    [3.275, -30,-117,  2,   -7,-74, 48,-32,   -50,  0,  36,  0,  -52,-19,  10,  0,  -14],
+    [3.38,  -35,-135,-15,   -6,-91, 53,-33,   -45,-22,  40,  0,  -69,-11,  16,  0,  -17],
+    [3.485, -30,-130,-26,   -6,-94, 55,-32,   -44,-10,  47, -1,  -70,-18,  40, -2,  -16],
+    [3.55,  -28,-136,-23,   -5,-95, 55,-32,   -43,-17,  52, -2,  -70,-13,  62, -4,  -15],
+    [3.62,  -28,-136,-23,   -5,-95, 55,-32,   -43,-12,  52, -2,  -70,-14,  62, -4,  -15]
   ];
   const jumps = [
-    {start: .56, end: .98, height: 74},
+    {start: .56, end: .98, height: 82},
     {start: 1.12, end: 1.49, height: 93},
     {start: 2.05, end: 2.64, height: 113}
   ];
@@ -129,36 +148,42 @@
     let step = 0, lift = 0;
     for (const jump of jumps) {
       const u = clamp((t - jump.start) / (jump.end - jump.start));
-      step += u;
+      // Launch from the toes and take up the horizontal speed on contact.
+      step += u - .36 * u * (1 - u) * (1 - 2 * u);
       lift += jump.height * 4 * u * (1 - u);
     }
     return {step, lift, pose: sample(drawings, t)};
   }
 
-  // Five tangents, root to tip. The change of direction travels down the tail
-  // several frames after the hips reverse, without stretching the silhouette.
+  // Tangents along the tail, five equal lengths. The root counterbalances
+  // the hips first. The hook at the tip finishes the gesture a beat later.
   const swishes = [
-    [0,     5,-26,-79,-102,-153], [.21,  1,-19,-72,-94,-129],
-    [.46, -21,-68,-86, -77, -22], [.57,-22,-70,-92,-85,-49],
-    [.72,  10,  8,-12, -31, -58], [.84, -4,  6, 19,  8,-15],
-    [.99, -30,-47,-57, -34,   5], [1.09,-19,-72,-96,-77,-24],
-    [1.23, 15, -5,-33, -68, -86], [1.37, 16, 20, 10,-21,-36],
-    [1.54,-24,-51,-69, -45,  -2], [1.71,  2,-46,-91,-89,-58],
-    [1.86,-11,-42,-80,-121,-160], [1.98,-19,-70,-87,-92,-113],
-    [2.13,  4,-26,-71, -83, -44], [2.27, 13, 10, -9,-33,-19],
-    [2.42,-10,-14,  2,  22,  21], [2.59,-40,-58,-54,-15, 12],
-    [2.74,-17,-66,-91, -92, -38], [2.93,  7,-21,-75,-111,-145],
-    [3.14,  4,-26,-78, -82, -47], [3.38,-12,-50,-74,-76,-20],
-    // Rise behind the hip and hook at the tip, like the tail in the painting.
-    [3.62,-14,-55,-78, -78,  -5]
+    [0,      0,-17,-60, -94,-117], [.10,  0,-17,-60,-104,-153],
+    [.22,    6,-15,-55, -96,-137], [.33,  2,-29,-71, -95,-108],
+    [.44,  -21,-69,-92, -99, -68], [.55,-26,-67,-98, -92, -16],
+    [.65,    9,-12,-63, -94, -69], [.75, 20,  9,-16, -63, -85],
+    [.86,  -11,  5, 23,  16, -29], [.99,-40,-45, -9,  24,  26],
+    [1.08, -25,-70,-82, -33,  15], [1.18, 10,-32,-83, -78, -24],
+    [1.30,  18, 10,-21, -75,-114], [1.40,  8, 24, 21, -21, -82],
+    [1.53, -35,-41,-12,  18, -12], [1.65, -3,-59,-89, -50, -12],
+    [1.75,   3,-35,-80,-106, -94], [1.84, 13,-15,-67,-113,-164],
+    [1.92,  -6,-40,-70,-107,-174], [2.02,-29,-63,-93,-100, -96],
+    [2.12,   9,-13,-65, -96, -49], [2.24, 18, 14,-20, -62, -63],
+    [2.355, -8, 12, 20,  -3, -42], [2.48,-29,-14, 18,  32,  -3],
+    [2.64, -46,-58,-33,  10,  26], [2.76,-22,-75,-93, -64, -11],
+    [2.89,  10,-23,-69,-116,-161], [3.04,  6,-16,-67,-113,-177],
+    [3.18,   1,-31,-75,-100,-102], [3.29, -7,-41,-76, -82, -25],
+    [3.48, -14,-55,-78, -78, -37], [3.62,-14,-55,-78, -78,  -5],
+    [3.86, -14,-55,-78, -75,  -3], [4.14,-14,-55,-78, -75,   2]
   ];
   function tail(x, y, t, sit) {
     const angles = sample(swishes, t);
-    let px = x + 19 + 5 * sit, py = y + 26 * sit;
+    let px = x + 19 + 5 * sit, py = y - 8 + 34 * sit;
     let path = `M${px} ${py}`;
+    const segment = 30 + 5 * sit - (portraitCoast.matches ? 2 * sit : 0);
     for (const angle of angles) {
-      const nx = px + (30 + 5 * sit) * Math.cos(rad * angle);
-      const ny = py + (30 + 5 * sit) * Math.sin(rad * angle);
+      const nx = px + segment * Math.cos(rad * angle);
+      const ny = py + segment * Math.sin(rad * angle);
       path += `Q${px} ${py} ${(px + nx) / 2} ${(py + ny) / 2}`;
       px = nx;
       py = ny;
@@ -169,35 +194,48 @@
     line(path, ink, weight);
   }
 
-  function leg(x, y, px, py, rear, far, sit) {
-    const color = far ? (night ? '#182a46' : '#37373e') : ink;
-    const dx = px - x;
-    const fold = 1 - smooth(22, 87, Math.hypot(dx, py - y));
-    const kneeX = x + .46 * dx + (rear ? -21 : 14) * fold;
-    const reach = rear || far ? 0 : smooth(85, 139, -px) * smooth(12, 67, -py);
-    const kneeY = mix(y, py, .49) - 3 + reach * 47;
-    const heel = px + (rear ? 18 : 7) * fold;
-    const paw = `M${x} ${y}Q${kneeX} ${kneeY} ${heel} ${py - 14}L${px} ${py - 10}`;
+  function leg(x, y, px, py, rear, far, sit, air) {
+    const color = far ? (night ? '#172540' : '#38373f') : ink;
+    const up = Math.max(air, smooth(0, 19, -py)) * (1 - sit);
+    const dx = px - x, dy = py - 10 - y;
+    const fold = 1 - smooth(24, 86, Math.hypot(dx, dy));
+    const reach = rear ? 0 : smooth(42, 82, -dx) * up;
+    const scoop = reach * smooth(27, 70, -py);
+    // Knees point forward, elbows back. Draw the hock separately from the
+    // toes so the leg can fold without shortening the sole against the stone.
+    const kx = x + dx * .43 + (rear ? -23 : 17) * fold;
+    const ky = y + dy * .48 + (rear ? -6 : 4) * fold + (39 - 13 * air) * scoop;
+    const wx = px + (rear ? 17 * fold : 5 + 8 * reach);
+    const wy = py - 15 - (rear ? 9 * fold : 1) + 10 * reach + (22 - 7 * air) * scoop;
+    const legPath = `M${x} ${y} Q${kx} ${ky} ${(kx + wx) / 2} ${(ky + wy) / 2}
+      Q${wx} ${wy} ${px} ${py - 10}`;
+    const angle = up * (rear ? .52 * smooth(10, 53, dx) : mix(-.86, .08, reach) + (.81 - .34 * air) * scoop);
+    const radius = 13 - 2 * up;
     if (night) {
-      line(paw, '#99cbed', 24);
-      oval(px, py - 9, 14.3, 10.8, '#99cbed', -.17);
+      line(legPath, '#99cbed', 23);
+      oval(px, py - 10, radius + 1.4, 11.4, '#99cbed', angle);
     }
-    line(paw, color, 21);
-    // The upper part of a bent hind leg follows the first half of that same curve.
+    line(legPath, color, 20);
     if (rear) {
-      line(`M${x} ${y} Q${(x + kneeX) / 2} ${(y + kneeY) / 2}
-        ${(x + 2 * kneeX + heel) / 4} ${(y + 2 * kneeY + py - 14) / 4}`, color, 28);
+      line(`M${x} ${y} Q${(x + kx) / 2} ${(y + ky) / 2}
+        ${(x + 2 * kx + wx) / 4} ${(y + 2 * ky + wy) / 4}`, color, 28);
     }
-    oval(px, py - 9, 13, 9.5, color, -.17);
-    if (reach > 0) {
-      ctx.save();
-      ctx.globalAlpha = reach;
-      line(`M${px - 12} ${py - 10}l4 -1m-2 -5 3 2`, '#fffaec', 1.5);
-      ctx.restore();
+    ctx.save();
+    ctx.translate(px, py - 10);
+    ctx.rotate(angle);
+    oval(0, 0, radius, 10, color);
+    if (!far && !rear) {
+      // Two tiny arcs only show when the toes fan out to catch the insect.
+      if (scoop > 0) {
+        ctx.globalAlpha *= scoop;
+        oval(-6, -5, 6, 6, color);
+        oval(-8, 2, 6, 6, color);
+        line('M-13 0 q2 -2 5 -1 M-11 5 q2 -2 4 -1', '#ffe7c8', 1.35);
+      } else if (sit > 0) {
+        line('M-7 8 q-2 -5 4 -8', `rgba(255,246,224,${sit * .75})`, 1);
+      }
     }
-    if (!far && !rear && sit > 0) {
-      line(`M${px - 7} ${py - 1} q-2 -5 4 -8`, `rgba(255,246,224,${sit * .75})`, 1);
-    }
+    ctx.restore();
   }
 
   function body(sx, sy, hx, hy, sit, settle) {
@@ -219,8 +257,12 @@
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(angle * rad);
-    const ripple = Math.sin(t * 12 - .7) * (1 - sit);
-    const tip = Math.sin(t * 12 - 2.2) * (1 - sit);
+    // Read the scarf from earlier poses so a reverse scrub gives the same
+    // folds as a forward pass. The ends lag the knot by different amounts.
+    const then = sample(drawings, t - .075);
+    const before = sample(drawings, t - .145);
+    const ripple = (Math.sin(t * 12 - .7) * .36 + (then[1] - y + 34) / 76) * (1 - sit);
+    const tip = (Math.sin(t * 12 - 2.2) * .52 + (before[1] - y + 34) / 100) * (1 - sit);
     const long = mix(110, 129, sit);
     const red = night ? '#ff491b' : '#ff4817';
     fill(`M0 0 C28 ${-6 + 12 * ripple} 43 ${11 + tip * 12 - sit * 15} ${long - 41} ${15 + tip * 14 + sit * 6}
@@ -239,24 +281,43 @@
     return 1 - smooth(0, halfWidth, Math.abs(t - at));
   }
 
+  // Independent ear tips. The near ear hears the wings before the head
+  // turns. Flatten both in the air, then let them spring back out of phase.
+  const ears = [
+    [0,    -42,-61, 35,-66], [.075,-55,-49, 35,-66], [.15,-41,-72, 42,-60],
+    [.22,  -43,-65, 52,-49], [.29, -43,-65, 35,-66], [.39,-43,-66, 40,-62],
+    [.49,  -52,-49, 54,-47], [.62, -29,-58, 54,-43], [.76,-28,-59, 54,-42],
+    [.92,  -40,-66, 39,-61], [1.05,-53,-50, 56,-46], [1.13,-32,-67, 44,-58],
+    [1.27, -35,-62, 47,-54], [1.45,-41,-68, 38,-64], [1.56,-53,-49, 53,-48],
+    [1.66, -39,-71, 34,-69], [1.72,-41,-66, 46,-56], [1.79,-44,-64, 38,-64],
+    [1.87, -49,-57, 47,-57], [1.97,-49,-57, 49,-55], [2.12,-26,-57, 55,-42],
+    [2.29, -33,-62, 51,-50], [2.40,-40,-67, 35,-65], [2.58,-38,-63, 43,-58],
+    [2.73, -56,-45, 56,-44], [2.82,-54,-48, 45,-57], [2.91,-40,-71, 37,-67],
+    [3.02, -44,-65, 36,-64], [3.09,-43,-66, 54,-48], [3.19,-43,-66, 41,-63],
+    [3.30, -46,-57, 48,-54], [3.42,-41,-67, 35,-64]
+  ];
+
+  function blink(t, shut, open, release) {
+    return smooth(shut - .037, shut, t) - smooth(open, open + release, t);
+  }
+
   function face(x, y, tilt, wind, t, sit, target) {
-    const turn = smooth(.02, .24, t) - .69 * pulse(t, 1.28, .19) - .97 * pulse(t, 3.1, .23);
-    const wink = Math.max(...[1.04, 1.56, 2.73, 3.25].map(at => 1 - smooth(.023, .061, Math.abs(t - at))));
-    const bounce = pulse(t, 1.04, .09) + pulse(t, 1.56, .084) + pulse(t, 2.72, .107);
-    const flick = pulse(t, .18, .07) + pulse(t, 1.82, .07) + pulse(t, 3.06, .12);
+    const glance = smooth(2.945, 3.035, t) - smooth(3.215, 3.315, t);
+    const turn = smooth(.08, .17, t) - .39 * pulse(t, 1.275, .155) - glance;
+    const bounce = .68 * pulse(t, 1.048, .076) + .85 * pulse(t, 1.56, .089) + pulse(t, 2.736, .117);
     const rush = pulse(t, .69, .18) + pulse(t, 1.21, .14) + pulse(t, 2.18, .23);
+    const stalk = smooth(1.74, 1.83, t) - smooth(1.99, 2.07, t);
     const r = tilt * rad;
-    const sx = mix(1, .88, sit) + .082 * bounce - .035 * rush;
-    const sy = 1 - .12 * bounce + .025 * rush;
+    const sx = mix(1, .88, sit) + .088 * bounce - .032 * rush;
+    const sy = 1 - .135 * bounce + .032 * rush;
     const cream = night ? '#fff2c8' : '#fffaec';
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(r);
     ctx.scale(sx, sy);
-    const ear1 = mix(-43 + 12 * rush - 8 * bounce, -40, sit);
-    const ear2 = mix(35 + 16 * rush + 11 * bounce + 15 * flick, 6, sit);
-    const top = mix(-64 + 8 * rush + 6 * bounce, -73, sit);
-    const far = top + 11 * flick + 5 * rush;
+    const [lx, ly, rx, ry] = sample(ears, t);
+    const ear1 = mix(lx, -40, sit), top = mix(ly, -73, sit);
+    const ear2 = mix(rx, 6, sit), far = mix(ry, -73, sit);
     const outline = `M-54 0 Q-54 -17 -47 -28
       Q${ear1 - 6} ${top} ${ear1} ${top}
       Q${ear1 + 4} ${top - 2} ${-17 + 12 * sit} ${-43 - sit * 5}
@@ -269,52 +330,114 @@
     line(`M-30 29 Q-21 50 ${knot} 36`, '#ff5319', 11);
     if (night) line(outline, '#bde8ff', 3);
     fill(outline, ink);
-    const gaze = Math.atan2(target.y - y, target.x - x) - r;
-    const watch = (1 - smooth(3.05, 3.33, t)) * turn;
-    const dilate = 1 + .20 * pulse(t, .25, .14) + .18 * pulse(t, 1.85, .16);
-    function eye(cx, cy, rx, ry) {
-      const dx = mix(Math.cos(gaze) * rx * .39 * watch, -3, sit);
-      const dy = mix(Math.sin(gaze) * ry * .31 * watch, 3, sit);
+    if (sit < .5) {
       ctx.save();
-      ctx.translate(cx, cy);
-      const open = 1 - .98 * wink;
-      if (open > .53) {
-        ctx.scale(1, open);
-        oval(0, 0, rx, ry, cream, -.08);
-        oval(dx, dy, rx * .56 * dilate, ry * .69 * dilate, ink);
-        oval(dx + rx * .22, dy - ry * .31, 1.8 * (1 - sit), 1.8 * (1 - sit), cream);
-      } else line(`M${-rx * .7} 0 q${rx * .7} -5 ${rx * 1.4} 0`, cream, 2.6);
+      ctx.clip(new Path2D(outline));
+      ctx.globalAlpha *= (1 - 2 * sit) * .57;
+      const warm = night ? '#51668a' : '#846462';
+      fill(`M-43 -33 Q${ear1 + 1} ${top + 4} ${ear1 + 4} ${top + 8} L-28 -42 Q-37 -40 -43 -33`, warm);
+      fill(`M27 -42 L${ear2 - 2} ${far + 7} Q${ear2} ${far + 9} 43 -32 Q37 -39 27 -42`, warm);
       ctx.restore();
     }
-    // Wide eyes again once it looks at the screen, as in the painting.
+    // Move the pupils before the muzzle. At full stretch the pupils stay
+    // inside the whites, and a closing lid masks the iris instead of scaling it.
+    const gaze = Math.atan2(target.y - y, target.x - x) - r;
+    const watch = smooth(.033, .095, t) - smooth(2.94, 3.015, t);
+    const alert = pulse(t, .21, .14) + pulse(t, 1.67, .10) + pulse(t, 2.31, .14);
+    const look = 1 + .10 * alert + .065 * glance;
+    const pupil = .585 + .10 * alert + .14 * stalk + .085 * glance;
+    function eye(cx, cy, width, height, farSide) {
+      const lag = farSide ? .014 : 0;
+      const shut = blink(t - lag, 1.535, 1.554, .061)
+        + blink(t - lag, 2.695, 2.765 + (farSide ? .034 : 0), .072)
+        + blink(t, 3.247, 3.284, .064);
+      const op = 1 - shut;
+      const dx = mix(Math.cos(gaze) * width * .305 * watch, -width * .32, sit);
+      const dy = mix(Math.sin(gaze) * height * .28 * watch, height * .30, sit);
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(-.09);
+      if (op > .22) {
+        // The lids meet along the same smile arc as the closed eye.
+        const w = width * (1 - .23 * shut);
+        const h = height * op;
+        const corner = w * (1 - .31 * shut);
+        const high = -h * (1 - .28 * stalk - .17 * bounce) - 2 * shut;
+        const low = h - 2 * shut;
+        const lids = new Path2D();
+        lids.moveTo(-w, shut);
+        lids.bezierCurveTo(-corner, high * .55, -w * .55, high, 0, high);
+        lids.bezierCurveTo(w * .55, high, corner, high * .55, w, shut);
+        lids.bezierCurveTo(corner, low * .55, w * .55, low, 0, low);
+        lids.bezierCurveTo(-w * .55, low, -corner, low * .55, -w, shut);
+        ctx.fillStyle = cream;
+        ctx.fill(lids);
+        ctx.clip(lids);
+        oval(dx, dy, width * pupil, height * (.695 + .08 * alert + .09 * stalk), ink);
+        oval(dx + width * .235, dy - height * .305, 2.08 * (1 - sit), 2.08 * (1 - sit), cream);
+        if (shut > 0) {
+          ctx.strokeStyle = cream;
+          ctx.lineWidth = 3 * shut;
+          ctx.stroke(lids);
+        }
+      } else {
+        line(`M${-width * .77} 1 q${width * .77} -6 ${width * 1.54} 0`, cream, 2.7);
+      }
+      ctx.restore();
+    }
+    // Narrow the profile until the eyes coincide with the ink on the coast.
     const focus = smooth(3.3, 3.58, t);
-    eye(mix(-24 - 10 * turn, -46, sit), -1 - 6 * sit + focus,
-      mix(mix(13 - 2.5 * turn, 4, sit), 6, focus), mix(mix(16, 8, sit), 12, focus));
-    eye(mix(16 - 13 * turn, -23, sit), -sit - 7 * focus,
-      mix(mix(14, 8.5, sit), 12, focus), mix(mix(17, 10, sit), 14, focus));
-    const nose = mix(-5 - 12 * turn, -46, sit);
+    const reading = smooth(3.5, 3.96, t);
+    eye(mix(-23 - 11 * turn, -46, sit), -1 - 6 * sit + focus + 3 * reading,
+      mix(mix((14 - 3 * turn) * look, 4, sit), 6, focus) - 2 * reading,
+      mix(mix(17 * look, 8, sit), 12, focus) - 4 * reading, true);
+    eye(mix(17 - 14 * turn, -23, sit), -sit - 7 * focus + 6 * reading,
+      mix(mix(15 * look, 8.5, sit), 12, focus) - 4 * reading,
+      mix(mix(18 * look, 10, sit), 14, focus) - 4 * reading, false);
+    const nose = mix(-4 - 15 * turn, -46, sit);
     fill(`M${nose - 3.5} 12 q3 -2 7 0 q-3 6 -4 4Z`, cream);
+    if (glance > 0) {
+      ctx.save();
+      ctx.globalAlpha *= glance;
+      line(`M${nose - 6} 18 q3 4 6 0 q3 4 6 0`, cream, 1.65);
+      ctx.restore();
+    }
     for (const side of [-1, 1]) {
       ctx.save();
       ctx.scale(side, 1);
       ctx.translate(0, -sit * 7);
-      line('M43 11 l18 -3 M43 17 l16 4', night ? cream : ink, 2.3 * (1 - .95 * sit));
+      ctx.rotate((rush - stalk) * .074);
+      line('M47 11 q7 -3 15 -3 M46 17 q7 0 14 4', night ? cream : ink, 2.2 * (1 - .95 * sit));
       ctx.restore();
     }
     ctx.restore();
     scarf(x + knot * sx * Math.cos(r) - 38 * sy * Math.sin(r), y + knot * sx * Math.sin(r) + 38 * sy * Math.cos(r), wind, t, sit);
   }
 
-  function kitten(pose, t, target) {
+  function kitten(pose, t, target, lift) {
     const [x, y, angle, sx, sy, hx, hy, fx, fy, bx, by, f2x, f2y, b2x, b2y, wind] = pose;
     const sit = smooth(2.88, 3.57, t);
+    // Keep the weight on the soles as the last step disappears into the print.
+    const contact = (1 - smooth(0, 12, lift)) * (1 - smooth(3.45, 3.62, t));
+    if (contact) {
+      ctx.save();
+      const shade = night ? '#04162c69' : '#25456a35';
+      for (const [px, py] of [[fx, fy], [f2x, f2y], [bx, by], [b2x, b2y]]) {
+        ctx.globalAlpha = contact * (1 - smooth(0, 9, -py));
+        oval(px, 0, 15, 2.3, shade);
+      }
+      ctx.globalAlpha = contact * smooth(2.88, 3.08, t);
+      oval(6, 0, 80, 5, shade);
+      ctx.restore();
+    }
     tail(hx, hy, t, sit);
-    leg(hx, hy, b2x, b2y, true, true, sit);
-    leg(sx - 8, sy, f2x, f2y, false, true, sit);
+    const air = smooth(0, 32, lift);
+    leg(hx, hy, b2x, b2y, true, true, sit, air);
+    leg(sx - 8, sy, f2x, f2y, false, true, sit, air);
     body(sx, sy, hx, hy, sit, smooth(3.4, 3.62, t));
-    leg(hx, hy, bx, by, true, false, sit);
-    leg(sx, sy, fx, fy, false, false, sit);
-    face(x, y, angle, wind, t, sit, target);
+    leg(hx, hy, bx, by, true, false, sit, air);
+    leg(sx, sy, fx, fy, false, false, sit, air);
+    face(x, y, angle, wind, t, smooth(3.19, 3.54, t), target);
     // The same three little rays as the signature on the landing page.
     const peek = pulse(t, .17, .12) + pulse(t, 1.69, .13);
     if (peek > 0) {
@@ -336,29 +459,55 @@
   // The stair is one solid silhouette. Derive every cap and riser from its
   // corners so there are no gaps, even with fractional scale factors.
   const depth = 54, lip = 18;
-  function stone(water) {
+  // Left to right, the four impressions match the illustrations in the gallery.
+  const seals = [
+    'M-17 -15H17V9H-17ZM-9 16H9M0 10V16M-8 -6V-4M8 -6V-4M-5 0Q0 5 5 0',
+    'M-20 -6L20 -16L7 17L-3 7L-10 14L-11 0ZM-11 0L20 -16L-3 7M-10 14L-3 7',
+    'M-10 17L-6 -3H6L10 17M-10 -3H10M-6 -3V-12H6V-3M-10 -12L0 -19L10 -12M-15 17H15M-7 6L7 2M-17 -9L-12 -8M17 -9L12 -8',
+    'M-10 4Q-4 -16 16 -17Q16 2 -4 10ZM-8 0L-15 1L-18 9L-10 7M0 9L-1 16L-9 19L-7 11M-12 11L-16 15M2 -7a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0 -6.8 0'
+  ].map(d => new Path2D(d));
+  function seal(i, t) {
+    const impact = i === 3 ? .05 : jumps[2 - i].end;
+    const lit = smooth(impact - .06, impact + .12, t);
+    const flash = pulse(t, impact + .1, .24);
+    ctx.save();
+    ctx.translate((i + .5) * stride, i * rise + 37);
+    const s = .76 + .12 * lit + flash * .09;
+    ctx.scale(s, s);
+    const gold = night ? '#ffe49b' : '#fff6d4';
+    const lineColor = night ? '#6498cb' : '#469ec9';
+    if (flash) {
+      ctx.save();
+      ctx.globalAlpha *= flash;
+      oval(0, 0, 32 + 8 * flash, 32 + 8 * flash, '#fff8b4b8');
+      ctx.restore();
+    }
+    oval(0, 0, 27, 27, lit ? '#ffbd2e' : lineColor);
+    oval(0, 0, 25, 25, lit ? gold : night ? '#244f84' : '#c9ecf4');
+    ctx.lineWidth = 2.6;
+    ctx.strokeStyle = lit ? '#c06716' : lineColor;
+    ctx.stroke(seals[i]);
+    ctx.restore();
+  }
+  function stone(t) {
     const x0 = -stride / 2 - depth / 2 - 35;
     const w = stride * 4;
+    const h = rise * 3 + 67;
     const edge = night ? '#86aace' : '#fffef3';
     const bevel = night ? '#3d6794' : '#fff8db';
     ctx.save();
     ctx.translate(x0, lip);
-    const h = water - lip;
+    // A short contact shadow grounds the steps on the empty page.
+    const shadow = night ? '#04132b' : '#305a83';
+    ctx.fillStyle = wash(h, 13, shadow + '29', shadow + '00');
+    ctx.fillRect(0, h, w, 13);
     const wall = new Path2D(`M0 0h${stride}${`v${rise}h${stride}`.repeat(3)}V${h}H0Z`);
+    ctx.fillStyle = wash(0, h, night ? '#19487a' : '#a4dbf3', night ? '#234b73' : '#e1f2f3');
+    ctx.fill(wall);
     ctx.save();
     ctx.clip(wall);
-    ctx.fillStyle = wash(0, h, night ? '#154175' : '#9cd7f1', night ? '#3570ac' : '#e2f5f3');
-    ctx.fillRect(0, 0, w, h);
-    // Broad, broken reflections at the waterline.
-    ctx.globalAlpha *= .51;
-    fill(`M0 ${h - 18} Q120 ${h - 44} 286 ${h - 28}T${w} ${h - 40}V${h}H0Z`, night ? '#124881' : '#82d1e8');
-    ctx.globalAlpha *= .51;
+    ctx.globalAlpha *= .24;
     fill('M-10 46L105 3H159L-10 71Z M8 73L150 13H165Z M156 162L358 81H400Z M199 155L408 80H425Z', edge);
-    for (let i = 0; i < 21; i++) {
-      const x = (i * .618 % 1) * w;
-      const y = h - (i * 53 % 70) - Math.sin(tau * i * .45) * 7;
-      fill(`M${x} ${y}q22 -7 ${20 + (i * 13) % 61} -4l-15 1Z`, night ? '#93ecff' : '#41b4df');
-    }
     ctx.restore();
 
     for (const i of [3, 2, 1, 0]) {
@@ -376,6 +525,7 @@
       line(`M${l} ${y}h${stride}l${depth} ${-2 * lip}`, edge, 1.7);
       fill(`M${l} ${y}H${r}v6L${l + 126} ${y + 8}H${l}Z`, bevel);
       fill(`M${l} ${y + 6}H${r}v6L${l + 82} ${y + 15}l14 -2L${l} ${y + 17}Z`, night ? '#143767' : '#6bb7e4');
+      seal(i, t);
     }
     ctx.restore();
   }
@@ -397,42 +547,15 @@
     ctx.restore();
   }
 
-  function tide(t, y) {
+  function staircase(t, step, lift, left, bottom, unit) {
+    if (t >= 3.18) return;
     ctx.save();
-    ctx.translate(0, y);
-    const l = -stride * .5 - 113, w = 4 * stride + 168;
-    ctx.translate(l, 0);
-    const blue = night ? '#1660a1' : '#0c95d2';
-    const gleam = night ? '#ffdc79' : '#fffdf2';
-    fill(`M0 2 Q${w * .32} -9 ${w} -4 Q${w - 123} 6 ${w - 144} 4L${w - 96} 8
-      Q${w * .59} 10 ${w * .36} 26 L${w * .41} 18 Q137 25 75 14L151 9Z`,
-      wash(-6, 32, blue, night ? '#10457e' : '#70dcdf'));
-    for (let j = 0; j < 46; j++) {
-      const x = (j * .382 % 1) * (w - 64);
-      const phase = 4 * t + j * 2.3;
-      const dy = (j * 17 % 43) - 7 + 1.5 * Math.sin(phase);
-      const len = (18 + j * 11 % 60) * (.74 + .26 * Math.cos(phase));
-      fill(`M${x} ${dy}l${len} -2 -12 2Z`, dy < 10 ? gleam : blue);
-    }
-    ctx.restore();
-  }
-
-  function staircase(t, step, lift) {
-    const fade = smooth(2.7, 3.55, t);
-    if (fade === 1) return;
-    const water = rise * 3 + 70;
-    ctx.save();
-    ctx.globalAlpha = 1 - fade;
-    stone(water);
-    tide(t, water);
+    ctx.translate(left, bottom);
+    ctx.scale(unit, unit);
+    stone(t);
     ctx.save();
     ctx.translate(-stride * .5 - 18, 9);
     daisies(t);
-    ctx.restore();
-    ctx.save();
-    ctx.translate(2.5 * stride + 14, 3 * rise - 8);
-    ctx.scale(.67,.67);
-    daisies(t + .5);
     ctx.restore();
     for (let i = 0; i < 4; i++) {
       const distance = Math.abs(i - (3 - step));
@@ -464,59 +587,62 @@
       ctx.restore();
     }
     ctx.restore();
+
+    // Fade the steps from the foot up as the camera pushes in. Leave a
+    // margin above the paper plane even when the last landing fills the frame.
+    const fade = smooth(2.64, 3.18, t);
+    const edge = mix(home.launch.y - 24, bottom - 64 * unit, fade);
+    const feather = mix(24, 120, fade) * scale;
+    ctx.fillStyle = wash(edge - feather, feather, paper + '00', paper);
+    ctx.fillRect(0, edge - feather, width, height);
   }
 
-  function sunlight(x, y, radius, t) {
+  const sparkle = new Path2D('M0-1Q.08-.08.72 0Q.08.08 0 1Q-.08.08-.72 0Q-.08-.08 0-1');
+  function star(x, y, r, color, tilt = 0) {
     ctx.save();
     ctx.translate(x, y);
-    ctx.scale(radius / 70, radius / 70);
-    const sun = ctx.createLinearGradient(0, -60, 30, 70);
-    sun.addColorStop(0, night ? '#fff4c5' : '#ffdc42');
-    sun.addColorStop(1, night ? '#ffd177' : '#ffb406');
-    if (night) {
-      const light = ctx.createRadialGradient(0, 0, 69, 0, 0, 119);
-      light.addColorStop(0, '#ffe3a641');
-      light.addColorStop(1, '#ffe3a600');
-      oval(0, 0, 119, 119, light);
-    }
-    oval(0, 0, 70, 70, sun);
-    ctx.rotate(-.24);
-    ctx.translate(8 * Math.sin(t), 11);
-    fill('M-133 4 Q-92 -3 -41 -2 L-57 1 Q-15 -1 -8 -5 L-12 -2 Q12 -6 47 -6 L32 -4 L117 -6 Q68 -4 34 1 L47 2 Q-4 2 -46 8 L-34 4Z', paper);
-    fill('M-51 11 Q6 3 77 3 Q-21 8 -51 11', paper);
-    ctx.globalAlpha *= .6;
-    fill('M-142 4 Q-126 -3 -85 -5 Q-124 0 -142 4 M91 -5 l48 -3 -53 5Z', sea);
+    ctx.rotate(tilt);
+    ctx.scale(r, r);
+    ctx.fillStyle = color;
+    ctx.fill(sparkle);
     ctx.restore();
   }
 
-  function gulls(x, y, s, t) {
+  // The chase leaves a short ribbon of gilt. Sampling the same curve backwards
+  // keeps the trail attached when the visitor winds the story in either direction.
+  function trail(t, left, bottom, unit, sun, bug) {
+    if (t > 4.72) return;
     ctx.save();
-    ctx.translate(x, y);
-    ctx.scale(s, s);
-    for (const [x0, y0, size] of [[0, 0, 1], [54, -27, .69], [74, 6, .42]]) {
-      ctx.save();
-      ctx.translate(x0 + 22 * t, y0 + Math.sin(t * 3 + size * 4) * 3);
-      ctx.scale(size, size);
-      ctx.rotate(-.24);
-      const tip = -6 + Math.sin(t * 5 + size * 12) * 6;
-      fill(`M-22 ${tip} Q-11 -9 0 -1 Q12 -10 22 ${tip} Q12 -6 0 3 Q-10 -5 -22 ${tip}`, night ? '#ffe8af' : '#263d56');
-      ctx.restore();
+    ctx.globalAlpha = .84 * (1 - smooth(4.33, 4.72, t));
+    let last = bug;
+    for (let i = 1; i <= 19; i++) {
+      const u = 1 - i / 20;
+      const p = insectPosition(t - (night ? .011 : .018) * i, left, bottom, unit, sun);
+      if (night) ctx.globalAlpha = .65 * u * (1 - smooth(4.33, 4.72, t));
+      if (i % 4 === 0) star(p.x + Math.cos(i * 5 + t * 3) * 15 * scale,
+        p.y + Math.sin(i + t * 4) * 14 * scale, u * 8 * scale, '#fff8b2');
+      ctx.beginPath();
+      ctx.moveTo(last.x, last.y);
+      ctx.lineTo(p.x, p.y);
+      ctx.lineWidth = scale * (night ? 2.5 : 5) * u;
+      ctx.strokeStyle = i < 10 ? '#ffcc42' : '#fff4a5';
+      ctx.stroke();
+      last = p;
     }
     ctx.restore();
   }
 
-  // Quadratic Bézier for the swoops between landmarks.
   const curve = (a, c, b, u) => ({
     x: (1 - u) * (1 - u) * a.x + 2 * u * (1 - u) * c.x + u * u * b.x,
     y: (1 - u) * (1 - u) * a.y + 2 * u * (1 - u) * c.y + u * u * b.y
   });
 
-  function butterflyPosition(t, left, bottom, unit) {
+  function insectPosition(t, left, bottom, unit, sun) {
     const [ahead, up] = sample([
-      [0, .75, 103], [.18, .54, 84], [.28, .6, 61], [.43, .84, 104],
+      [0, .75, 103], [.18, .55, 84], [.29, .584, 39], [.32, .617, 54], [.43, .84, 104],
       [.66, 1.14, 161], [.94, 1.61, 117], [1.20, 1.95, 142],
-      [1.44, 2.64, 104], [1.65, 2.61, 96], [1.85, 2.58, 86],
-      [2.05, 2.81, 136], [2.24, 3.04, 155], [2.30, 3.16, 156],
+      [1.44, 2.64, 104], [1.68, 2.51, 85], [1.82, 2.59, 69],
+      [2.05, 2.81, 136], [2.24, 3.04, 155], [2.30, 3.116, 152],
       [2.42, 3.46, 214], [2.68, 3.61, 143], [2.85, 3.6, 122],
       [3.09, 3.65, 178], [3.57, 3.66, 184], [4.26, 3.78, 160]
     ], t);
@@ -525,12 +651,28 @@
       x: left + (3 - ahead) * stride * unit + arc * 117 * scale,
       y: bottom + ((3 - ahead) * rise - up) * unit + arc * 32 * scale
     };
-    // As the last plate lands it leaves the kitten, touches down at the start of
-    // the underline, draws it like a pen and hops up to become the rays.
+    if (night) {
+      // Dodge the paw in open space, then skirt the moon as the coast appears.
+      const fromBelow = wide < .8;
+      const orbit = fromBelow ? smooth(1.86, 2.14, t) : smooth(2.42, 2.82, t);
+      const angle = fromBelow
+        ? 2 + 3.88 * smooth(2.26, 2.96, t) - (portraitCoast.matches ? .84 : 2.5) * smooth(3.04, 3.76, t)
+        : -.66 - 2.24 * smooth(2.87, 3.93, t);
+      const landing = smooth(2.78, 3.58, t);
+      const radius = mix(sun.r + (fromBelow ? 42 : 70) * scale, home.sun.r + 40 * scale, landing);
+      const cx = mix(sun.x, home.sun.x, landing);
+      const cy = mix(sun.y, home.sun.y, landing);
+      // Flatten the arc slightly on smaller phones to clear the sound control.
+      const x = cx + Math.cos(angle) * Math.min(radius, cx - 32 * scale);
+      const y = cy + Math.sin(angle) * Math.min(radius, cy - home.clearance);
+      hover.x = mix(hover.x + 6 * Math.sin(11 * t) * scale, x, orbit);
+      hover.y = mix(hover.y - (8 + 6 * Math.cos(14 * t)) * scale, y, orbit);
+    }
+    // Leave the kitten along the underside of the title, then draw the underline.
     const [start, end] = home.pen;
-    const fly = smooth(3.88, 4.14, t);
-    const pen = smooth(4.14, 4.38, t);
-    const hop = smooth(4.38, 4.5, t);
+    const fly = smooth(3.78, 4.32, t);
+    const pen = smooth(4.32, 4.65, t);
+    const hop = smooth(4.65, 4.84, t);
     let point = hover;
     if (hop > 0) {
       const bend = {x: Math.max(end.x, home.rayX) + 14 * scale, y: (end.y + home.rayY) / 2};
@@ -541,24 +683,78 @@
         y: mix(start.y, end.y, pen) - Math.sin(pen * Math.PI) * 3 * scale
       };
     } else if (fly > 0) {
-      const lift = .3 * Math.hypot(start.x - hover.x, start.y - hover.y);
-      point = curve(hover, {x: (hover.x + start.x) / 2, y: Math.min(hover.y, start.y) - lift}, start, fly);
+      const bend = {
+        x: mix(hover.x, start.x, .68) - (1 - wide) * 54 * scale,
+        y: Math.max(hover.y, start.y) + 42 * scale
+      };
+      point = curve(hover, bend, start, fly);
     }
-    return {...point, pen, hop, lean: smooth(4.08, 4.16, t) * (1 - hop)};
+    return {...point, pen, hop, lean: smooth(4.22, 4.34, t) * (1 - hop)};
+  }
+
+  // The glowing abdomen is the point the kitten watches and the tip of the pen.
+  function firefly(t, position) {
+    const light = .5 + .5 * Math.sin(t * 7.6 - .4);
+    const writing = smooth(4.05, 4.35, t);
+    const fade = 1 - smooth(4.78, 4.98, t);
+    if (!fade) return;
+    ctx.save();
+    ctx.translate(position.x, position.y);
+    ctx.scale(scale, scale);
+
+    const radius = (39 + 20 * light) * (1 - .35 * writing);
+    const glow = ctx.createRadialGradient(0, 0, 1, 0, 0, radius);
+    glow.addColorStop(0, '#ffffb2');
+    glow.addColorStop(.18, '#ffed66b0');
+    glow.addColorStop(.45, '#ffce452f');
+    glow.addColorStop(1, '#ffb42700');
+    ctx.globalAlpha = fade * (.66 + .34 * light);
+    oval(0, 0, radius, radius, glow);
+
+    const size = 1 - writing;
+    if (size > 0) {
+      ctx.save();
+      ctx.globalAlpha = size;
+      ctx.rotate(-.42 + .28 * Math.sin(t * 9) + .88 * pulse(t, 2.84, .38));
+      ctx.scale(size, size);
+      line('M-2 -13 Q-4 -19 -8 -18 M2 -13 Q4 -19 8 -18', '#ffe896', 1.3);
+      oval(0, -7, 4.9, 6.2, '#f7a646');
+      oval(0, -12, 4.2, 3.8, ink);
+      oval(-1.5, -13, .95, .95, '#fffce1');
+      const beat = .5 + .5 * Math.sin(t * 53);
+      for (const side of [-1, 1]) {
+        ctx.save();
+        ctx.scale(side, 1);
+        ctx.translate(2, -8);
+        ctx.rotate(-.93 + .88 * beat);
+        fill('M0 0 C4 -4 17 -6 17 -1 Q16 5 0 0Z', '#c9f8ffe0');
+        line('M0 0 Q10 -6 16 -2', '#fffce1', 1);
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+    // Let just the light trace the signature and dissolve into the three rays.
+    const bulb = (6.4 + 1.45 * light) * (1 - .41 * writing) * fade;
+    ctx.globalAlpha = fade;
+    oval(0, 0, bulb, bulb * 1.1, '#ffcf38');
+    oval(0, -.6, bulb * .8, bulb * .83, '#fffda1');
+    oval(-.7, -.8, bulb * .46, bulb * .48, '#ffffed');
+    ctx.restore();
   }
 
   function butterfly(t, position) {
-    const size = 1 - smooth(4.44, 4.58, t);
+    const size = 1 - smooth(4.76, 4.94, t);
     if (!size) return;
     ctx.save();
     ctx.translate(position.x, position.y);
-    const s = size * scale * (1 + .2 * Math.sin(t * 11));
+    const s = size * scale * (1.25 + .17 * Math.sin(t * 11));
     // Lean into the stroke while writing, then settle at the angle of the rays.
     ctx.rotate(-.53 + Math.sin(t * 8) * .35 + position.lean * .5 + position.hop * 1.3);
     ctx.scale(s, s);
-    ctx.scale(.68 + .31 * Math.sin(t * 35), 1);
+    ctx.scale(.75 + .25 * Math.sin(t * 35), 1);
+    line('M0 0 C-15 -28 -26 -7 -6 -2 C-20 1 -10 13 0 0 M0 0 C-2 -30 21 -19 6 -4 C22 -9 14 11 0 0Z', '#fff7d6', 3);
     fill('M0 0 C-15 -28 -26 -7 -6 -2 C-20 1 -10 13 0 0Z', '#ff9814');
-    fill('M0 0 C-2 -30 21 -19 6 -4 C22 -9 14 11 0 0Z', night ? '#ffea87' : '#ffbf10');
+    fill('M0 0 C-2 -30 21 -19 6 -4 C22 -9 14 11 0 0Z', '#ffbf10');
     ctx.restore();
   }
 
@@ -572,6 +768,8 @@
     ctx.lineCap = ctx.lineJoin = 'round';
     scale = Math.min(height / 750, Math.max(width / 1320, Math.min(width / 550, height / 920)));
     wide = smooth(560, 1210, width / scale);
+    // In landscape, leave wider paper margins around the complete flight of steps.
+    scale *= mix(.96, .86, wide);
     stride = mix(225, 240, wide);
     rise = mix(108, 87, wide);
 
@@ -587,19 +785,19 @@
     const anchor = mobile
       ? point(night ? 510 : 522, 171, 2.14)
       : point(1400, 118, 2);
+    const path = route.querySelector('.path').getBoundingClientRect();
+    const button = document.querySelector('.intro .plane').getBoundingClientRect();
+    const lift = parseFloat(getComputedStyle(document.querySelector('.intro .actions')).translate.split(' ')[1]) || 0;
     home = {
       ...anchor,
+      launch: {x: path.left + path.width * .694, y: path.top + 22},
+      dock: {x: button.left + button.width / 2, y: button.top + button.height / 2 - lift},
+      clearance: stage.querySelector('.audio').getBoundingClientRect().bottom + 26 * scale,
       sun: mobile ? point(187, 632, 80) : point(1101, 550, 83),
       rayX: ray.left + ray.width / 2,
       rayY: ray.top + ray.height / 2,
       pen: underline()
     };
-    if (press) {
-      const density = Math.min(devicePixelRatio, 2, 2400 / Math.max(bounds.width, bounds.height));
-      const w = Math.round(bounds.width * density), h = Math.round(bounds.height * density);
-      if (press.width !== w) press.width = w;
-      if (press.height !== h) press.height = h;
-    }
     prepare();
   }
 
@@ -618,165 +816,238 @@
     });
   }
 
-  // Colour separations of the painting the hero is about to show: yellow, magenta
-  // and cyan ink by day, blue, green and red light at night. Blend modes keep
-  // this on the GPU and never read pixels back, so it also works from file://.
+  // Reuse the gallery's ink filters. The browser can move the three layers
+  // independently without repainting a full-size canvas for each colour.
   function prepare() {
     const key = (night ? 'night' : 'day') + (portraitCoast.matches ? '-mobile' : '');
     if (key === plateKey) return;
+    press?.remove();
     plateKey = key;
-    plates = null;
-    // Rotated mid-print: show the page's own painting rather than stale plates.
-    if (printing) {
-      printing = false;
-      press.width = 0;
+    press = document.createElement('div');
+    press.className = 'press';
+    for (const name of night ? ['b', 'g', 'r'] : ['y', 'm', 'c']) {
+      const plate = new Image();
+      plate.alt = '';
+      plate.src = 'assets/' + key + '.webp';
+      plate.style.filter = 'url(#plate-' + name + ')';
+      press.append(plate);
     }
-    const image = new Image();
-    image.src = 'assets/' + key + '.webp';
-    image.decode().then(() => {
-      if (plateKey !== key) return;
-      plates = (night ? ['#00f', '#0f0', '#f00'] : ['#ff0', '#f0f', '#0ff']).map(color => {
-        const plate = document.createElement('canvas');
-        plate.width = image.naturalWidth;
-        plate.height = image.naturalHeight;
-        const brush = plate.getContext('2d');
-        brush.drawImage(image, 0, 0);
-        brush.globalCompositeOperation = night ? 'darken' : 'lighten';
-        brush.fillStyle = color;
-        brush.fillRect(0, 0, plate.width, plate.height);
-        return plate;
-      });
-    }, () => { /* No plates: the paper simply lifts off the painting. */ });
+    coast.append(press);
   }
 
-  // Each separation drops onto the paper a little out of register and settles.
-  // Multiplied together (added, at night) they are exactly the painting, so the
-  // page's own background can take over without a seam.
-  const passes = [3.44, 3.63, 3.82];
-  const drift = [[-.014, -.01, .006], [.012, .008, -.005], [-.007, .011, .004]];
+  // Stagger the alignment, never the colour. The full painting underneath keeps
+  // the sun, moon and scarf their own colours throughout the print.
+  const drift = [[-3, 1], [2, -2], [1, 2]];
   function print(t) {
-    if (!plates || !press.width) return;
-    const w = press.width, h = press.height;
-    // Downscaled as smoothly as the page's own background, which this canvas
-    // finally fades into: the two are the same painting, so there is no seam.
-    pctx.imageSmoothingQuality = 'high';
-    press.style.opacity = 1 - smooth(4.45, 4.68, t);
-    pctx.globalCompositeOperation = 'source-over';
-    pctx.globalAlpha = 1;
-    // Day ink goes onto cream paper, which dries to the painting's own white.
-    const dry = smooth(3.98, 4.12, t);
-    pctx.fillStyle = night ? '#000'
-      : `rgb(${mix(251, 255, dry)}, ${mix(245, 255, dry)}, ${mix(234, 255, dry)})`;
-    pctx.fillRect(0, 0, w, h);
-    pctx.globalCompositeOperation = night ? 'lighter' : 'multiply';
-    // Placed like the CSS background: stretched on wide screens, full width and
-    // anchored to the bottom in portrait.
-    const sheet = portraitCoast.matches ? w * plates[0].height / plates[0].width : h;
-    for (const [i, plate] of plates.entries()) {
-      const u = clamp((t - passes[i]) / .22);
-      if (!u) continue;
-      // What is left of the offset after a small overshoot.
-      const x = u - 1;
-      const rest = -(2 * x * x * x + x * x) * (night ? .5 : 1);
-      const [dx, dy, turn] = drift[i];
-      pctx.globalAlpha = smooth(0, .3, u);
-      pctx.save();
-      pctx.translate(w / 2 + dx * w * rest, h - sheet / 2 + dy * w * rest);
-      pctx.rotate(turn * rest);
-      pctx.scale(1 + .015 * rest, 1 + .015 * rest);
-      pctx.drawImage(plate, -w / 2, -sheet / 2, w, sheet);
-      pctx.restore();
+    if (!press) return;
+    if (t < 3.28 || t >= 4.08) {
+      press.style.opacity = 0;
+      return;
     }
-    pctx.globalAlpha = 1;
-    pctx.globalCompositeOperation = 'source-over';
+    // A slow load or a rotation can miss the first pass. Let the coast show
+    // through directly instead of introducing colour fringes halfway in.
+    if (!press.firstChild.complete || !press.firstChild.naturalWidth) {
+      press.remove();
+      press = null;
+      return;
+    }
+    press.style.opacity = .55 * (1 - smooth(3.62, 4.08, t));
+    for (const [i, [dx, dy]] of drift.entries()) {
+      const offset = home.r * (1 - smooth(3.16 + i * .08, 3.82 + i * .08, t));
+      press.children[i].style.transform = `translate(${dx * offset}px, ${dy * offset}px)`;
+    }
+  }
+
+  // The star on the last step becomes an aperture. Keep it behind the moving
+  // kitten until the drawing matches the paws of the printed cat underneath.
+  const windowShape = new Path2D('M0 -1C.2 -.44 .44 -.2 1 0C.44 .2 .2 .44 0 1C-.2 .44 -.44 .2 -1 0C-.44 -.2 -.2 -.44 0 -1Z');
+  function revealCoast(t, x, y, unit) {
+    if (t <= 2.64) return;
+    const press = smooth(2.64, 3.45, t);
+    const reach = Math.hypot(width, height) * 2.05;
+    ctx.save();
+    ctx.translate(x - (35 - 26 * press) * unit, y + (55 - 137 * press) * unit);
+    ctx.rotate((press - 1) * .56);
+    const layer = (r, color) => {
+      if (!r) return;
+      ctx.save();
+      ctx.scale(r, r);
+      if (!color) ctx.globalCompositeOperation = 'destination-out';
+      ctx.fillStyle = color || '#000';
+      ctx.fill(windowShape);
+      ctx.restore();
+    };
+    const size = at => smooth(at, at + .65, t) ** 2 * reach;
+    layer(size(2.64), '#ffe393');
+    layer(size(2.68), '#f69b2a');
+    layer(size(2.73), night ? '#106995' : '#28abc0');
+    layer(size(2.78), night ? '#0b234a' : '#fff4d5');
+    layer(size(2.86), night ? '#1b4470' : '#ffdda0');
+    layer(size(2.9), night ? '#112e55' : '#fff8de');
+    const hole = size(3.32);
+    if (hole) {
+      layer(hole * 1.22, '#ffc339');
+      layer(hole * 1.17, night ? '#3876ab' : '#fffef2');
+      layer(hole * 1.08, '#f8ce66');
+      layer(hole, null);
+    }
+    ctx.restore();
+  }
+
+  function flash(t, x, y) {
+    const u = clamp((t - 2.64) / .88);
+    if (u === 0 || u === 1) return;
+    ctx.save();
+    ctx.globalAlpha = 1 - smooth(.43, 1, u);
+    for (let i = 0; i < 32; i++) {
+      const angle = i * tau / 32 + u * .27;
+      const radius = (64 + (i % 5 * 87 + 170) * (1 - (1 - u) ** 2)) * scale;
+      star(x + Math.cos(angle) * radius, y + Math.sin(angle) * radius,
+        (4 + i % 4 * 4) * scale, i % 3 ? '#ffb326' : '#fffbee', angle + u);
+    }
+    ctx.restore();
+  }
+
+  // Hand the slider thumb to the actual project link, along the bottom of the picture.
+  function dockPlane(t) {
+    const u = dragging ? 0 : smooth(3.47, 4.91, t);
+    const {launch, dock} = home;
+    route.classList.toggle('airborne', u > 0);
+    route.style.setProperty('--distance', (u ? 69.4 : t * 20) + '%');
+    route.style.setProperty('--track', dragging ? 1 : 1 - smooth(3.22, 3.5, t));
+    if (!u) {
+      plane.style.removeProperty('transform');
+      return;
+    }
+    // In portrait the route starts below the cat. Sweep out to the sea
+    // before climbing towards the button, leaving the face unobstructed.
+    const bend = portraitCoast.matches
+      ? {x: -.17 * width, y: mix(launch.y, dock.y, .36)}
+      : {x: dock.x - Math.min(140, dock.x * .76), y: launch.y - height * .055};
+    const point = curve(launch, bend, dock, u);
+    const heading = -126 * smooth(0, .11, u) + 134 * smooth(.55, 1, u);
+    const size = 1 + .37 * Math.sin(u * Math.PI) - .37 * u;
+    plane.style.transform = `translate(${point.x - launch.x}px, ${point.y - launch.y}px) rotate(${heading}deg) scale(${size})`;
+    ctx.save();
+    for (let i = 1; i <= 18; i++) {
+      const progress = u - i * .018;
+      if (progress <= 0) break;
+      const p = curve(launch, bend, dock, progress);
+      ctx.globalAlpha = (1 - i / 19) * (1 - smooth(.82, 1, u));
+      oval(p.x, p.y, 2.2, 2.2, night ? '#fff2bb' : '#ed6a26');
+    }
+    ctx.restore();
   }
 
   function draw(t) {
     const {step, lift, pose} = motion(t);
-    // Arrive on the painted cat before the first plate lands.
-    const push = smooth(2.68, 3.45, t);
+    // Carry the last landing into the push, then coast to a stop without
+    // shifting the kitten sideways as the painted silhouette comes through.
+    const travel = clamp((t - 2.64) / .94);
+    const push = 1 - (1 - travel) ** 3 * (1 + 3 * travel);
     const [phone, desktop] = sample([[0,0,0],[.43,0,0],[.60,.03,.01],[.98,.245,.13],[1.12,.317,.21],
       [1.49,.55,.42],[1.68,.6,.463],[1.98,.65,.50],[2.25,.776,.624],[2.66,.94,.803],[3.14,1,1]], t);
     const follow = mix(phone, desktop, wide);
     const start = Math.min(width / 2 + 1.5 * stride * scale, width - 212 * scale);
-    const unit = mix(scale * (1 + .10 * smooth(1.97, 3.05, t)), home.r, push);
+    const unit = mix(scale * (1 + .045 * smooth(1.97, 3.05, t)), home.r, push);
     const left = mix(mix(start - 3 * stride * scale, width * .46, follow), home.x, push);
-    const bottom = mix(height / 2 + scale * (52 - 1.5 * rise + follow * (75 - wide * 30)), home.y, push);
+    const bottom = mix(height / 2 + scale * (12 - 1.5 * rise + follow * (75 - wide * 30)), home.y, push);
+    const sun = {
+      x: width * (.18 + follow * .055),
+      y: height * (.21 + .025 * wide),
+      r: (56 + 10 * push) * scale
+    };
 
-    // Print only if the plates were ready before the paper starts to lift.
-    if (printing === undefined && t >= 3.3) printing = Boolean(plates);
-    const veil = smooth(3.3, 3.46, t);
+    print(t);
     ctx.clearRect(0, 0, width, height);
-    if (veil < 1) {
-      ctx.fillStyle = paper;
-      ctx.fillRect(0, 0, width, height);
-      sunlight(mix(width * .184, home.sun.x, push), mix(height * (.167 + .074 * wide), home.sun.y, push),
-        mix(52 * scale, home.sun.r, push), t);
-      ctx.globalAlpha = 1 - smooth(1.82, 2.24, t);
-      gulls(width * (.48 + .14 * wide), height * .163, scale, t);
-      ctx.globalAlpha = 1;
-
-      ctx.save();
-      ctx.translate(left, bottom);
-      ctx.scale(unit, unit);
-      staircase(t, step, lift);
-      ctx.restore();
-      // Lift the paper off the press underneath. The kitten stays in ink.
-      if (printing) erase(veil);
+    if (t < 3.97) {
+      if (t < 3.48) {
+        // The coast only appears through the opening star after the last landing.
+        ctx.fillStyle = paper;
+        ctx.fillRect(0, 0, width, height);
+        staircase(t, step, lift, left, bottom, unit);
+      }
+      revealCoast(t, left, bottom, unit);
+      flash(t, left, bottom - 70 * unit);
     }
 
-    const bug = butterflyPosition(t, left, bottom, unit);
-    // Once the last plate has landed, the printed cat takes over from the drawing.
-    const vanish = printing ? smooth(3.92, 4.02, t) : veil;
+    const bug = insectPosition(t, left, bottom, unit, sun);
+    trail(t, left, bottom, unit, sun, bug);
+    // The kitten settles over the painted paws before the ink texture takes over.
+    const vanish = smooth(3.62, 3.94, t);
     if (vanish < 1) {
       const catX = left + (3 - step) * stride * unit;
       const catY = bottom + ((3 - step) * rise - lift) * unit;
       ctx.save();
       ctx.translate(catX, catY);
       ctx.scale(unit, unit);
-      kitten(pose, t, {x: (bug.x - catX) / unit, y: (bug.y - catY) / unit});
+      kitten(pose, t, {x: (bug.x - catX) / unit, y: (bug.y - catY) / unit}, lift);
       ctx.restore();
     }
-    ctx.globalCompositeOperation = 'source-atop';
-    ctx.fillStyle = grain;
-    ctx.fillRect(0, 0, width, height);
-    ctx.globalCompositeOperation = 'source-over';
-    // Fade the finished drawing as a single layer.
-    // Fading individual strokes would expose the overlapping limbs.
-    erase(vanish);
-    if (printing) print(t);
-    butterfly(t, bug);
-    if (t > 3.25) {
-      page.style.setProperty('--sky-in', printing ? smooth(3.8, 4.02, t) : veil);
-      page.style.setProperty('--title-in', smooth(3.62, 4, t));
-      page.style.setProperty('--page-in', smooth(4.05, 4.55, t));
-      page.style.setProperty('--line-in', bug.pen && mix(.017, .975, bug.pen) + .025 * bug.hop);
-      page.style.setProperty('--rays-in', smooth(4.46, 4.62, t));
-      skip.style.opacity = 1 - smooth(3.9, 4.15, t);
-      if (t > 4.02 && page.dataset.opening === 'playing') page.dataset.opening = 'exiting';
+    if (vanish < 1) {
+      ctx.globalCompositeOperation = 'source-atop';
+      ctx.fillStyle = grain;
+      ctx.fillRect(0, 0, width, height);
+      ctx.globalCompositeOperation = 'source-over';
+      // Fade the entire drawing to keep the limbs from showing through the fur.
+      erase(vanish);
     }
+    dockPlane(t);
+    if (night) firefly(t, bug);
+    else butterfly(t, bug);
+    page.style.setProperty('--sky-in', smooth(3.18, 3.85, t));
+    page.style.setProperty('--title-in', smooth(3.62, 4.25, t));
+    page.style.setProperty('--page-in', smooth(4.16, 4.92, t));
+    page.style.setProperty('--line-in', bug.pen && mix(.017, .975, bug.pen) + .025 * bug.hop);
+    page.style.setProperty('--rays-in', smooth(4.77, 4.98, t));
+    stage.style.setProperty('--control-opacity', dragging ? 1 : 1 - smooth(3.7, 4.16, t));
+    if (!dragging) slider.value = Math.round(t * 200);
+    page.dataset.opening = t > 4.16 && !dragging ? 'exiting' : 'playing';
   }
 
-  function erase(amount) {
+  function erase(amount, mask = '#000') {
     if (amount <= 0) return;
+    ctx.save();
     ctx.globalCompositeOperation = 'destination-out';
+    // destination-out multiplies by the fill alpha too. Never inherit the grain.
+    ctx.fillStyle = mask;
     ctx.globalAlpha = amount;
     ctx.fillRect(0, 0, width, height);
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.globalAlpha = 1;
+    ctx.restore();
   }
 
-  let frame, started, controls, resized;
+  // Seconds on the drawing timeline. The paper plane and the score share it,
+  // so seeking doesn't leave queued notes or a second animation running.
+  const beats = [
+    [0, [50, 57, 66]], [.54, [69]], [.98, [54, 74], .16], [1.14, [76]],
+    [1.49, [55, 79], .18], [1.80, [76]], [2.06, [69, 74, 76], .58],
+    [2.64, [50, 57, 66, 81], .25], [3.19, [67, 74, 79], .86],
+    [3.76, [66]], [4.31, [62, 69, 74], .44], [4.78, [81, 86]]
+  ];
+  const speed = 1200; // milliseconds per drawing second
+  let frame, started, lastFrame, controls, resized, dragging, time;
+  function cue(t) {
+    const beat = beats.findLast(([at]) => at <= t);
+    if (beat && (time < beat[0] || t < time && beat !== beats.findLast(([at]) => at <= time))) {
+      if (dragging) score.play(beat[1].slice(-1));
+      else score.play(beat[1], .072, beat[2]);
+    }
+    time = t;
+  }
+
   function finish() {
     controls?.abort();
     cancelAnimationFrame(frame);
     delete page.dataset.opening;
-    skip.style.removeProperty('opacity');
+    stage.style.removeProperty('--control-opacity');
+    route.classList.remove('airborne');
+    plane.style.removeProperty('transform');
     for (const key of ['title', 'page', 'line', 'rays', 'sky']) page.style.removeProperty('--' + key + '-in');
     canvas.width = canvas.height = 0;
     press?.remove();
-    press = pctx = plates = plateKey = printing = undefined;
-    started = undefined;
+    press = plateKey = undefined;
+    controls = started = lastFrame = undefined;
+    dragging = false;
   }
 
   function animate(now) {
@@ -787,8 +1058,19 @@
         resized = false;
       }
       started ??= now;
-      const t = (now - started) / 1000;
-      if (t >= 4.7) return finish();
+      let t = dragging ? slider.valueAsNumber / 200 : Math.max(0, (now - started) / speed);
+      // A cold first paint can take longer than the entire paw flick. Absorb
+      // that stall, then recover gradually, keeping the score on the same beat.
+      if (!dragging && lastFrame !== undefined) {
+        const advance = (now - lastFrame) / speed;
+        const limit = time < 3.94 ? .05 : Infinity;
+        const paced = time + Math.min(advance * 1.12, limit);
+        // Bound the delay on persistently slow devices to one swat (384 ms).
+        t = Math.max(t - .32, Math.min(t, paced));
+      }
+      lastFrame = now;
+      if (!dragging && t >= 5) return finish();
+      cue(t);
       draw(t);
       frame = requestAnimationFrame(animate);
     } catch (error) {
@@ -798,17 +1080,14 @@
   }
 
   function play() {
-    if (started !== undefined) return;
+    if (controls) return;
     if (scrollY > 1) window.scrollTo({ top: 0, behavior: 'instant' });
     page.dataset.opening = 'playing';
+    time = -1;
+    slider.value = 0;
     night = page.hasAttribute('data-night');
     ink = night ? '#090f20' : '#222127';
-    sea = night ? '#8ed5ff' : '#136fc5';
-    paper = night ? '#102c50' : '#fbf5ea';
-    press = document.createElement('canvas');
-    press.className = 'press';
-    coast.append(press);
-    pctx = press.getContext('2d');
+    paper = getComputedStyle(stage).getPropertyValue('--sheet').trim();
     controls = new AbortController();
     const options = { signal: controls.signal };
     const requestMeasure = () => { resized = true; };
@@ -820,14 +1099,47 @@
     }, options);
     window.addEventListener('scroll', () => { if (scrollY > 1) finish(); }, options);
     window.addEventListener('keydown', event => {
-      if (['Escape', 'Tab', 'Enter', ' '].includes(event.key)) finish();
+      if (event.key === 'Escape' || (!stage.contains(event.target) && ['Enter', ' '].includes(event.key))) {
+        event.preventDefault();
+        finish();
+      }
     }, options);
+    document.addEventListener('focusin', event => {
+      if (!stage.contains(event.target)) finish();
+    }, options);
+    slider.addEventListener('pointerdown', event => {
+      if (!event.isPrimary || event.button !== 0) return;
+      dragging = true;
+      slider.setPointerCapture(event.pointerId);
+    }, options);
+    const resume = () => {
+      dragging = false;
+      lastFrame = undefined;
+      started = performance.now() - slider.valueAsNumber * speed / 200;
+    };
+    slider.addEventListener('lostpointercapture', resume, options);
+    slider.addEventListener('keydown', event => {
+      if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+      event.preventDefault();
+      const stops = [0, ...jumps.map(jump => jump.end), 3.62, 4.32, 5];
+      const now = slider.valueAsNumber / 200;
+      const next = event.key === 'ArrowRight'
+        ? stops.find(at => at > now + .04) ?? 5
+        : stops.findLast(at => at < now - .2) ?? 0;
+      slider.value = Math.round(next * 200);
+      resume();
+    }, options);
+    slider.addEventListener('input', () => {
+      if (!dragging) resume();
+    }, options);
+    window.addEventListener('blur', () => { if (dragging) resume(); }, options);
     reduced.addEventListener('change', finish, options);
     skip.addEventListener('click', finish, options);
-    try { sessionStorage.setItem('wildcat-intro', 'v3'); } catch { /* Private tab. */ }
+    try { sessionStorage.setItem('wildcat-intro', 'v4'); } catch { /* Private tab. */ }
     document.fonts.ready.then(requestMeasure);
     requestMeasure();
-    animate(performance.now());
+    // Start the clock on the first frame the browser can actually present.
+    frame = requestAnimationFrame(animate);
   }
 
   if (!ctx) return finish();
