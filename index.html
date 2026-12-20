@@ -31,8 +31,8 @@
       }
     }
   </script>
-  <link rel="stylesheet" href="style.css?v=5">
-  <script src="site.js?v=4" defer></script>
+  <link rel="stylesheet" href="style.css?v=6">
+  <script src="site.js?v=5" defer></script>
   <script src="opening.js?v=4" defer></script>
 </head>
 <body id="home">
@@ -50,6 +50,13 @@
     </symbol>
     <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
     <symbol id="full" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
+    <!-- Colour plates for the gallery print: CMY multiplies on paper, RGB adds up at night. -->
+    <filter id="plate-y" color-interpolation-filters="sRGB"><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 1 0 0  0 0 0 1 0"/></filter>
+    <filter id="plate-m" color-interpolation-filters="sRGB"><feColorMatrix values="0 0 0 0 1  0 1 0 0 0  0 0 0 0 1  0 0 0 1 0"/></filter>
+    <filter id="plate-c" color-interpolation-filters="sRGB"><feColorMatrix values="1 0 0 0 0  0 0 0 0 1  0 0 0 0 1  0 0 0 1 0"/></filter>
+    <filter id="plate-r" color-interpolation-filters="sRGB"><feColorMatrix values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"/></filter>
+    <filter id="plate-g" color-interpolation-filters="sRGB"><feColorMatrix values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0"/></filter>
+    <filter id="plate-b" color-interpolation-filters="sRGB"><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0"/></filter>
   </svg>
   <div class="opening">
     <canvas aria-hidden="true"></canvas>
@@ -173,25 +180,39 @@
     <a href="#home"><span data-en="Back to top">回到顶部</span><svg class="icon up" aria-hidden="true"><use href="#arrow"/></svg></a>
   </footer>
   <dialog id="project" aria-labelledby="project-title">
-    <div class="sheet">
-      <button class="close" type="button" aria-label="关闭" data-en-label="Close" autofocus><svg class="icon" aria-hidden="true"><use href="#cross"/></svg></button>
-      <h2 id="project-title"></h2>
-      <div class="description"></div>
-      <figure>
-        <button class="preview" type="button" aria-label="放大图片" data-en-label="Enlarge image">
-          <svg class="icon" aria-hidden="true"><use href="#full"/></svg>
-        </button>
-        <figcaption>
-          <span class="caption" aria-live="polite"></span>
-          <button class="previous" aria-label="上一张" data-en-label="Previous image" type="button"><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
-          <span class="page"></span>
-          <button class="next-image" aria-label="下一张" data-en-label="Next image" type="button"><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
-        </figcaption>
-      </figure>
-      <div class="actions">
-        <a class="primary source" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#github"/></svg><span data-en="View source">查看源码</span></a>
-        <a class="out release" target="_blank" rel="noopener"><span data-en="Releases">发布版本</span><svg class="icon small" aria-hidden="true"><use href="#external"/></svg></a>
+    <div class="hang">
+      <i class="cord" aria-hidden="true"></i>
+      <div class="sheet">
+        <button class="close" type="button" aria-label="关闭" data-en-label="Close" autofocus><svg class="icon" aria-hidden="true"><use href="#cross"/></svg></button>
+        <h2 id="project-title"><span class="title"></span><svg class="stroke" aria-hidden="true"><use href="#underline"/></svg></h2>
+        <div class="description"></div>
+        <figure>
+          <button class="preview" type="button" aria-label="放大图片" data-en-label="Enlarge image">
+            <svg class="icon" aria-hidden="true"><use href="#full"/></svg>
+          </button>
+          <figcaption>
+            <span class="caption" aria-live="polite"></span>
+            <button class="previous" aria-label="上一张" data-en-label="Previous image" type="button"><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+            <span class="page"></span>
+            <button class="next-image" aria-label="下一张" data-en-label="Next image" type="button"><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+          </figcaption>
+        </figure>
+        <div class="actions">
+          <a class="primary source" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#github"/></svg><span data-en="View source">查看源码</span></a>
+          <a class="out release" target="_blank" rel="noopener"><span data-en="Releases">发布版本</span><svg class="icon small" aria-hidden="true"><use href="#external"/></svg></a>
+        </div>
       </div>
+      <div class="fx" aria-hidden="true"></div>
+      <!-- The project's stamp hangs from the kitten's red scarf, tied in a bow. -->
+      <span class="charm" aria-hidden="true">
+        <svg class="knot" viewBox="0 0 56 40">
+          <path class="tail" d="M26.5 12.5C24.6 18 22 23 18.4 29.2l4.1-.9.9 4.3c2.8-6 5.2-12.6 6.6-19Z"/>
+          <path class="tail" d="M29.5 12.5c1.9 5.5 4.5 10.5 8.1 16.7l-4.1-.9-.9 4.3c-2.8-6-5.2-12.6-6.6-19Z"/>
+          <path d="M28 11C20 3 9 1 5 5c-3 4 3 10 22 9ZM28 11c8-8 19-10 23-6 3 4-3 10-22 9Z"/>
+          <path class="fold" d="M25 11.6c-6-4.5-13-5.6-15.5-3.6-1.5 2 3.5 4.6 14.5 4.6ZM31 11.6c6-4.5 13-5.6 15.5-3.6 1.5 2-3.5 4.6-14.5 4.6Z"/>
+          <rect x="24.4" y="7.6" width="7.2" height="8.4" rx="2.6"/>
+        </svg>
+      </span>
     </div>
   </dialog>
   <dialog id="lightbox" aria-label="查看大图" data-en-label="Image viewer">
