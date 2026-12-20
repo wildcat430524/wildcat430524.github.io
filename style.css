@@ -116,7 +116,7 @@ nav a[aria-current]::after { transform: rotate(-3deg); }
   padding-block: max(12vw, 120px) max(13.5vw, 130px);
   min-height: 43vw;
 }
-@media (min-width: 731px) {
+@media (min-width: 731px), (min-width: 480px) and (orientation: landscape) {
   :root:not([data-night]) .hero {
     background: linear-gradient(90deg, var(--sky) 55%, #c7e5f0 65%, #69c0ec 75%, #179bdf 86%, #078dd1);
   }
@@ -190,6 +190,75 @@ html:lang(en) .name { margin-left: .1em; }
 .out .small { margin-left: -3px; }
 .primary .icon { width: 20px; }
 .out, nav a, .tools button, footer a { transition: color .18s; }
+
+/* The canvas is transparent at the end so the handoff uses the actual hero. */
+.opening { display: none; }
+[data-opening] .opening {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+}
+[data-opening="pending"] .opening { background: var(--sky); }
+[data-opening="exiting"] .opening { pointer-events: none; }
+.opening canvas { display: block; width: 100%; height: 100%; }
+.opening button {
+  position: absolute;
+  top: max(16px, env(safe-area-inset-top));
+  right: max(3vw, 14px);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 12px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 550;
+}
+.opening button:hover { color: var(--ocean); }
+.opening .icon { width: 16px; height: 16px; }
+[data-opening] header, [data-opening] main > :not(.hero), [data-opening] footer {
+  opacity: var(--page-in, 0);
+}
+[data-opening] h1 { opacity: var(--title-in, 0); }
+[data-opening] .intro :is(p, .actions) { opacity: var(--page-in, 0); translate: 0 calc((1 - var(--page-in, 0)) * 10px); }
+[data-opening] .rays { scale: var(--rays-in, 0); }
+[data-opening] .name .stroke { clip-path: inset(0 calc((1 - var(--line-in, 0)) * 100%) 0 0); }
+/* The opening prints the painting here, inside the coast's own mask. */
+.coast .press { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* Hold back the blue sky until the cyan pass lands. */
+[data-opening] .hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: var(--sky);
+  opacity: calc(1 - var(--sky-in, 0));
+}
+.replay {
+  position: absolute;
+  left: 62%;
+  bottom: 5vw;
+  width: 24%;
+  height: 21vw;
+  border-radius: 45%;
+}
+.replay .icon {
+  position: absolute;
+  top: 6%;
+  right: 3%;
+  box-sizing: content-box;
+  padding: 10px;
+  border-radius: 50%;
+  color: var(--ink);
+  background: var(--glass);
+  opacity: 0;
+  transform: rotate(-45deg);
+  transition: opacity .2s, transform .25s;
+}
+.replay:focus-visible .icon { opacity: 1; transform: none; }
+@media (hover: hover) {
+  .replay:hover .icon { opacity: 1; transform: none; }
+}
 
 /* Illustrated index */
 #works { padding-top: clamp(42px, 3.7vw, 76px); scroll-margin-top: -22px; }
@@ -385,6 +454,16 @@ dialog .actions { margin-top: 15px; }
   .tools { padding: 0; background: none; box-shadow: none; margin-right: -8px; }
   .tools button { width: 39px; }
   .language { font-size: 13px; }
+}
+/* Keep the destination cat in view even on a short landscape phone. */
+@media (min-width: 480px) and (max-width: 730px) and (orientation: landscape) {
+  .hero { padding-block: max(68px, 11vw) 15vw; }
+  .intro p { font-size: clamp(11px, 2.05vw, 14px); margin-block: 14px; }
+  .intro .actions { gap: 12px; }
+  .intro .primary, .intro .out { font-size: clamp(12px, 2.1vw, 15px); gap: 6px; }
+  .intro .primary { padding-inline: 14px; min-height: 40px; }
+}
+@media (max-width: 730px) and (orientation: portrait), (max-width: 479px) {
   .hero { padding: clamp(90px, 21vw, 104px) 0 84vw; }
   .intro { text-align: center; }
   .coast {
@@ -398,10 +477,13 @@ dialog .actions { margin-top: 15px; }
   .coast i:nth-child(2) { left: 88%; bottom: 30%; }
   .coast i:nth-child(3) { left: 22%; bottom: 34%; }
   .coast i:nth-child(4) { display: none; }
+  .replay { left: 31%; bottom: 14vw; width: 57%; height: 46vw; }
   h1 { font-size: clamp(28px, 8.7vw, 54px); }
   html:lang(en) h1 { font-size: clamp(32px, 10vw, 58px); }
   .intro p { font-size: clamp(14px, 3.86vw, 18px); margin-block: 21px 23px; line-height: 1.8; }
   .actions { justify-content: center; gap: 24px; }
+}
+@media (max-width: 730px) {
   .primary, .out { gap: 8px; }
   .primary { min-height: 46px; padding: 0 21px; }
   #works { padding-top: 30px; scroll-margin-top: -14px; }

@@ -18,9 +18,22 @@
     try {
       if (localStorage.getItem('lsj-night') === 'true') document.documentElement.dataset.night = '';
     } catch { /* Storage is optional. */ }
+    // Paint paper on the first frame, even before the deferred animation loads.
+    if ((!location.hash || location.hash === '#home') &&
+        !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      let seen = false;
+      try { seen = sessionStorage.getItem('wildcat-intro') === 'v3'; } catch {}
+      if (!seen) {
+        document.documentElement.dataset.opening = 'pending';
+        setTimeout(() => {
+          if (document.documentElement.dataset.opening === 'pending') delete document.documentElement.dataset.opening;
+        }, 1500);
+      }
+    }
   </script>
-  <link rel="stylesheet" href="style.css?v=3">
-  <script src="site.js?v=3" defer></script>
+  <link rel="stylesheet" href="style.css?v=5">
+  <script src="site.js?v=4" defer></script>
+  <script src="opening.js?v=4" defer></script>
 </head>
 <body id="home">
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -38,6 +51,10 @@
     <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
     <symbol id="full" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
   </svg>
+  <div class="opening">
+    <canvas aria-hidden="true"></canvas>
+    <button type="button"><span data-en="Skip">跳过</span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m5 6 6 6-6 6m8-12 6 6-6 6"/></svg></button>
+  </div>
   <a class="skip" href="#works" data-en="Skip to projects">跳到作品</a>
   <header>
     <div class="container bar">
@@ -67,6 +84,9 @@
           <a class="out" href="https://github.com/wildcat430524" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#github"/></svg>GitHub<svg class="icon small" aria-hidden="true"><use href="#external"/></svg></a>
         </div>
       </div>
+      <button class="replay" type="button" aria-label="重播小猫开场动画" data-en-label="Replay the kitten animation" hidden>
+        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2.4 7M3 4v7h7"/></svg>
+      </button>
       <svg aria-hidden="true" class="shore" viewBox="0 0 1440 40" preserveAspectRatio="none">
         <path fill="currentColor" d="M0 17C172 35 305 6 496 14S754 41 986 20 1264 4 1440 16V41H0Z"/>
       </svg>

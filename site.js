@@ -7,6 +7,7 @@ const header = document.querySelector('header');
 const projects = document.querySelector('.projects');
 const views = document.querySelectorAll('[data-mode]');
 const originalTitle = document.title;
+const portraitCoast = matchMedia('(max-width: 730px) and (orientation: portrait), (max-width: 479px)');
 
 function syncTheme() {
   const night = root.hasAttribute('data-night');
@@ -18,7 +19,7 @@ syncTheme();
 themeButton.addEventListener('click', async () => {
   if (themeButton.hasAttribute('aria-busy')) return;
   const night = !root.hasAttribute('data-night');
-  const mobile = matchMedia('(max-width: 730px)').matches;
+  const mobile = portraitCoast.matches;
   const image = new Image();
   image.src = 'assets/' + (night ? 'night' : 'day') + (mobile ? '-mobile' : '') + '.webp';
   themeButton.setAttribute('aria-busy', 'true');
