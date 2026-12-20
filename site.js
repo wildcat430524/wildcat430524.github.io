@@ -58,7 +58,7 @@ function translate(container, english) {
 
 function setLanguage(english) {
   root.lang = english ? 'en' : 'zh-CN';
-  document.title = english ? 'LSJ · Open-source learning tools' : originalTitle;
+  document.title = english ? 'wildcat · Open-source learning tools' : originalTitle;
   languageButton.querySelector('span').textContent = english ? '中文' : 'EN';
   languageButton.setAttribute('aria-label', english ? '切换至中文' : 'Switch to English');
   translate(document, english);

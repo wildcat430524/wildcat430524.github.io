@@ -147,7 +147,7 @@ nav a[aria-current]::after { transform: rotate(-3deg); }
 }
 .shore { width: 100%; height: clamp(23px, 2.3vw, 52px); color: var(--paper); position: absolute; left: 0; bottom: -1px; }
 h1 {
-  font-size: clamp(46px, 5vw, 96px);
+  font-size: clamp(37px, 4.15vw, 76px);
   font-weight: 840;
   letter-spacing: -.045em;
   white-space: nowrap;
@@ -367,7 +367,7 @@ dialog .actions { margin-top: 15px; }
   [data-layout="list"] .type, [data-layout="list"] .next { grid-row: span 2; }
 }
 @media (max-width: 860px) {
-  h1 { font-size: 5.35vw; }
+  h1 { font-size: 4.55vw; }
   .intro p { font-size: 14px; }
   .hero { padding-top: 98px; }
   .bar { height: 72px; }
@@ -398,8 +398,8 @@ dialog .actions { margin-top: 15px; }
   .coast i:nth-child(2) { left: 88%; bottom: 30%; }
   .coast i:nth-child(3) { left: 22%; bottom: 34%; }
   .coast i:nth-child(4) { display: none; }
-  h1 { font-size: clamp(35px, 10vw, 56px); }
-  html:lang(en) h1 { font-size: clamp(43px, 11vw, 60px); }
+  h1 { font-size: clamp(28px, 8.7vw, 54px); }
+  html:lang(en) h1 { font-size: clamp(32px, 10vw, 58px); }
   .intro p { font-size: clamp(14px, 3.86vw, 18px); margin-block: 21px 23px; line-height: 1.8; }
   .actions { justify-content: center; gap: 24px; }
   .primary, .out { gap: 8px; }
@@ -433,9 +433,10 @@ dialog .actions { margin-top: 15px; }
   [data-layout="grid"] .next { width: 15px; }
   [data-layout="grid"] p { font-size: 13px; }
 }
-@media (max-width: 370px) {
+@media (max-width: 400px) {
   :root { --gutter: 15px; }
-  .brand { font-size: 19px; gap: 4px; }
+  .brand { font-size: 17px; gap: 3px; }
+  .brand img { width: 25px; height: 25px; }
   nav { gap: 12px; font-size: 13px; }
   .tools button { width: 34px; }
   .intro p { font-size: 13px; }
