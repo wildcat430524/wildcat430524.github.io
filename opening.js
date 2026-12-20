@@ -1135,7 +1135,6 @@
     window.addEventListener('blur', () => { if (dragging) resume(); }, options);
     reduced.addEventListener('change', finish, options);
     skip.addEventListener('click', finish, options);
-    try { sessionStorage.setItem('wildcat-intro', 'v4'); } catch { /* Private tab. */ }
     document.fonts.ready.then(requestMeasure);
     requestMeasure();
     // Start the clock on the first frame the browser can actually present.
@@ -1146,7 +1145,7 @@
   replay.hidden = false;
   replay.addEventListener('click', play);
   if (page.dataset.opening === 'pending') {
-    if (scrollY > 1 || reduced.matches) finish();
+    if (reduced.matches || (location.hash && location.hash !== '#home')) finish();
     else play();
   }
 })();

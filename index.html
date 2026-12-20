@@ -18,23 +18,42 @@
     try {
       if (localStorage.getItem('lsj-night') === 'true') document.documentElement.dataset.night = '';
     } catch { /* Storage is optional. */ }
-    // Paint paper on the first frame, even before the deferred animation loads.
+    // Start a fresh intro on home visits and reloads, but preserve history navigation.
+    const navigationType = performance.getEntriesByType('navigation')[0]?.type;
     if ((!location.hash || location.hash === '#home') &&
+        navigationType !== 'back_forward' &&
         !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      let seen = false;
-      try { seen = sessionStorage.getItem('wildcat-intro') === 'v4'; } catch {}
-      if (!seen) {
-        document.documentElement.dataset.opening = 'pending';
-        setTimeout(() => {
-          if (document.documentElement.dataset.opening === 'pending') delete document.documentElement.dataset.opening;
-        }, 1500);
+      const page = document.documentElement;
+      page.dataset.opening = 'pending';
+      // Chrome can restore the previous scroll position just after pageshow,
+      // which would immediately trigger the intro's scroll-to-skip handler.
+      if (navigationType === 'reload') {
+        history.scrollRestoration = 'manual';
+        window.addEventListener('pageshow', () => {
+          requestAnimationFrame(() => { history.scrollRestoration = 'auto'; });
+        }, {once: true});
       }
+
+      // Skip works during downloads. Deferred scripts settle before DOMContentLoaded,
+      // so a failed intro can reveal the page without racing a slow connection.
+      const pending = new AbortController();
+      const cancelPending = () => {
+        if (page.dataset.opening === 'pending') delete page.dataset.opening;
+        pending.abort();
+      };
+      document.addEventListener('click', event => {
+        if (event.target.closest('.skip-intro')) cancelPending();
+      }, {signal: pending.signal});
+      document.addEventListener('keydown', event => {
+        if (event.key === 'Escape') cancelPending();
+      }, {signal: pending.signal});
+      document.addEventListener('DOMContentLoaded', cancelPending, {once: true});
     }
   </script>
   <link rel="stylesheet" href="style.css?v=10">
-  <script src="sound.js?v=2" defer></script>
-  <script src="site.js?v=7" defer></script>
-  <script src="opening.js?v=9" defer></script>
+  <script src="sound.js?v=2" defer fetchpriority="high"></script>
+  <script src="site.js?v=7" defer fetchpriority="high"></script>
+  <script src="opening.js?v=10" defer fetchpriority="high"></script>
 </head>
 <body id="home">
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
