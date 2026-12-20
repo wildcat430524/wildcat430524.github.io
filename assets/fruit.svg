@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="100" viewBox="0 0 400 100">
+  <defs>
+    <g id="grape">
+      <circle r="12" fill="#6841ad" stroke="#352056" stroke-width="1.6"/>
+      <path d="M-10 4Q4 10 10-6Q14 3 7 9Q-3 15-10 4" fill="#482980"/>
+      <path d="M-8-2Q-6-10 1-8Q2-5-8-2" fill="#c1a1fa"/>
+    </g>
+  </defs>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <path d="M49 28C69 17 85 29 86 48S73 95 56 89Q49 86 43 89C24 96 9 61 14 43Q21 18 49 28" fill="#f4452a" stroke="#6e251f" stroke-width="2"/>
+    <path d="M16 40Q24 69 46 71Q76 70 85 42C90 63 70 94 57 88Q51 85 42 88C21 94 8 50 16 40" fill="#cf261e"/>
+    <path d="M38 31Q50 38 62 30M50 33Q47 17 56 9" fill="none" stroke="#64271d" stroke-width="4"/>
+    <path d="M50 23C36 3 25 12 18 8Q23 27 50 23" fill="#6caa29" stroke="#324320" stroke-width="2"/>
+    <path d="M23 12L49 23" fill="none" stroke="#325323" stroke-width="1.7"/>
+    <path d="M24 47Q23 36 32 35Q37 35 31 40L26 49Q23 51 24 47" fill="#fff5be"/>
+    <circle cx="24" cy="54" r="1.9" fill="#ffd986"/>
+    <path d="M55 69l4-1m3 4 3-1m6-6 3-3m-21 2 3-1m10-3 3-1" stroke="#ffb252" stroke-width="1.5"/>
+    <g transform="translate(100)">
+      <path d="M65 10L77 8L78 23C105 52 65 94 23 83L13 79L10 71Q31 70 45 55Q63 31 68 24Z" fill="#f6990b" stroke="#764121" stroke-width="2.2"/>
+      <path d="M62 14L73 11L72 25C83 63 49 84 14 76L9 71L10 65C31 66 57 47 65 26Z" fill="#ffd21e" stroke="#754121" stroke-width="2"/>
+      <path d="M65 30Q37 69 12 66L16 71Q48 76 65 30" fill="#ffef82"/>
+      <path d="M64 15L63 11L76 7L77 12ZM8 65L14 65L13 76L7 73Z" fill="#573021"/>
+      <path d="M80 34Q89 52 68 68M69 26L66 33" fill="none" stroke="#ffdd37" stroke-width="3"/>
+      <path d="M59 46l-3 4m9-5-3 5m-4 8-3 3m-9 2-3 2m6-8-1 1m25 8-4 3" stroke="#bf6219" stroke-width="1.4"/>
+    </g>
+    <g transform="translate(200)">
+      <path d="M46 23C67 20 85 30 86 53C90 101 12 102 13 56Q15 26 46 23Z" fill="#ffac0a" stroke="#803e16" stroke-width="2"/>
+      <path d="M15 57Q26 75 46 73Q76 70 84 43C99 94 16 112 15 57" fill="#f47712"/>
+      <path d="M50 28Q51 18 42 11" stroke="#325939" stroke-width="4" fill="none"/>
+      <path d="M49 24Q60 3 85 12Q77 28 49 24" fill="#20945c" stroke="#19492e" stroke-width="2"/>
+      <path d="M51 24Q60 20 76 15" fill="none" stroke="#b8d73a" stroke-width="1.6"/>
+      <path d="M24 45Q28 32 40 32L30 44Z" fill="#fff5bb"/>
+      <path d="M66 52h1m-4 7h1m-21 7h1m10-1h1m-4-10h1m19-12h1m-39 9h1m-6 5h1" stroke="#e96e0b" stroke-width="3"/>
+      <path d="M63 69l3-2m-12 7 2-1m9 0 4-3m-21 9 4-1m20-18 1-1" stroke="#ffda4a" stroke-width="2"/>
+    </g>
+    <g transform="translate(300)">
+      <path d="M42 35Q56 27 62 9M52 23Q46 16 40 15" stroke="#5c3e24" fill="none" stroke-width="4"/>
+      <path d="M55 24Q70 5 89 21L84 26L91 34Q75 39 67 30L66 35Z" fill="#6ca623" stroke="#24452b" stroke-width="1.7"/>
+      <path d="M55 24L83 27" fill="none" stroke="#285630" stroke-width="1.6"/>
+      <use href="#grape" x="48" y="80"/><use href="#grape" x="34" y="64"/>
+      <use href="#grape" x="60" y="64"/><use href="#grape" x="26" y="43"/>
+      <use href="#grape" x="69" y="45"/><use href="#grape" x="47" y="35"/>
+      <use href="#grape" x="46" y="57"/>
+    </g>
+  </g>
+</svg>

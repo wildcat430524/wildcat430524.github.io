@@ -12,9 +12,15 @@
   <meta property="og:image" content="https://wildcat430524.github.io/assets/coast.webp">
   <meta property="og:url" content="https://wildcat430524.github.io/">
   <link rel="icon" href="assets/cat.svg" type="image/svg+xml">
-  <link rel="preload" href="assets/fonts/jakarta.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="assets/fonts/noto.woff2?v=2" as="font" type="font/woff2" crossorigin>
   <script>
+    // Local previews load the same fonts through CSS without cross-origin preloads.
+    if (location.protocol !== 'file:') {
+      for (const name of ['jakarta.woff2', 'noto.woff2?v=3']) {
+        const font = document.createElement('link');
+        Object.assign(font, {rel: 'preload', as: 'font', type: 'font/woff2', crossOrigin: '', href: 'assets/fonts/' + name});
+        document.head.append(font);
+      }
+    }
     try {
       if (localStorage.getItem('lsj-night') === 'true') document.documentElement.dataset.night = '';
     } catch { /* Storage is optional. */ }
@@ -50,10 +56,12 @@
       document.addEventListener('DOMContentLoaded', cancelPending, {once: true});
     }
   </script>
-  <link rel="stylesheet" href="style.css?v=10">
+  <link rel="stylesheet" href="style.css?v=19">
+  <link rel="stylesheet" href="journal.css?v=4">
   <script src="sound.js?v=2" defer fetchpriority="high"></script>
-  <script src="site.js?v=7" defer fetchpriority="high"></script>
-  <script src="opening.js?v=10" defer fetchpriority="high"></script>
+  <script src="site.js?v=12" defer fetchpriority="high"></script>
+  <script src="opening.js?v=15" defer fetchpriority="high"></script>
+  <script src="lesson.js?v=2" defer></script>
 </head>
 <body id="home">
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -62,6 +70,10 @@
     </symbol>
     <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
     <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></symbol>
+    <symbol id="save" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4q0 2 2 2h12q2 0 2-2v-4"/></symbol>
+    <symbol id="wave-edge" viewBox="0 0 1440 40" preserveAspectRatio="none">
+      <path fill="currentColor" d="M0 17C172 35 305 6 496 14S754 41 986 20 1264 4 1440 16V41H0Z"/>
+    </symbol>
     <symbol id="sunburst" viewBox="0 0 48 50" stroke="none">
       <path fill="currentColor" d="M3 20C3 15 6-2 10 1s1 13-4 20q-3 3-3-1ZM16 26C18 21 32 5 35 9s-10 15-17 19q-4 1-2-2ZM24 37c6-3 24-8 23-2s-17 6-23 5q-3-1 0-3Z"/>
     </symbol>
@@ -105,24 +117,24 @@
   </svg>
   <div class="opening" role="group" aria-label="小猫的海边来信" data-en-label="A letter from the coast">
     <canvas aria-hidden="true"></canvas>
+    <button class="wake-kitten" type="button" aria-label="叫醒小猫" data-en-label="Wake the kitten" hidden></button>
+    <button class="dream-sky" type="button" aria-label="切换昼夜" data-en-label="Switch day and night" hidden></button>
     <button class="skip-intro" type="button"><span data-en="Skip">跳过</span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m5 6 6 6-6 6m8-12 6 6-6 6"/></svg></button>
     <button type="button" class="audio" aria-pressed="false" aria-label="音效" data-en-label="Sound effects" hidden>
       <svg class="icon" aria-hidden="true"><use href="#speaker"/><use href="#quiet"/><use href="#sound"/></svg>
       <span data-en="Sound">音效</span>
     </button>
-    <label class="route">
-      <span class="path" aria-hidden="true"><i></i><i></i><i></i><svg><use href="#aeroplane"/></svg></span>
-      <input type="range" min="0" max="1000" value="0" aria-label="拖动纸飞机控制开场进度" data-en-label="Drag the paper plane to scrub the intro">
-      <span data-en="Drag the plane to move through the story">拖动纸飞机，控制小猫的脚步</span>
-    </label>
+    <progress class="intro-progress" value="0" aria-label="开场动画进度" data-en-label="Intro progress"></progress>
   </div>
   <a class="skip" href="#works" data-en="Skip to projects">跳到作品</a>
   <header>
     <div class="container bar">
-    <a class="brand" href="#home"><img src="assets/cat.svg" width="42" height="42" alt="">wildcat</a>
+    <a class="brand" href="#home" aria-label="wildcat 首页" data-en-label="wildcat home"><img src="assets/cat.svg" width="42" height="42" alt="">wildcat</a>
     <nav aria-label="主导航" data-en-label="Main navigation">
       <a href="#home" aria-current="location" data-en="Home">首页</a>
       <a href="#works" data-en="Work">作品</a>
+      <a href="#lesson" data-en="Try it" hidden>小课堂</a>
+      <a href="#notes" data-en="Notes">手记</a>
       <a href="#about" data-en="About">关于我</a>
     </nav>
     <div class="tools">
@@ -143,6 +155,17 @@
       <div class="weather" aria-hidden="true">
         <div class="steam"><i></i><i></i><i></i></div>
         <div class="beacon"></div>
+        <svg class="visitor" viewBox="-22 -22 44 44">
+          <g class="butterfly" stroke="#fff7d6" stroke-width="1.8" stroke-linejoin="round">
+            <path fill="#ff8714" d="M0 0C-15-28-26-7-6-2C-20 1-10 13 0 0Z"/>
+            <path fill="#ffbc10" d="M0 0C-2-30 21-19 6-4C22-9 14 11 0 0Z"/>
+          </g>
+          <g class="firefly">
+            <path fill="#bfeaff" d="M0-7C-20-20-19-3 0-7C20-20 19-3 0-7Z"/>
+            <circle cy="-9" r="4" fill="#ffc15b"/>
+            <circle r="6" fill="#fffcb5"/>
+          </g>
+        </svg>
       </div>
       <button type="button" hidden class="sundial" aria-label="切换昼夜" data-en-label="Switch day and night">
         <svg viewBox="0 0 100 100" aria-hidden="true">
@@ -152,7 +175,7 @@
       </button>
       <div class="container intro">
         <h1 id="greeting"><span data-en="Hi, I’m">你好，我是</span> <span class="name">wildcat<svg aria-hidden="true" class="rays"><use href="#sunburst"/></svg><svg aria-hidden="true" class="stroke"><use href="#underline"/></svg></span></h1>
-        <p><span data-en="I build open-source tools for self-study.">我做了四个开源工具，让你换个 AI，</span><br><span data-en="Switch AI tutors without losing your place.">也能从上次停下的地方接着学。</span></p>
+        <p><span data-en="I build open-source tools for self-study.">我把自学时用的四个工具开源了。</span><br><span data-en="Switch AI tutors without losing your place.">换个 AI，也能从上次停下的地方接着学。</span></p>
         <div class="actions">
           <a class="primary" href="#works"><span data-en="See my work">查看作品</span><svg class="plane" aria-hidden="true"><use href="#aeroplane"/></svg></a>
           <a class="out" href="https://github.com/wildcat430524" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#github"/></svg>GitHub<svg class="icon small" aria-hidden="true"><use href="#external"/></svg></a>
@@ -162,7 +185,7 @@
         <span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2.4 7M3 4v7h7"/></svg><span data-en="Replay">重播开场</span></span>
       </button>
       <svg aria-hidden="true" class="shore" viewBox="0 0 1440 40" preserveAspectRatio="none">
-        <path fill="currentColor" d="M0 17C172 35 305 6 496 14S754 41 986 20 1264 4 1440 16V41H0Z"/>
+        <use href="#wave-edge"/>
       </svg>
     </section>
 
@@ -235,18 +258,156 @@
       </div>
     </section>
 
+    <section id="lesson" aria-labelledby="lesson-title" hidden>
+      <img class="study-window" data-scene="classroom" width="1983" height="793" alt="" loading="lazy" decoding="async">
+      <svg class="shore upper" aria-hidden="true"><use href="#wave-edge"/></svg>
+      <div class="container">
+        <div class="exercise">
+          <div class="exercise-head">
+            <h2 id="lesson-title"><span data-en="Seaside class">海边小课堂</span><svg class="stroke" aria-hidden="true"><use href="#underline"/></svg></h2>
+            <span class="round"></span>
+          </div>
+          <div class="question">
+            <p data-en="Which fruits does this Python slice pick?">这行 Python 代码会取出哪些水果？</p>
+            <code class="slice" tabindex="-1">fruits<span></span></code>
+            <div class="fruit" role="group" aria-label="选择水果" data-en-label="Select fruit">
+              <button type="button" aria-pressed="false"><b>0</b><span data-en="Apple">苹果</span></button>
+              <button type="button" aria-pressed="false"><b>1</b><span data-en="Banana">香蕉</span></button>
+              <button type="button" aria-pressed="false"><b>2</b><span data-en="Orange">橙子</span></button>
+              <button type="button" aria-pressed="false"><b>3</b><span data-en="Grapes">葡萄</span></button>
+            </div>
+            <p class="feedback" role="status"></p>
+            <div class="exercise-foot">
+              <button type="button" class="hint">
+                <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 18v-1c0-3-4-3-4-8a7 7 0 1 1 14 0c0 5-4 5-4 8v1ZM10 22h4M9 9l3 3 3-3m-3 3v5"/></svg>
+                <span data-en="Hint">看提示</span>
+              </button>
+              <button type="button" class="primary submit-answer"></button>
+            </div>
+          </div>
+          <div class="report" hidden>
+            <h3 tabindex="-1" data-en="Your slicing notes">你的切片笔记</h3>
+            <p data-en="Your first answers and corrections go together in one Markdown file.">初答和订正都在这里，可以一起存成 Markdown 文件。</p>
+            <ol></ol>
+            <div class="exercise-foot">
+              <button class="retry" type="button" data-en="Try again">再做一次</button>
+              <a class="primary" download="wildcat-slices.md"><svg class="icon" aria-hidden="true"><use href="#save"/></svg><span data-en="Save notes">保存笔记</span></a>
+            </div>
+            <svg class="seal" aria-hidden="true"><use href="#paw-postmark"/></svg>
+          </div>
+        </div>
+      </div>
+      <svg class="shore" aria-hidden="true"><use href="#wave-edge"/></svg>
+    </section>
+
+    <section id="notes" class="container" aria-labelledby="notes-title">
+      <h2 id="notes-title"><span data-en="Design notes">设计手记</span><svg class="stroke" aria-hidden="true"><use href="#underline"/></svg></h2>
+      <div class="entries">
+        <svg class="itinerary" viewBox="0 0 1200 1200" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M468 6 C697 2 539 296 695 356 S970 401 914 353 C872 316 811 374 969 419 C1288 510 1241 793 953 794 S284 743 407 812 C451 837 494 767 388 780 C290 792 209 792 98 911 C-23 1041 65 1164 233 1186"/>
+        </svg>
+        <svg class="traveller" aria-hidden="true"><use href="#aeroplane"/></svg>
+        <div class="entry">
+          <div class="sketch quote" aria-hidden="true">
+            <div class="excerpt">
+              <span data-en="Python list slicing">Python 列表切片</span>
+              <code>fruits[1:3]</code>
+              <mark data-en="The stop index is excluded.">切片不包含右边界。</mark>
+              <svg viewBox="0 0 39 43"><path fill="#19263d" stroke="#fff9e8" stroke-linejoin="round" stroke-width="3" d="M3 2l32 18-14 3 9 14-8 4-8-14-9 10Z"/></svg>
+            </div>
+            <div class="bubble"><img src="assets/cat.svg" alt="" width="36" height="36"><span data-en="Why are the grapes missing?">为什么没取到葡萄？</span></div>
+          </div>
+          <div class="story">
+            <h3 data-en="What did “this” refer to?">“这里没看懂。”</h3>
+            <p data-en="I used to type “I don’t get this” and then go back to copy the sentence I meant. Now I select the line in the lesson and click Ask. The original text comes along.">以前读讲义，我常常打完这几个字，才发现还得回去把那句话复制过来。现在选中没看懂的地方，点一下“问导师”，原文就跟过来了。</p>
+            <a class="out" href="#workbench">STG Learning<svg class="icon small" aria-hidden="true"><use href="#arrow"/></svg></a>
+          </div>
+        </div>
+        <div class="entry">
+          <div class="sketch revision" aria-hidden="true">
+            <div class="notepaper">
+              <code>fruits[1:3]</code>
+              <small data-en="First answer">第一次作答</small>
+              <span><span data-en="Banana, orange, ">香蕉、橙子、</span><em data-en="grapes">葡萄</em></span>
+              <small data-en="Correction">订正</small>
+              <span data-en="Banana, orange">香蕉、橙子</span>
+              <svg class="tick" viewBox="0 0 60 50"><path pathLength="1" d="M6 27 Q14 31 19 43Q34 16 54 5"/></svg>
+            </div>
+            <span class="pencil"></span>
+          </div>
+          <div class="story">
+            <h3 data-en="Keep the wrong answer">先别擦掉错的答案</h3>
+            <p data-en="If I only keep the right answer, I forget why I picked the grapes. With the first attempt next to the correction, I can see where I went wrong. I counted the stop index too.">只看正确答案，我很快就会忘记自己为什么多选了一串葡萄。把初答和订正放在一起，过几天再看，一眼就能认出那个老毛病。我又把右边界算进去了。</p>
+            <a class="out" href="#steps">StepsToGreat<svg class="icon small" aria-hidden="true"><use href="#arrow"/></svg></a>
+          </div>
+        </div>
+        <div class="entry">
+          <div class="sketch packing" aria-hidden="true">
+            <div class="folder">
+              <span data-en="Lesson.md">教学引导.md</span>
+              <span data-en="Answers.md">学生回答.md</span>
+              <span data-en="Progress.md">学习档案.md</span>
+              <div class="pocket"><b>Python</b><svg><use href="#paw-postmark"/></svg></div>
+            </div>
+            <svg class="rays"><use href="#sunburst"/></svg>
+          </div>
+          <div class="story">
+            <h3 data-en="A course that travels with me">把这门课装进文件夹</h3>
+            <p data-en="Some days I start a lesson in an AI assistant, then move to my desktop so I can see the lesson and my answer side by side. I export the course and open the folder in STG Desk. There’s my draft.">有时在 AI 助手里做题，写到一半，又想换到电脑上，把讲义和答案并排放着看。从 Skill 导出课程，用 STG Desk 打开那个文件夹，刚才写的半道题还在。</p>
+            <div class="related"><a class="out" href="#skill">Steps2Great Skill<svg class="icon small" aria-hidden="true"><use href="#arrow"/></svg></a>
+              <a class="out" href="#desk">STG Desk<svg class="icon small" aria-hidden="true"><use href="#arrow"/></svg></a></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section id="about" class="container" aria-labelledby="about-title">
       <div class="about-head">
         <h2 id="about-title"><span data-en="About me">关于我</span><svg class="stroke" aria-hidden="true"><use href="#underline"/></svg></h2>
-        <img class="books" src="assets/books.webp" width="640" height="279" alt="" loading="lazy">
+        <div class="nap" aria-hidden="true">
+          <img class="books" src="assets/books.webp" width="640" height="279" alt="" loading="lazy">
+          <i>z</i><i>z</i><i>z</i>
+        </div>
       </div>
       <div class="bio">
-        <p data-en="I’m wildcat. Every time I switched AI tutors, I had to explain what I’d studied, what I’d tried and where I’d got stuck. I wanted to pick up the lesson without retelling the story.">我是 wildcat。用 AI 自学时，每换一个工具，我都要从头交代自己读过什么、做过哪些题、卡在了哪一步。</p>
-        <p data-en="That’s how these four projects started. They share one folder of lessons, answers and corrections. I can read on my desktop, ask my assistant a question, then come back to the same exercise.">我想，要是能把这些都装进一个文件夹，带着走就好了。于是有了这四个项目。桌面端读讲义，AI 助手里问问题，用的都是同一份学习记录。</p>
+        <p data-en="I’m wildcat, and I teach myself programming with AI. The four tools above are the ones I use in my own study.">我是 wildcat，平时用 AI 自学编程。上面这四个工具，都是我自己学的时候在用的。</p>
+        <div class="traits">
+          <p class="traits-tab" data-en="What they do">它们能做什么</p>
+          <ul>
+            <li>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.4 15.4 5.1 5.1"/></svg>
+              <h3 data-en="Get to the bottom of it">刨根问底</h3>
+              <p data-en="Select any line you don’t get and ask about it, and the original text comes along. The tutor gives you a clue, never the answer, and only moves on once your concept, reasoning and wording all hold up.">哪句没看懂，选中就能问，原文会一起带上。导师只给线索、不代写答案，概念、逻辑和表达都过关了，才往下讲。</p>
+              <div class="related"><a class="out" href="#workbench">STG Learning<svg class="icon small" aria-hidden="true"><use href="#arrow"/></svg></a><a class="out" href="#steps">StepsToGreat<svg class="icon small" aria-hidden="true"><use href="#arrow"/></svg></a></div>
+            </li>
+            <li>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="2.5" width="9" height="6.5" rx="1.8"/><rect x="12" y="15" width="9" height="6.5" rx="1.8"/><path d="M7.5 9v9.25H11m-2-2 2 2-2 2"/></svg>
+              <h3 data-en="Diagrams">图解</h3>
+              <p data-en="Lessons come with step-by-step diagrams. For x&nbsp;=&nbsp;x&nbsp;+&nbsp;1, click through working out the right side and then updating x, and zoom in or bookmark any diagram.">讲义里配分步图解。像 x&nbsp;=&nbsp;x&nbsp;+&nbsp;1，先算右边、再更新 x，可以一步一步翻着看，还能放大、收藏。</p>
+              <div class="related"><a class="out" href="#desk">STG Desk<svg class="icon small" aria-hidden="true"><use href="#arrow"/></svg></a></div>
+            </li>
+            <li>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2.5V7m6-4.5V7M6.5 7h11v3.5a5.5 5.5 0 0 1-11 0ZM12 16v5.5"/></svg>
+              <h3 data-en="Works in Codex, DSH and more">适配 Codex、DSH 等客户端</h3>
+              <p data-en="The study folder has an AGENTS.md that Codex reads and teaches from, plus entry files for Claude, Gemini and Cursor. Assistants with Skills can install Steps2Great Skill, and DSH has the STG Learning plugin.">学习文件夹里有 AGENTS.md，Codex 读了就能照着教；Claude、Gemini、Cursor 也各有入口文件。支持 Skill 的助手可以装 Steps2Great Skill，DSH 里有 STG Learning 插件。</p>
+              <div class="related"><a class="out" href="#steps">StepsToGreat<svg class="icon small" aria-hidden="true"><use href="#arrow"/></svg></a><a class="out" href="#skill">Steps2Great Skill<svg class="icon small" aria-hidden="true"><use href="#arrow"/></svg></a><a class="out" href="#workbench">STG Learning<svg class="icon small" aria-hidden="true"><use href="#arrow"/></svg></a></div>
+            </li>
+          </ul>
+        </div>
+        <p data-en="They’re all open source on GitHub. If you’re learning with AI too, give them a try, and open an issue whenever something gets in your way.">它们都在 GitHub 开源。如果你也在用 AI 自学，欢迎拿去试试；哪里不顺手，提个 issue 告诉我。</p>
         <a class="out" href="https://github.com/wildcat430524" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#github"/></svg>@wildcat430524 <svg class="icon small" aria-hidden="true"><use href="#external"/></svg></a>
       </div>
     </section>
   </main>
+  <div class="homeward">
+    <svg class="shore upper" aria-hidden="true"><use href="#wave-edge"/></svg>
+    <div class="evening" aria-hidden="true">
+      <img data-scene="homeward" src="assets/homeward.webp" width="2172" height="724" alt="" loading="lazy" decoding="async">
+      <i></i><i></i><i></i><i></i><i></i>
+      <span class="beacon"></span>
+    </div>
+    <a class="souvenir" download href="assets/homeward.webp"><svg class="icon" aria-hidden="true"><use href="#save"/></svg><span data-en="Save postcard">保存明信片</span></a>
+  </div>
   <footer class="container">
     <span>© 2026 wildcat</span>
     <a href="#home"><span data-en="Back to top">回到顶部</span><svg class="icon up" aria-hidden="true"><use href="#arrow"/></svg></a>

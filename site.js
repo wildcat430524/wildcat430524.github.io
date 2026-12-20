@@ -10,6 +10,19 @@ const views = document.querySelectorAll('[data-mode]');
 const originalTitle = document.title;
 const portraitCoast = matchMedia('(max-width: 730px) and (orientation: portrait), (max-width: 479px)');
 const still = matchMedia('(prefers-reduced-motion: reduce)');
+const scenes = document.querySelectorAll('[data-scene]');
+const artwork = (name, night) => 'assets/' + name + (night ? '-night' : '') + '.webp' + (name === 'classroom' ? '?v=3' : '');
+const souvenir = document.querySelector('.souvenir');
+// On a local file URL Chrome opens the image instead of downloading it.
+if (location.protocol === 'file:') {
+  souvenir.removeAttribute('download');
+  souvenir.target = '_blank';
+  souvenir.rel = 'noopener';
+  souvenir.querySelector('use').setAttribute('href', '#external');
+  const label = souvenir.querySelector('span');
+  label.textContent = '查看明信片';
+  label.dataset.en = 'View postcard';
+}
 
 // A closed curve through 64 points: a circle when petals is 0, a four-lobed garden window when 1.
 function flower(x, y, radius, petals, outside = false) {
@@ -55,6 +68,8 @@ function syncTheme() {
   const night = root.hasAttribute('data-night');
   themeButton.setAttribute('aria-pressed', String(night));
   document.querySelector('meta[name="theme-color"]').content = getComputedStyle(root).getPropertyValue('--sky').trim();
+  for (const scene of scenes) scene.src = artwork(scene.dataset.scene, night);
+  souvenir.href = artwork('homeward', night);
 }
 
 syncTheme();
@@ -66,8 +81,14 @@ async function switchTheme(event) {
   const origin = event.currentTarget;
   const night = !root.hasAttribute('data-night');
   const mobile = portraitCoast.matches;
-  const image = new Image();
-  image.src = 'assets/' + (night ? 'night' : 'day') + (mobile ? '-mobile' : '') + '.webp';
+  const inView = [...scenes].filter(scene => {
+    const rect = scene.getBoundingClientRect();
+    return rect.top < innerHeight && rect.bottom > 0;
+  });
+  const sources = inView.map(scene => artwork(scene.dataset.scene, night));
+  if (document.querySelector('.hero').getBoundingClientRect().bottom > 0) {
+    sources.push('assets/' + (night ? 'night' : 'day') + (mobile ? '-mobile' : '') + '.webp?v=2');
+  }
   themeButton.setAttribute('aria-busy', 'true');
   const apply = () => {
     root.toggleAttribute('data-night', night);
@@ -77,7 +98,11 @@ async function switchTheme(event) {
     } catch { /* Theme still works in private browsing. */ }
   };
   try {
-    await image.decode();
+    await Promise.all(sources.map(src => {
+      const image = new Image();
+      image.src = src;
+      return image.decode();
+    }));
     score.play(night ? [81, 76, 74, 66] : [62, 69, 76, 81], .13, .71);
     if (document.startViewTransition && !still.matches) {
       root.dataset.window = '';
@@ -115,6 +140,7 @@ function setLanguage(english) {
   languageButton.querySelector('span').textContent = english ? '中文' : 'EN';
   languageButton.setAttribute('aria-label', english ? '切换至中文' : 'Switch to English');
   translate(document, english);
+  document.dispatchEvent(new Event('portfolio-language'));
 }
 
 function setLayout(mode) {
@@ -142,7 +168,12 @@ function readPreferences() {
 readPreferences();
 window.addEventListener('popstate', readPreferences);
 languageButton.addEventListener('click', () => {
+  // Translated captions can add several lines above the current exercise.
+  const anchor = document.querySelector(document.querySelector('nav [aria-current]').hash);
+  const before = anchor.getBoundingClientRect().top;
   setLanguage(root.lang !== 'en');
+  const shift = anchor.getBoundingClientRect().top - before;
+  if (shift) window.scrollBy({top: shift, behavior: 'instant'});
   updatePreference('lang', root.lang === 'en' ? 'en' : '');
 });
 for (const button of views) {
@@ -163,6 +194,23 @@ for (const button of views) {
         easing: 'cubic-bezier(.22,.74,.18,1)'
       });
     });
+  });
+}
+
+// Tip the paper towards the pointer. Keep the hit target and FLIP layout steady.
+for (const article of projects.children) {
+  const art = article.querySelector('.art');
+  article.addEventListener('pointermove', event => {
+    if (event.pointerType !== 'mouse' || still.matches || projects.dataset.layout !== 'grid') return;
+    const rect = art.getBoundingClientRect();
+    const u = (event.clientX - rect.left) / rect.width;
+    const v = Math.min(1, (event.clientY - rect.top) / rect.height);
+    art.style.setProperty('--pitch-x', (v - .5) * -12 + 'deg');
+    art.style.setProperty('--pitch-y', (u - .5) * 14 + 'deg');
+  });
+  article.addEventListener('pointerleave', () => {
+    art.style.removeProperty('--pitch-x');
+    art.style.removeProperty('--pitch-y');
   });
 }
 
@@ -444,6 +492,18 @@ function selectProject(link) {
   }
 }
 
+// The notes and the About card open the same gallery without scrolling back to the stamps.
+for (const reference of document.querySelectorAll('.story a, .traits a')) {
+  const link = document.querySelector(reference.hash + ' h3 a');
+  reference.href = link.href;
+  reference.setAttribute('aria-haspopup', 'dialog');
+  reference.addEventListener('click', event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    selectProject(link);
+  });
+}
+
 // Both the gallery tabs and the original links refer to the same four templates.
 for (const link of links) {
   const tab = document.createElement('button');
@@ -498,13 +558,19 @@ if ('IntersectionObserver' in window && !still.matches) {
       reveal.unobserve(entry.target);
     }
   }, {rootMargin: '0px 0px -8% 0px'});
-  for (const item of document.querySelectorAll('section h2, .projects article, .books, .bio')) reveal.observe(item);
+  for (const item of document.querySelectorAll('section h2, .projects article, .books, .bio, .sketch, #lesson .container')) reveal.observe(item);
   root.dataset.reveal = '';
 }
 
 const navigation = document.querySelectorAll('nav a');
-const works = document.querySelector('#works');
-const about = document.querySelector('#about');
+const sections = [...navigation].slice(1).map(link => document.querySelector(link.hash));
+const destinations = {
+  '#home': '.intro .plane',
+  '#works': '.post-route use',
+  '#lesson': '#lesson-title',
+  '#notes': '#notes-title',
+  '#about': '.books'
+};
 
 // Follow the document's native anchor scroll, including its real end position
 // when "About" is too close to the bottom to align with the top of the viewport.
@@ -512,11 +578,8 @@ let courier;
 function deliver(event) {
   if (still.matches || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   const link = event.currentTarget;
-  const toWork = link.hash === '#works';
-  const toHome = link.hash === '#home';
   const source = link.querySelector('.plane') || link;
-  const destination = toWork ? document.querySelector('.post-route use')
-    : toHome ? document.querySelector('.intro .plane') : document.querySelector('.books');
+  const destination = document.querySelector(destinations[link.hash]);
   if (!destination.getBoundingClientRect().width || link.hasAttribute('aria-current')) return;
   courier?.remove();
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -539,7 +602,8 @@ function deliver(event) {
       return;
     }
     const rect = destination.getBoundingClientRect();
-    const endX = rect.x + rect.width * .5, endY = rect.y + rect.height * .5;
+    const endX = rect.x + rect.width * .5;
+    const endY = Math.max(32, Math.min(innerHeight - 32, rect.y + rect.height * .5));
     const t = Math.min(1, Math.max(0, elapsed * 1.12));
     const u = t * t * (3 - 2 * t);
     const bend = Math.sin(u * Math.PI);
@@ -560,17 +624,46 @@ for (const link of document.querySelectorAll('nav a, .intro .primary, footer a, 
   link.addEventListener('click', deliver);
 }
 
+const entries = document.querySelector('.entries');
+const path = entries.querySelector('.itinerary path');
+const traveller = entries.querySelector('.traveller');
+const routeLength = path.getTotalLength();
+
+// Follow the illustrated trail in page coordinates. Never intercept wheel or touch.
+function traceNotes() {
+  if (still.matches || !traveller.getClientRects().length) return;
+  const box = entries.getBoundingClientRect();
+  if (box.top > innerHeight || box.bottom < 0) return;
+  const distance = (innerHeight * .68 - box.top) / (box.height + innerHeight * .15);
+  const t = Math.max(0, Math.min(1, distance)) * routeLength;
+  const point = path.getPointAtLength(t);
+  const next = path.getPointAtLength(Math.min(routeLength, t + 2));
+  const angle = Math.atan2((next.y - point.y) * box.height, (next.x - point.x) * box.width);
+  const x = point.x / 1200 * box.width, y = point.y / 1200 * box.height;
+  traveller.style.transform = `translate3d(${x}px,${y}px,0) translate(-50%,-50%) rotate(${angle + .51}rad)`;
+  traveller.style.opacity = Math.max(0, Math.min(distance, 1 - distance, .05) * 20);
+}
+
+let queued;
 function markSection() {
+  queued = false;
   const atBottom = window.scrollY + innerHeight >= root.scrollHeight - 3;
-  const current = atBottom || about.getBoundingClientRect().top < innerHeight * .4
-    ? '#about'
-    : works.getBoundingClientRect().top < innerHeight * .35 ? '#works' : '#home';
+  const active = sections.findLast(section => !section.hidden && section.getBoundingClientRect().top < innerHeight * .4);
+  const current = atBottom ? '#about' : active ? '#' + active.id : '#home';
+  traceNotes();
   header.classList.toggle('scrolled', scrollY > 20);
   for (const link of navigation) {
     if (link.hash === current && !link.hasAttribute('aria-current')) link.setAttribute('aria-current', 'location');
     if (link.hash !== current && link.hasAttribute('aria-current')) link.removeAttribute('aria-current');
   }
 }
-window.addEventListener('scroll', markSection, {passive: true});
-window.addEventListener('resize', markSection);
+function updatePosition() {
+  if (queued) return;
+  queued = true;
+  requestAnimationFrame(markSection);
+}
+window.addEventListener('scroll', updatePosition, {passive: true});
+window.addEventListener('resize', updatePosition);
+still.addEventListener('change', updatePosition);
+if ('ResizeObserver' in window) new ResizeObserver(updatePosition).observe(document.body);
 markSection();
