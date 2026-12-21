@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="night" viewBox="0 0 640 322" fill="none">
+  <style>
+    .moonlight { display: none; }
+    :target .moonlight { display: block; }
+    :target .sun, :target .birds { display: none; }
+    :target .clouds { opacity: .11; }
+    :target #morning stop:first-child { stop-color: #102c57; }
+    :target #morning stop:nth-child(2) { stop-color: #275495; }
+    :target #morning stop:last-child { stop-color: #7caaba; }
+    :target #sea stop:first-child { stop-color: #367ba3; }
+    :target #sea stop:nth-child(2) { stop-color: #1f658a; }
+    :target #sea stop:last-child { stop-color: #18365b; }
+    :target .hills { fill: #305684; }
+    :target .rocks { fill: #214266; }
+    :target .headland { fill: #192f52; }
+    :target .windows { fill: #ffdb7e; }
+    :target .walls { fill: #5682a2; }
+    :target .reflections { opacity: .5; }
+  </style>
+  <defs>
+    <linearGradient id="morning" x2="0" y2="1">
+      <stop stop-color="#85d3f5"/><stop offset=".55" stop-color="#d5f2fa"/><stop offset="1" stop-color="#fff3c8"/>
+    </linearGradient>
+    <linearGradient id="sea" x2="0" y2="1">
+      <stop stop-color="#80d8dc"/><stop offset=".64" stop-color="#43b6cd"/><stop offset="1" stop-color="#168db2"/>
+    </linearGradient>
+    <linearGradient id="light">
+      <stop offset=".54" stop-color="white"/><stop offset=".98" stop-color="black"/>
+    </linearGradient>
+    <linearGradient id="paper" x2="0" y2="1">
+      <stop offset=".88" stop-color="white"/><stop offset="1" stop-color="black"/>
+    </linearGradient>
+    <mask id="east"><rect width="366" height="322" fill="url(#light)"/></mask>
+    <mask id="south"><rect width="640" height="322" fill="url(#paper)"/></mask>
+    <path id="gull" d="M0 0Q8-2 14 4Q17-4 27-5" stroke="#336e93" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <g id="house">
+      <path class="walls" fill="#fffbed" d="M0 0h21v20H0z"/><path fill="#a7c8cc" d="M15 0h6v20h-6z"/>
+      <path class="windows" fill="#397da3" d="M3 3h3v4H3zm6 0h3v4H9zm-5 8h6v9H4z"/>
+      <path d="M-2 0l5-7h16l4 7z" fill="currentColor"/>
+    </g>
+    <g id="pier">
+      <path d="M0 0v19M3 0l17 15M20 0 3 15" stroke="#175577" stroke-width="3.5"/>
+      <path d="M0 0v19" stroke="#143f63" stroke-width="5"/>
+      <path d="M0-1v-11M0-9h22" stroke="#27668b" stroke-width="1.8"/>
+    </g>
+  </defs>
+  <g mask="url(#south)">
+    <g mask="url(#east)">
+      <path fill="url(#morning)" d="M0 0h366v257H0z"/>
+      <g class="sun">
+        <circle cx="47" cy="62" r="36" fill="#fff1af" opacity=".55"/>
+        <circle cx="47" cy="62" r="29" fill="#ffcd52"/>
+      </g>
+      <g class="moonlight" fill="#ffe7a7">
+        <circle cx="45" cy="59" r="38" opacity=".07"/>
+        <circle cx="45" cy="59" r="29" opacity=".1"/>
+        <path d="M57 38A24 24 0 1 0 68 70 21 21 0 0 1 57 38"/>
+        <path d="M213 26l2 8 7 2-7 2-2 8-2-8-7-2 7-2zm-100-3 1 5 5 2-5 1-1 6-2-6-5-1 5-2zM32 124l2 6 5 1-5 2-2 6-1-6-5-2 5-1z"/>
+        <path stroke="#fff8d5" stroke-width="3" stroke-linecap="round" d="M24 17h.1M86 45h.1M144 22h.1M250 54h.1M179 37h.1M81 106h.1M20 154h.1M242 134h.1M35 164h.1M109 89h.1M266 100h.1M72 23h.1M195 13h.1M135 133h.1"/>
+      </g>
+      <g class="clouds">
+      <path fill="#fffdf0" d="M0 80q9-13 25-5 8-2 13 4 14-3 23 9l35 4H0zm0 39q17-7 27 0l29 4H0z"/>
+      <path fill="#fffcf4" d="M162 100q6-10 20-9c3-22 33-32 49-11 7-5 19-3 22 4q15-2 23 10l36 7zM222 125q10-7 22-5 20-26 37-2 17-2 22 5l25 3z"/>
+      <path fill="#fff" opacity=".72" d="M94 29q11-8 21-3l27 5zM6 149q6-9 16-7 13-10 27 4l29 5z"/>
+      </g>
+      <g class="birds">
+      <use href="#gull" transform="translate(204 37) rotate(-9) scale(.92)"/>
+      <use href="#gull" transform="translate(242 57) rotate(9) scale(.63)"/>
+      <use href="#gull" transform="translate(22 127) rotate(-7) scale(.53)"/>
+      </g>
+      <path class="hills" fill="#89c7d4" d="M0 190l13 5 18-7 17 4 22 18 11 2 24 14 24 3 39-21 23 5 30-16 17-3 24 12 38-28 47 13 20 59H0Z"/>
+      <path class="rocks" fill="#5eacc1" d="M0 195l27 6 18 17 33-5 19 11 65 13 32-8 21-7 28-10 18 7 14-3 21-25 53 6 7 52H0Z"/>
+      <path class="headland" fill="#348698" d="M0 211l22 9 27 16 54 8H0Zm139 36 52-11 45-12 30-6 18 10 38-13 10 33Z"/>
+      <path fill="url(#sea)" d="M0 245h367v77H0z"/>
+      <path class="reflections" d="M0 247h142m18 0h101M6 254h25m19 4h37m129-3h52m-149 9h64m86 4h94M0 275h20m18 2h24m201 2h43M0 302h20m41-20h53m87 25h68m-28-20h16" stroke="#fbf9d8" stroke-width="2" opacity=".9"/>
+      <path d="M7 267h45m-40 19h31m64-16h61m61 25h33m32-13h43M30 308h111m28-9h43" stroke="#258caf" stroke-width="2.5" opacity=".75"/>
+      <path fill="#20617d" d="M0 231l15-3 31 10 10 9H0zm189 19 26-15 29-3 19-3 37 17-3 4z"/>
+      <use href="#house" x="-9" y="214" color="#db6542"/><use href="#house" x="10" y="222" color="#f5a349"/>
+      <use href="#house" x="31" y="229" color="#dc5738"/>
+      <use href="#house" x="215" y="224" color="#4081b1"/><use href="#house" x="253" y="220" color="#e86435"/>
+      <path d="M232 240l5-46h13l6 46z" fill="#fff7e0"/><path d="M246 194h4l6 46h-8z" fill="#c7d9d3"/>
+      <path d="M236 204h15l1 8h-17z" fill="#e66a42"/>
+      <path d="M238 194v-10h11v10" fill="#ffda53" stroke="#234f6c" stroke-width="2.5"/>
+      <path d="M233 194h21m-11-15v-7m0 47v4" stroke="#234f6c" stroke-width="3"/>
+      <path d="M233 184l10-8 11 8z" fill="#de5229"/>
+      <path d="M22 272h26l-6 5H28z" fill="#164d72"/><path d="M35 250v20H24zm3 6 9 14h-9z" fill="#fffdf1"/>
+      <path d="M56 280h190v9H56z" fill="#1a5672"/>
+      <g transform="translate(62 286)">
+        <use href="#pier"/><use href="#pier" x="22"/><use href="#pier" x="44"/>
+        <use href="#pier" x="66"/><use href="#pier" x="88"/><use href="#pier" x="110"/>
+        <use href="#pier" x="132"/><use href="#pier" x="154"/>
+        <path d="M176-12v30" stroke="#1e5676" stroke-width="4"/>
+      </g>
+      <path d="M55 281h190" stroke="#f8bf70" stroke-width="4"/>
+    </g>
+  </g>
+</svg>

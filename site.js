@@ -623,6 +623,103 @@ dialog.addEventListener('close', () => {
   drawn = null;
 });
 
+// The wheel and the graph share an angle. Move only the hinges around the rim
+// so each suspended cabin stays upright. Without script the full cycle is visible.
+function setupFerrisWheel() {
+  const sketch = document.querySelector('.sketch.diagram');
+  const controls = sketch.querySelector('.wheel-controls');
+  const button = controls.querySelector('button');
+  const slider = controls.querySelector('input');
+  const angle = controls.querySelector('.wheel-angle');
+  const rim = sketch.querySelector('.wheel-rim');
+  const cabins = [...sketch.querySelectorAll('.wheel-cabs use')];
+  const trace = sketch.querySelector('#traced rect');
+  const guide = sketch.querySelector('.height-guide');
+  const thread = guide.querySelector('path');
+  const pen = guide.querySelector('circle:last-child');
+  let frame = 0;
+  let startedAt;
+
+  function draw(degrees) {
+    const phase = degrees * Math.PI / 180;
+    rim.setAttribute('transform', 'rotate(' + -degrees + ')');
+    cabins.forEach((cabin, i) => {
+      const a = i * Math.PI * 2 / cabins.length - phase;
+      cabin.setAttribute('x', 91 * Math.cos(a));
+      cabin.setAttribute('y', 91 * Math.sin(a));
+    });
+    // The cabin centre sits 13 units below the hinge at (148, 147).
+    const dx = 91 * Math.cos(phase) - 91;
+    const dy = -91 * Math.sin(phase);
+    const width = degrees / 360 * 264;
+    guide.setAttribute('transform', 'translate(' + dx + ' ' + dy + ')');
+    thread.setAttribute('d', 'M260 160H' + (333 + width - dx));
+    pen.setAttribute('cx', 333 + width - dx);
+    trace.setAttribute('width', width + 3);
+    slider.value = Math.round(degrees);
+    slider.style.setProperty('--turn', degrees / 3.6 + '%');
+    angle.textContent = slider.value + '°';
+    slider.setAttribute('aria-valuetext', angle.textContent);
+  }
+
+  function updateButton() {
+    const replay = slider.valueAsNumber === 360;
+    button.dataset.action = frame ? 'pause' : replay ? 'replay' : 'start';
+    const labels = frame ? ['暂停', 'Pause'] : replay ? ['再转一圈', 'Replay one turn'] : ['播放', 'Play'];
+    button.setAttribute('aria-label', labels[root.lang === 'en' ? 1 : 0]);
+  }
+
+  function pause() {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    updateButton();
+  }
+
+  function tick(now) {
+    const degrees = Math.max(0, Math.min(360, (now - startedAt) * .06));
+    draw(degrees);
+    if (degrees < 360) frame = requestAnimationFrame(tick);
+    else pause();
+  }
+
+  function play() {
+    const start = slider.valueAsNumber % 360;
+    draw(start);
+    startedAt = performance.now() - start / .06;
+    frame = requestAnimationFrame(tick);
+    updateButton();
+  }
+
+  let firstView;
+  if ('IntersectionObserver' in window && !still.matches) {
+    firstView = new IntersectionObserver(([entry]) => {
+      if (entry.intersectionRatio < .5) return;
+      firstView.disconnect();
+      if (!still.matches) play();
+    }, {threshold: .5});
+    firstView.observe(sketch);
+  }
+  button.addEventListener('click', () => {
+    firstView?.disconnect();
+    if (frame) pause();
+    else play();
+  });
+  slider.addEventListener('input', () => {
+    firstView?.disconnect();
+    pause();
+    draw(slider.valueAsNumber);
+  });
+  document.addEventListener('portfolio-language', updateButton);
+  still.addEventListener('change', pause);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) pause();
+  });
+  draw(360);
+  updateButton();
+  controls.hidden = false;
+}
+setupFerrisWheel();
+
 // Sections come in as they scroll into view. Without this script everything is simply visible.
 if ('IntersectionObserver' in window && !still.matches) {
   const reveal = new IntersectionObserver(entries => {

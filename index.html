@@ -15,7 +15,7 @@
   <script>
     // Local previews load the same fonts through CSS without cross-origin preloads.
     if (location.protocol !== 'file:') {
-      for (const name of ['jakarta.woff2', 'noto.woff2?v=6']) {
+      for (const name of ['jakarta.woff2', 'noto.woff2?v=7']) {
         const font = document.createElement('link');
         Object.assign(font, {rel: 'preload', as: 'font', type: 'font/woff2', crossOrigin: '', href: 'assets/fonts/' + name});
         document.head.append(font);
@@ -56,10 +56,10 @@
       document.addEventListener('DOMContentLoaded', cancelPending, {once: true});
     }
   </script>
-  <link rel="stylesheet" href="style.css?v=28">
-  <link rel="stylesheet" href="journal.css?v=7">
+  <link rel="stylesheet" href="style.css?v=29">
+  <link rel="stylesheet" href="journal.css?v=8">
   <script src="sound.js?v=5" defer fetchpriority="high"></script>
-  <script src="site.js?v=14" defer fetchpriority="high"></script>
+  <script src="site.js?v=15" defer fetchpriority="high"></script>
   <script src="opening.js?v=38" defer fetchpriority="high"></script>
   <script src="lesson.js?v=4" defer></script>
 </head>
@@ -427,43 +427,116 @@
         </svg>
         <svg class="traveller" aria-hidden="true"><use href="#aeroplane"/></svg>
         <div class="entry">
-          <div class="sketch quote" aria-hidden="true">
+          <div class="sketch quote" role="img" aria-label="选中讲义里的“座舱的高度随时间呈正弦变化”，追问“转一圈，怎么就画出了波浪？”" data-en-label="A reader highlights the sentence about the cabin’s height following a sine curve and asks how a circle can draw a wave.">
             <div class="excerpt">
-              <span data-en="Python list slicing">Python 列表切片</span>
-              <code>fruits[1:3]</code>
-              <mark data-en="The stop index is excluded.">切片不包含右边界。</mark>
-              <svg viewBox="0 0 39 43"><path fill="#19263d" stroke="#fff9e8" stroke-linejoin="round" stroke-width="3" d="M3 2l32 18-14 3 9 14-8 4-8-14-9 10Z"/></svg>
+              <div class="binding"><i></i><i></i><i></i><i></i><i></i></div>
+              <svg class="seaside-doodle" viewBox="0 0 110 66" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                <path fill="#ffda65" d="M34 46C17 25 43 6 60 16S80 39 68 46Z"/>
+                <path stroke="#edab29" stroke-width="3.2" d="M22 25l-6-3m17-9-5-7m20 3 1-7m14 11 5-7m6 18 6-3"/>
+                <path class="doodle-moon" fill="#ffe8a0" d="M52 7a18 18 0 1 0 15 24A18 18 0 0 1 52 7Zm22 0 2 6 6 2-6 2-2 6-2-6-6-2 6-2Z"/>
+                <path class="doodle-waves" stroke="#3287bc" stroke-width="3.4" d="M11 43q11 6 23-1 13 7 25 0 12 6 24-1 9 5 18 1M3 51q10 5 24-1 10 6 24 0m8 1q10 4 21-1m-59 9q10 4 20-1"/>
+                <path stroke="#2b4e70" stroke-width="3" d="M67 29q9-6 18-2 2-7 13-10"/>
+              </svg>
+              <div class="excerpt-copy">
+                <b data-en="The Ferris wheel">摩天轮的运动</b>
+                <span data-en="As the wheel turns steadily,">摩天轮匀速转动时，</span>
+                <mark><span data-en="cabin height follows a sine curve.">座舱的高度随时间呈正弦变化。</span>
+                  <svg class="paper-pointer" viewBox="0 0 39 43"><path fill="#182239" stroke="#fffef7" stroke-linejoin="round" stroke-width="3" d="M3 2l32 18-14 3 9 14-8 4-8-14-9 10Z"/></svg>
+                </mark>
+              </div>
             </div>
-            <div class="bubble"><img src="assets/cat.svg" alt="" width="36" height="36"><span data-en="Why are the grapes missing?">为什么没取到葡萄？</span></div>
+            <div class="bubble"><img src="assets/cat.svg" alt="" width="36" height="36"><span data-en="How does a circle draw a wave?">转一圈，怎么就画出了波浪？</span></div>
           </div>
           <div class="story">
-            <h3 data-en="What did “this” refer to?">“这里没看懂。”</h3>
-            <p data-en="I used to type “I don’t get this” and then go back to copy the sentence I meant. Now I select the line in the lesson and click Ask. The original text comes along.">以前读讲义，我常常打完这几个字，才发现还得回去把那句话复制过来。现在选中没看懂的地方，点一下“问导师”，原文就跟过来了。</p>
+            <h3 data-en="Select what puzzles you">哪里不懂选哪里</h3>
+            <p data-en="Sometimes I can point to the exact line that lost me, even when I can’t put my question into words. I select it and click “Ask tutor”. The passage is already in the message box. All I need to add is “Why?”">读讲义时，我常常能指出哪句没看懂，却说不清该怎么问。选中那句话，点一下“问导师”，原文就会出现在对话框里。这时候，问一句“为什么？”就够了。</p>
             <a class="out" href="#workbench">STG Learning<svg class="icon small" aria-hidden="true"><use href="#arrow"/></svg></a>
           </div>
         </div>
         <div class="entry">
-          <div class="sketch diagram" aria-hidden="true">
-            <div class="slide">
-              <div class="slide-head">
-                <span data-en="Order of evaluation · 3 steps">取值顺序 · 3 步</span>
-                <svg viewBox="0 0 24 24"><path d="M14 4h6v6M10 20H4v-6M20 4l-6.5 6.5M4 20l6.5-6.5"/></svg>
-                <span class="saved"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4.2L6 21Z"/></svg><span data-en="Saved">已收藏</span></span>
+          <div class="sketch diagram" role="group" aria-label="摩天轮与正弦曲线" data-en-label="Ferris wheel and sine curve">
+            <div class="wheel-sheet">
+              <svg class="wheel-art" viewBox="0 0 640 322" role="img" aria-label="摩天轮匀速转一圈，橙色座舱从右侧中点出发，升到最高点，再降到最低点，回到原处。右边的曲线记录同一时刻的高度。" data-en-label="The orange cabin starts on the right, rises to the top, drops to the bottom and returns to its starting point. The curve on the right records its height over time.">
+                <defs>
+                  <g id="cabin">
+                    <path d="M0 0v8" stroke="#193c61" stroke-width="3"/>
+                    <circle r="3" fill="#e7fbfc" stroke="#193c61" stroke-width="1.6"/>
+                    <path d="M-12 9q0-5 5-5H7q5 0 5 5l-1 10q0 5-6 5H-5q-6 0-6-5Z" fill="currentColor" stroke="#1a4664" stroke-width="1.6"/>
+                    <path d="M-12 9h24l1 7h-26Z" fill="var(--cabin-glass, #dffaff)" stroke="#1a4664" stroke-width="1.5"/>
+                    <path d="M0 9v7m-6-7-3 7M6 9l3 7" stroke="#1a4664" stroke-width="1.4"/>
+                    <path d="M-7 19h9" stroke="#fff" opacity=".65" stroke-width="1.6" stroke-linecap="round"/>
+                  </g>
+                  <g id="wheel-spoke">
+                    <path d="M0 0H91M66 0l7.62 53.49M91 0 53.4 38.8" stroke="#4f95b9" stroke-width="1.45"/>
+                    <path d="M0 0H91" stroke="var(--spoke, #215887)" stroke-width="2"/>
+                  </g>
+                  <path id="height-curve" d="M333 160C344 136.18 355 112.5 366 95.65C377 78.81 388 69 399 69C410 69 421 78.81 432 95.65C443 112.5 454 136.18 465 160C476 183.82 487 207.5 498 224.35C509 241.19 520 251 531 251C542 251 553 241.19 564 224.35C575 207.5 586 183.82 597 160"/>
+                  <clipPath id="traced"><rect x="330" y="48" width="270" height="224"/></clipPath>
+                </defs>
+                <g transform="translate(148 147)">
+                  <g class="wheel-rim" fill="none">
+                    <circle r="66" stroke="#669fbd" stroke-width="1.6"/>
+                    <circle r="91" stroke="#245d88" stroke-width="4"/>
+                    <circle r="84" stroke="#4c8fb0" stroke-width="1.8"/>
+                    <circle r="87.5" stroke="#fafffe" stroke-width="2.2" stroke-dasharray="1 7"/>
+                    <use href="#wheel-spoke" transform="rotate(0)"/><use href="#wheel-spoke" transform="rotate(180)"/>
+                    <use href="#wheel-spoke" transform="rotate(36)"/><use href="#wheel-spoke" transform="rotate(216)"/>
+                    <use href="#wheel-spoke" transform="rotate(72)"/><use href="#wheel-spoke" transform="rotate(252)"/>
+                    <use href="#wheel-spoke" transform="rotate(108)"/><use href="#wheel-spoke" transform="rotate(288)"/>
+                    <use href="#wheel-spoke" transform="rotate(144)"/><use href="#wheel-spoke" transform="rotate(324)"/>
+                  </g>
+                  <path d="M-49 133 0 0l49 133" fill="none" stroke="#144670" stroke-width="12" stroke-linejoin="round"/>
+                  <path d="M-50 132 0 1l48 131" fill="none" stroke="#518eb4" stroke-width="4"/>
+                  <path d="M-59 133h21m76 0h21" stroke="#123f63" stroke-width="6" stroke-linecap="round"/>
+                  <circle r="14" fill="#fff9dc" stroke="#174971" stroke-width="4"/>
+                  <circle r="7.5" fill="#ffb72e"/><circle r="3" fill="#ec6a30"/>
+                  <g class="wheel-cabs">
+                      <use href="#cabin" x="91" y="0" color="#ed501d"/>
+                      <use href="#cabin" x="73.62" y="53.49" color="#20769b"/>
+                      <use href="#cabin" x="28.12" y="86.55" color="#29a8a4"/>
+                      <use href="#cabin" x="-28.12" y="86.55" color="#3079b6"/>
+                      <use href="#cabin" x="-73.62" y="53.49" color="#efac32"/>
+                      <use href="#cabin" x="-91" y="0" color="#197787"/>
+                      <use href="#cabin" x="-73.62" y="-53.49" color="#3784c1"/>
+                      <use href="#cabin" x="-28.12" y="-86.55" color="#22a9a8"/>
+                      <use href="#cabin" x="28.12" y="-86.55" color="#eda23b"/>
+                      <use href="#cabin" x="73.62" y="-53.49" color="#357fb9"/>
+                  </g>
+                </g>
+                <g fill="none" stroke="#abc4cf" stroke-linecap="round">
+                  <path d="M333 69H597M333 114.5H597M333 205.5H597M333 251H597M399 53V286M465 53V286M531 53V286M597 53V286" stroke-width="1.25" opacity=".55"/>
+                  <path d="M333 160H597" stroke-dasharray="4 6" stroke-width="2"/>
+                  <path d="M333 286V48m-5 8 5-8 5 8M333 286H614m-8-5 8 5-8 5" stroke="#58738b" stroke-width="2.6" stroke-linejoin="round"/>
+                  <use href="#height-curve" stroke="#96c2de" stroke-width="3" stroke-dasharray="2 7"/>
+                  <use href="#height-curve" stroke="var(--ocean)" stroke-width="5.5" clip-path="url(#traced)"/>
+                </g>
+                <g class="wheel-labels" fill="#45617e">
+                  <text x="333" y="32" text-anchor="middle" data-en="Height">高度</text>
+                  <text x="609" y="313" text-anchor="end" data-en="Time">时间</text>
+                </g>
+                <g class="height-guide" fill="none" stroke="#ec521c" stroke-width="3.2">
+                  <path d="M260 160H597" stroke-width="2.6" stroke-dasharray="5 6"/>
+                  <circle cx="239" cy="160" r="19.5" stroke="#fffdf5" stroke-width="6.5"/>
+                  <circle cx="239" cy="160" r="19.5"/>
+                  <circle cx="597" cy="160" r="9.5" fill="#ef531c" stroke="#fffcf3" stroke-width="4"/>
+                </g>
+              </svg>
+              <div class="wheel-controls" hidden>
+                <button class="wheel-play" type="button">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path class="wheel-start" fill="currentColor" d="M7 4.7Q7 3 8.8 4l12 7Q22.5 12 20.8 13l-12 7Q7 21 7 19.3Z"/>
+                    <path class="wheel-pause" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" d="M8 6V18M16 6V18"/>
+                    <path class="wheel-replay" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" d="M5 8a8 8 0 1 1-.4 7M4.5 3v5.5H10"/>
+                  </svg>
+                </button>
+                <input type="range" min="0" max="360" value="360" step="1" aria-label="转动摩天轮，观察座舱高度" data-en-label="Turn the Ferris wheel to see the cabin’s height">
+                <span class="wheel-angle" aria-hidden="true">360°</span>
               </div>
-              <div class="trace">
-                <code><span>x = 2</span><span class="now"><b class="target">x</b> = <b class="expr">x + 1</b></span></code>
-                <div class="memory"><small>x</small><s>2</s><i></i><b>3</b></div>
-              </div>
-              <ol>
-                <li><b data-en="Read x">读取 x</b><small data-en="x is 2">x 现在是 2</small></li>
-                <li><b data-pass="2">2 + 1</b><small data-en="Right side is 3">右边算出 3</small></li>
-                <li><b data-pass="3" data-en="Update x">更新 x</b><small data-en="3 goes into x">把 3 存回 x</small></li>
-              </ol>
             </div>
           </div>
           <div class="story">
-            <h3 data-en="Taking x&nbsp;=&nbsp;x&nbsp;+&nbsp;1 apart">把 x&nbsp;=&nbsp;x&nbsp;+&nbsp;1 拆开看</h3>
-            <p data-en="x&nbsp;=&nbsp;x&nbsp;+&nbsp;1 can stop you short: how can x equal x plus 1? The lesson’s diagram splits it into three steps: x starts as 2, 2&nbsp;+&nbsp;1 works out to 3, and 3 goes back into x. You can stay on each step until it’s clear. Read the line again afterwards, and the equals sign is plainly an assignment.">x&nbsp;=&nbsp;x&nbsp;+&nbsp;1 常让人愣一下：x 怎么会等于 x 加 1？讲义里的图解把这一行拆成三步：先读出 x 原来的值 2，算出 2&nbsp;+&nbsp;1&nbsp;=&nbsp;3，再把 3 存回 x。每一步都能停下来看清楚，翻完再读这一行，就知道这里的等号是赋值。</p>
+            <h3 data-en="A world in diagrams">图解万物</h3>
+            <p data-en="Drag the slider and watch the dot trace the orange cabin’s height. One turn of the wheel draws a full sine wave. I like to turn the parts a lesson skims over into diagrams you can explore step by step and zoom in on.">拖动滑块，右边的笔尖会记下橙色座舱每一刻的高度。摩天轮转完一圈，正弦曲线也就画好了。我把讲义里一笔带过的过程拆成几步，哪一步没看清，就停下来放大看。</p>
             <a class="out" href="#desk">STG Desk<svg class="icon small" aria-hidden="true"><use href="#arrow"/></svg></a>
           </div>
         </div>
