@@ -89,7 +89,7 @@ async function switchTheme(event) {
   });
   const sources = inView.map(scene => artwork(scene.dataset.scene, night));
   if (document.querySelector('.hero').getBoundingClientRect().bottom > 0) {
-    sources.push('assets/' + (night ? 'night' : 'day') + (mobile ? '-mobile' : '') + '.webp?v=2');
+    sources.push('assets/work-' + (night ? 'night' : 'day') + (mobile ? '-mobile' : '') + '.webp');
   }
   themeButton.setAttribute('aria-busy', 'true');
   const apply = () => {

@@ -1,8 +1,80 @@
-// A small pentatonic music box. Start the audio graph only from a sound button.
+// One sound switch for the recorded opening and the site's interactive notes.
 const score = (() => {
   const controls = document.querySelectorAll('button.audio');
   const Audio = window.AudioContext || window.webkitAudioContext;
   let context, master, strings, wind, enabled = false;
+  const track = document.createElement('audio');
+  let introStart = null, blocked = false, loading = false;
+
+  function stopIntro(cause) {
+    // Only a full play leaves the last harp chord ringing over the homepage.
+    if (cause === 'complete' && !track.paused) return;
+    introStart = null;
+    track.pause();
+  }
+
+  function unavailable(error) {
+    blocked = true;
+    console.warn('Opening music unavailable, using live notes.', error);
+  }
+
+  async function prepareIntro() {
+    stopIntro();
+    blocked = false;
+    if (loading || (track.src && !track.error)) return;
+    track.preload = 'auto';
+    const src = 'assets/floating-steps.mp3';
+    if (location.protocol === 'file:') {
+      track.src = src;
+      return;
+    }
+    // Keep this short clip seekable even on hosts without HTTP range support.
+    loading = true;
+    try {
+      const response = await fetch(src);
+      if (!response.ok) throw new Error(`Opening music HTTP ${response.status}`);
+      const file = await response.blob();
+      if (track.src) URL.revokeObjectURL(track.src);
+      track.src = URL.createObjectURL(file);
+    } catch (error) {
+      unavailable(error);
+    } finally {
+      loading = false;
+    }
+    syncIntro();
+  }
+
+  // Muting pauses just the sound. Always rejoin the same frame on unmute.
+  function syncIntro() {
+    if (!enabled || document.hidden || introStart === null) return track.pause();
+    const start = introStart;
+    const offset = (performance.now() - start) / 1000;
+    if (offset >= track.duration) return stopIntro();
+    if (blocked || track.error || loading) return;
+    if (Math.abs(track.currentTime - offset) > .02) track.currentTime = offset;
+    track.play().catch(error => {
+      if (error.name === 'AbortError' || start !== introStart) return;
+      unavailable(error);
+    });
+  }
+
+  function startIntro(start) {
+    introStart = start;
+    syncIntro();
+  }
+
+  // A device can report 'playing' before its output clock starts. Only
+  // correct real stalls, leaving ordinary decoder latency and jitter alone.
+  track.addEventListener('timeupdate', () => {
+    if (introStart === null || track.paused || track.seeking) return;
+    const offset = (performance.now() - introStart) / 1000;
+    if (Math.abs(track.currentTime - offset) < .15) return;
+    if (offset >= track.duration) return stopIntro();
+    if (track.seekable.length && track.seekable.end(0) >= offset) track.currentTime = offset;
+  });
+  track.addEventListener('ended', stopIntro);
+  document.addEventListener('visibilitychange', syncIntro);
+  window.addEventListener('pagehide', stopIntro);
 
   function init() {
     context = new Audio();
@@ -74,13 +146,46 @@ const score = (() => {
     if (keys.length >= 3) note(keys[0] - 12, 0, .065, 2.8, night);
   }
 
+  // The intervals tighten as we approach the reflection, then open out
+  // over the coast. Let the wind crest as the shore opens behind the cat.
+  function gust() {
+    if (!enabled || document.hidden) return;
+    const night = document.documentElement.hasAttribute('data-night');
+    const now = context.currentTime;
+    const source = context.createBufferSource();
+    source.buffer = wind;
+    source.loop = true;
+    const pan = context.createStereoPanner();
+    pan.pan.setValueAtTime(-.62, now);
+    pan.pan.linearRampToValueAtTime(.67, now + .83);
+    const band = context.createBiquadFilter();
+    band.type = 'bandpass';
+    band.Q.value = .68;
+    band.frequency.setValueAtTime(330, now);
+    band.frequency.exponentialRampToValueAtTime(night ? 1380 : 1930, now + .38);
+    band.frequency.exponentialRampToValueAtTime(280, now + 1.08);
+    const air = context.createGain();
+    air.gain.setValueAtTime(0, now);
+    air.gain.linearRampToValueAtTime(.061, now + .36);
+    air.gain.exponentialRampToValueAtTime(.0001, now + 1.16);
+    source.connect(band).connect(air).connect(pan).connect(master);
+    source.start(now);
+    source.stop(now + 1.17);
+    for (const [key, delay] of [[69, 0], [74, .103], [76, .19], [81, .255], [86, .31], [88, .355], [93, .46]]) {
+      note(key, delay, .062 - .076 * delay, 1.34 + delay, night);
+    }
+  }
+
   async function toggle() {
     if (!context) init();
     await context.resume();
     enabled = !enabled;
     master.gain.setTargetAtTime(enabled ? .7 : 0, context.currentTime, .015);
     for (const control of controls) control.setAttribute('aria-pressed', String(enabled));
-    if (enabled) play([74, 81]);
+    syncIntro();
+    if (enabled && introStart === null && !document.documentElement.hasAttribute('data-opening')) {
+      play([74, 81]);
+    }
   }
 
   if (Audio) {
@@ -92,5 +197,8 @@ const score = (() => {
       }));
     }
   }
-  return {play};
+  return {
+    play, gust, prepareIntro, startIntro, stopIntro,
+    get hasIntro() { return introStart !== null && !track.error && !blocked; }
+  };
 })();

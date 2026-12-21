@@ -58,9 +58,9 @@
   </script>
   <link rel="stylesheet" href="style.css?v=27">
   <link rel="stylesheet" href="journal.css?v=6">
-  <script src="sound.js?v=2" defer fetchpriority="high"></script>
+  <script src="sound.js?v=5" defer fetchpriority="high"></script>
   <script src="site.js?v=14" defer fetchpriority="high"></script>
-  <script src="opening.js?v=15" defer fetchpriority="high"></script>
+  <script src="opening.js?v=35" defer fetchpriority="high"></script>
   <script src="lesson.js?v=3" defer></script>
 </head>
 <body id="home">
@@ -120,9 +120,9 @@
     <button class="wake-kitten" type="button" aria-label="叫醒小猫" data-en-label="Wake the kitten" hidden></button>
     <button class="dream-sky" type="button" aria-label="切换昼夜" data-en-label="Switch day and night" hidden></button>
     <button class="skip-intro" type="button"><span data-en="Skip">跳过</span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m5 6 6 6-6 6m8-12 6 6-6 6"/></svg></button>
-    <button type="button" class="audio" aria-pressed="false" aria-label="音效" data-en-label="Sound effects" hidden>
+    <button type="button" class="audio" aria-pressed="false" aria-label="开场音乐" data-en-label="Intro music" hidden>
       <svg class="icon" aria-hidden="true"><use href="#speaker"/><use href="#quiet"/><use href="#sound"/></svg>
-      <span data-en="Sound">音效</span>
+      <span data-en="Music">音乐</span>
     </button>
     <progress class="intro-progress" value="0" aria-label="开场动画进度" data-en-label="Intro progress"></progress>
   </div>
@@ -138,7 +138,7 @@
       <a href="#about" data-en="About">关于我</a>
     </nav>
     <div class="tools">
-      <button type="button" class="audio" aria-pressed="false" aria-label="音效" data-en-label="Sound effects" hidden>
+      <button type="button" class="audio" aria-pressed="false" aria-label="音乐与音效" data-en-label="Music and sound effects" hidden>
         <svg class="icon" aria-hidden="true"><use href="#speaker"/><use href="#quiet"/><use href="#sound"/></svg>
       </button>
       <button type="button" class="language" aria-label="Switch to English"><span>EN</span></button>
@@ -151,22 +151,7 @@
   </header>
   <main>
     <section class="hero" aria-labelledby="greeting">
-      <div class="coast" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-      <div class="weather" aria-hidden="true">
-        <div class="steam"><i></i><i></i><i></i></div>
-        <div class="beacon"></div>
-        <svg class="visitor" viewBox="-22 -22 44 44">
-          <g class="butterfly" stroke="#fff7d6" stroke-width="1.8" stroke-linejoin="round">
-            <path fill="#ff8714" d="M0 0C-15-28-26-7-6-2C-20 1-10 13 0 0Z"/>
-            <path fill="#ffbc10" d="M0 0C-2-30 21-19 6-4C22-9 14 11 0 0Z"/>
-          </g>
-          <g class="firefly">
-            <path fill="#bfeaff" d="M0-7C-20-20-19-3 0-7C20-20 19-3 0-7Z"/>
-            <circle cy="-9" r="4" fill="#ffc15b"/>
-            <circle r="6" fill="#fffcb5"/>
-          </g>
-        </svg>
-      </div>
+      <div class="coast" aria-hidden="true"></div>
       <button type="button" hidden class="sundial" aria-label="切换昼夜" data-en-label="Switch day and night">
         <svg viewBox="0 0 100 100" aria-hidden="true">
           <circle cx="50" cy="50" r="43"/><circle cx="50" cy="50" r="48" stroke-dasharray="1 5.28"/>
