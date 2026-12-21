@@ -2154,7 +2154,6 @@
     hero.style.removeProperty('transform-origin');
     weather.remove();
     weather.width = weather.height = 0;
-    for (const fold of scenery?.silk?.ribbons ?? []) fold.piece.close?.();
     scenery = null;
     preparing = null;
   }
@@ -2188,30 +2187,22 @@
     // the first paint. A late download can still use the on-demand path.
     await betweenFrames();
     if (print!==scenery || time>=blackout) return;
-    print.foam = cutBreaker();
     print.verge = cutForeground();
     if (night) print.cone = cutBeam();
     pigment(false,true);
+    // Warm a few small wave frames at a time. Keep the same cache if a
+    // late download makes the first visible swell arrive during warmup.
+    const foam = print.foam = cutBreaker();
+    for (let i=0; i<48; i+=4) {
+      await betweenFrames();
+      if (print!==scenery || time>=blackout) return;
+      for (let j=i; j<i+4; j++) foam(j);
+    }
     await betweenFrames();
     if (print!==scenery || time>=blackout) return;
-    animatePrint(dawn,0,false);
-    // Each fold is sampled hundreds of times per frame. Freeze the source
-    // once, leaving the original canvas usable while the snapshot is pending.
-    if (typeof createImageBitmap !== 'function') return;
-    for (const fold of print.silk.ribbons) {
-      let bitmap;
-      try {
-        bitmap = await createImageBitmap(fold.piece);
-      } catch {
-        // A local file or a browser without canvas snapshots can draw directly.
-        return;
-      }
-      if (print!==scenery) {
-        bitmap.close();
-        return;
-      }
-      fold.piece = bitmap;
-    }
+    // Let the browser composite the first coast frame behind the opaque
+    // drawing, before the aperture starts to open.
+    animatePrint(dawn,false);
   }
 
   function sheet(w,h,draw) {
@@ -2402,14 +2393,8 @@
       // Bound the transparent margins by the extrema of the four outlines.
       const start = Math.floor(rootX-8);
       const end = Math.min(Math.ceil(rootX+length+30),Math.ceil(k*(j ? 496 : 444)));
-      // Keep the original Y origin for identical subpixel interpolation.
       const stripHeight = Math.ceil((j ? 384 : 348)*k);
-      const moving = Math.floor(rootX+.025*length)+1;
-      const columns = Array.from({length:end-moving},(_,n) => {
-        const u = clamp((moving+n-rootX)/length);
-        return {u, weight:smooth(.025,.98,u)};
-      });
-      return {piece,start,moving,h:stripHeight,columns};
+      return {piece,start,end,length,h:stripHeight};
     });
     const under = sheet(width,height,c => {
       c.scale(k,k);
@@ -2431,25 +2416,28 @@
     const cloth = sheet(under.width,under.height+112);
     const knotX = mobile ? (night?557:565) : 1468;
     const knotY = mobile ? (night?1098:1107) : (night?442:438);
-    return {left:Math.round(left),top:Math.round(top),ribbons,under,cloth,knotX,knotY};
+    return {left:Math.round(left),top:Math.round(top),rootX,ribbons,under,cloth,knotX,knotY};
   }
 
   function silk(t,power,settle) {
-    const {left,top,ribbons,under,cloth} = scenery.silk ??= cutSilk();
+    const {left,top,rootX,ribbons,under,cloth} = scenery.silk ??= cutSilk();
     const c = cloth.getContext('2d');
     c.clearRect(0,0,cloth.width,cloth.height);
-    // Waves travel down the free ends. The lower fold has more inertia.
-    for (const [j,{piece,start,moving,h,columns}] of ribbons.entries()) {
-      // All columns touching the knot have exactly zero lift.
-      c.drawImage(piece,start,0,moving-start,h,start,56,moving-start,h);
-      for(let n=0; n<columns.length; ++n) {
-        const {u,weight} = columns[n];
-        const i = moving+n;
+    // Shear a short strip between two samples of the same wave. Neighbouring
+    // strips share the exact edge even as the free end changes direction.
+    for (const [j,{piece,start,end,length,h}] of ribbons.entries()) {
+      let previous = 0;
+      for(let i=start; i<end; i+=6) {
+        const w = Math.min(6,end-i);
+        const u = clamp((i+w-.5-rootX)/length);
         const gust = seaGust(.74+.18*u,t-.09*u-.11*j);
-        const lift = power*weight*((32-6*j)*Math.sin(8.6*t-4.8*u-1.19*j)-26*gust);
-        c.drawImage(piece,i,0,1,h,i,56+lift,1,h);
+        const lift = power*smooth(.025,.98,u)*((32-6*j)*Math.sin(8.6*t-4.8*u-1.19*j)-26*gust);
+        c.setTransform(1,(lift-previous)/w,0,1,i,56+previous);
+        c.drawImage(piece,i,0,w,h,0,0,w,h);
+        previous = lift;
       }
     }
+    c.resetTransform();
     if (settle>0) {
       brush.drawImage(under,left,top);
       brush.drawImage(cloth,left,top-56);
@@ -2646,15 +2634,12 @@
         c.fillRect(0,0,550,96);
       }
     });
-    // All swells share the same cycle. Rasterize each curl once
-    // instead of warping hundreds of strips per frame on the main canvas.
-    return sheet(6*550,8*200,c => {
-      for(let i=0;i<48;i++) {
-        c.save();
-        c.translate(i%6*550,Math.floor(i/6)*200+103);
-        curl(c,ink,(i+.5)/48);
-        c.restore();
-      }
+    // Each swell samples just one frame. Avoid uploading the entire
+    // 3300 × 1600 atlas to draw a single crest.
+    const frames = [];
+    return i => frames[i] ??= sheet(550,200,c => {
+      c.translate(0,103);
+      curl(c,ink,(i+.5)/48);
     });
   }
 
@@ -2671,7 +2656,7 @@
     c.globalAlpha = strength;
     const i = Math.floor(phase*48);
     const foam = scenery.foam ??= cutBreaker();
-    c.drawImage(foam,i%6*550,Math.floor(i/6)*200,550,200,0,-103,550,200);
+    c.drawImage(foam(i),0,-103);
     c.restore();
   }
 
@@ -2709,9 +2694,6 @@
     const depth = mobile ? 211 : 240;
     const edge = mobile ? 323 : 1096;
     brush.save();
-    brush.clip(new Path2D(mobile
-      ? 'M0 1145L136 1146L299 1150V1181L147 1178L189 1280L0 1364Z M843 1126H1024V1158L820 1228Z'
-      : 'M0 650L479 612L920 550H1052L1092 605L852 652L491 793H0Z M1750 486H1983L1718 572L1686 519Z'));
     const offset = d => power*d*(21*Math.sin(5.25*t-8*d)+6*Math.sin(9.4*t-14*d));
     for(let i=0;i<depth;i+=3) {
       const d = i/depth;
@@ -2737,6 +2719,14 @@
       brush.ellipse(x,y+offset((y-y0)/depth),3+26*p,.68+1.81*p,-.11,0,tau);
       brush.fill();
     }
+    // The water is first on the empty canvas. Mask all strips and glints
+    // together so the shoreline only has to be applied once per frame.
+    brush.globalAlpha = 1;
+    brush.globalCompositeOperation = 'destination-in';
+    brush.fillStyle = '#000';
+    brush.fill(new Path2D(mobile
+      ? 'M0 1145L136 1146L299 1150V1181L147 1178L189 1280L0 1364Z M843 1126H1024V1158L820 1228Z'
+      : 'M0 650L479 612L920 550H1052L1092 605L852 652L491 793H0Z M1750 486H1983L1718 572L1686 519Z'));
     brush.restore();
     sailing(t+dawn,power);
     brush.save();
@@ -2915,7 +2905,7 @@
     }
   }
 
-  function animatePrint(t,settle,visible=true) {
+  function animatePrint(t,settle) {
     const {w,h} = scenery;
     const top = home.mobile ? 625 : 0;
     if (weather.width!==w || weather.height!==h-top) {
@@ -2930,10 +2920,23 @@
       weather.remove();
       return;
     }
-    if (visible && !weather.isConnected) coast.append(weather);
+    if (!weather.isConnected) coast.append(weather);
+    weather.style.opacity = 1-smooth(duration-.29,duration-.025,t);
+    // The breakers have 48 poses per 1.45 s cycle. Reuse the background
+    // between samples and leave one frame for the kitten on slower displays.
+    // A long gap or the handoff to the painted scarf needs an immediate refresh.
+    const age = breeze-scenery.lastPaint;
+    if (settle===scenery.settled && (age<1/31 || (!scenery.reused && age<.055))) {
+      scenery.reused = true;
+      if (t<painted) silk(t,power,false);
+      return;
+    }
+    scenery.reused = false;
+    scenery.lastPaint = breeze;
+    scenery.settled = settle;
     brush.clearRect(0,top,w,h-top);
-    skyWind(t,power);
     surf(t-dawn,power);
+    skyWind(t,power);
     meadow(t,power);
     // Cut the two stationary silhouettes out once, after painting the
     // field. A full-scene clip would apply to every moving wavelet.
@@ -2944,7 +2947,6 @@
     brush.restore();
     silk(t,power,settle);
     if (settle>0) readingBlink(t);
-    weather.style.opacity = 1-smooth(duration-.29,duration-.025,t);
   }
 
   // Stroke a ribbon with a pointed tail. Different arcs pass behind
@@ -3178,7 +3180,8 @@
     const start = -Math.min(730,Math.ceil(view.x/view.r)+85);
     const end = Math.max(338,(width-view.x)/view.r+15);
     // The nine bands and the wipe all follow the same sampled wave.
-    const n = Math.ceil((end-start)/6);
+    const spacing = 9;
+    const n = Math.ceil((end-start)/spacing);
     const spine = new Float64Array(n+1);
     const bend = new Float64Array(n+1);
     const taper = new Float64Array(n+1);
@@ -3186,10 +3189,10 @@
     const erase = new Path2D();
     erase.moveTo(start,212);
     for(let i=0;i<=n;i++) {
-      const x = start+6*i;
+      const x = start+spacing*i;
       spine[i] = front(x);
       bend[i] = Math.sin(.012*x-8.2*sweep+2);
-      taper[i] = Math.sin(Math.PI*(x-start)/(n*6));
+      taper[i] = Math.sin(Math.PI*i/n);
       if (x<=end) erase.lineTo(x,spine[i]);
     }
     erase.lineTo(end,212);
@@ -3198,14 +3201,26 @@
     ctx.fill(erase);
     ctx.globalCompositeOperation = 'source-over';
 
-    // A broad diffused halo, two crossing folds and a narrow band of
-    // solid reflected light. The latter straddles the cut at all times.
+    // Rasterize the nine translucent ribbons together on a bounded surface.
+    // The wipe itself, the cat, petals and highlights stay at full resolution.
+    const ratio = Math.min(1,1152/Math.max(canvas.width,canvas.height));
+    const w = Math.round(canvas.width*ratio), h = Math.round(canvas.height*ratio);
+    const layer = scenery.ribbons ??= sheet(w,h);
+    if (layer.width!==w || layer.height!==h) {
+      layer.width = w;
+      layer.height = h;
+    }
+    const paint = layer.getContext('2d',{willReadFrequently:true});
+    paint.resetTransform();
+    paint.clearRect(0,0,w,h);
+    paint.setTransform(view.r*w/width,0,0,view.r*h/height,view.x*w/width,view.y*h/height);
+    paint.lineJoin = 'round';
     const curve = (x,braid) => front(x)+braid*Math.sin(.012*x-8.2*sweep+2);
     function stream(braid,thickness,offset,color,opacity,edge) {
       const band = new Path2D();
       const peak = center+47*Math.sin(braid);
       for(let i=0;i<=n;i++) {
-        const x = start+6*i;
+        const x = start+spacing*i;
         const y = spine[i]+braid*bend[i];
         const bow = .19+.81*pulse(x,peak,345);
         const twist = braid ? .12+.88*Math.abs(Math.cos(.009*x-6.3*u+.071*braid)) : 1;
@@ -3213,27 +3228,27 @@
         band.lineTo(x,y+taper[i]*(offset-d));
         far[i] = y+taper[i]*(offset+d);
       }
-      for(let i=n;i>=0;i--) band.lineTo(start+6*i,far[i]);
+      for(let i=n;i>=0;i--) band.lineTo(start+spacing*i,far[i]);
       band.closePath();
-      ctx.globalAlpha = strength*opacity;
-      ctx.fillStyle = color;
-      ctx.fill(band);
+      paint.globalAlpha = strength*opacity;
+      paint.fillStyle = color;
+      paint.fill(band);
       if (edge) {
-        ctx.lineWidth = 1.13;
-        ctx.strokeStyle = edge;
-        ctx.stroke(band);
+        paint.lineWidth = 1.13;
+        paint.strokeStyle = edge;
+        paint.stroke(band);
       }
     }
     const sun = night ? '#fff4b6' : '#fff8c2';
     const gold = night ? '#ffab34' : '#ffb321';
     const sea = night ? '#28bde7' : '#44e3ef';
-    const ribbon = ctx.createLinearGradient(-328,0,247,0);
+    const ribbon = paint.createLinearGradient(-328,0,247,0);
     ribbon.addColorStop(0,'#bef9ff00');
     ribbon.addColorStop(.2,sea);
     ribbon.addColorStop(.51,night ? '#a5ffff' : '#e3ffef');
     ribbon.addColorStop(.77,sea);
     ribbon.addColorStop(1,'#67edec00');
-    const light = ctx.createLinearGradient(start,0,end,0);
+    const light = paint.createLinearGradient(start,0,end,0);
     light.addColorStop(0,'#fffde500');
     light.addColorStop(.23,sun);
     light.addColorStop(.66,'#fffef1');
@@ -3249,6 +3264,7 @@
     stream(41,1.2,36,light,1);
     stream(-29,1.4,-44,light,.96);
     stream(33,.86,53,sun,.96);
+    ctx.drawImage(layer,-view.x/view.r,-view.y/view.r,width/view.r,height/view.r);
     // Keep the glint on the actual cut, from the last key to the cheek.
     // A separate timed flash used to peak after the eyes were visible.
     const x = mix(center,-43,smooth(0,.28,u)*(1-smooth(.45,.63,u)));
