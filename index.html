@@ -4,18 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#fdf5e9">
-  <meta name="description" content="我是 wildcat，这里展示我为自学做的开源 AI 工具，包括 STG Desk、StepsToGreat、STG Learning 和 Steps2Great Skill。">
+  <meta name="description" content="我是 wildcat，这里展示我自学时用的四个开源 AI 工具：可以刨根问底，讲义配分步图解，适配 Codex、DSH 等客户端。">
   <title>wildcat 的作品集 · 开源学习工具</title>
   <link rel="canonical" href="https://wildcat430524.github.io/">
   <meta property="og:title" content="wildcat 的作品集">
-  <meta property="og:description" content="为自学做的几款开源 AI 工具。">
+  <meta property="og:description" content="可以刨根问底、配分步图解、适配 Codex 和 DSH 的开源自学工具。">
   <meta property="og:image" content="https://wildcat430524.github.io/assets/coast.webp">
   <meta property="og:url" content="https://wildcat430524.github.io/">
   <link rel="icon" href="assets/cat.svg" type="image/svg+xml">
   <script>
     // Local previews load the same fonts through CSS without cross-origin preloads.
     if (location.protocol !== 'file:') {
-      for (const name of ['jakarta.woff2', 'noto.woff2?v=3']) {
+      for (const name of ['jakarta.woff2', 'noto.woff2?v=4']) {
         const font = document.createElement('link');
         Object.assign(font, {rel: 'preload', as: 'font', type: 'font/woff2', crossOrigin: '', href: 'assets/fonts/' + name});
         document.head.append(font);
@@ -56,8 +56,8 @@
       document.addEventListener('DOMContentLoaded', cancelPending, {once: true});
     }
   </script>
-  <link rel="stylesheet" href="style.css?v=19">
-  <link rel="stylesheet" href="journal.css?v=4">
+  <link rel="stylesheet" href="style.css?v=20">
+  <link rel="stylesheet" href="journal.css?v=5">
   <script src="sound.js?v=2" defer fetchpriority="high"></script>
   <script src="site.js?v=12" defer fetchpriority="high"></script>
   <script src="opening.js?v=15" defer fetchpriority="high"></script>
@@ -175,7 +175,7 @@
       </button>
       <div class="container intro">
         <h1 id="greeting"><span data-en="Hi, I’m">你好，我是</span> <span class="name">wildcat<svg aria-hidden="true" class="rays"><use href="#sunburst"/></svg><svg aria-hidden="true" class="stroke"><use href="#underline"/></svg></span></h1>
-        <p><span data-en="I build open-source tools for self-study.">我把自学时用的四个工具开源了。</span><br><span data-en="Switch AI tutors without losing your place.">换个 AI，也能从上次停下的地方接着学。</span></p>
+        <p><span data-en="I build open-source tools for self-study.">我把自学时用的四个工具开源了。</span><br><span data-en="Keep asking why, learn from step-by-step diagrams, and study in Codex or DSH.">可以刨根问底，有分步图解，Codex&nbsp;和&nbsp;DSH&nbsp;里都能用。</span></p>
         <div class="actions">
           <a class="primary" href="#works"><span data-en="See my work">查看作品</span><svg class="plane" aria-hidden="true"><use href="#aeroplane"/></svg></a>
           <a class="out" href="https://github.com/wildcat430524" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#github"/></svg>GitHub<svg class="icon small" aria-hidden="true"><use href="#external"/></svg></a>
@@ -210,35 +210,35 @@
         <article id="desk">
           <div class="art" aria-hidden="true"></div>
           <h3><a href="https://github.com/wildcat430524/STG-Desk">STG Desk</a></h3>
-          <p data-en="Read a lesson and write answers side by side. Come back to your draft right where you left it.">把讲义和答题区放在同一个窗口。关掉再打开，草稿和阅读位置都还在。</p>
+          <p data-en="Lessons come with step-by-step diagrams you can click through, zoom into and bookmark, right beside your answers.">讲义配分步图解，一步一步翻着看，还能放大、收藏。答题区就在旁边。</p>
           <span class="type" data-en="Desktop app">桌面应用</span>
           <svg class="icon next" aria-hidden="true"><use href="#arrow"/></svg>
           <template>
-            <p data-en="When I work through a programming lesson, I often jump back to earlier examples. In STG Desk I can look up an old answer, check its feedback, then return to my unfinished exercise. The entire course lives in a local folder.">学编程时，我经常写到一半，想回头看看前面讲过的例子。在 STG Desk 里，可以翻回旧题，对照当时的回答和反馈，再回来接着写。整门课都保存在本地文件夹里。</p>
-            <img src="assets/projects/desk.png" width="1614" height="1062" alt="STG Desk 的 Python 入门讲义与右侧作答区" data-en-alt="Python lesson and answer pane in STG Desk">
-            <img src="assets/projects/desk-2.png" width="1614" height="1062" alt="夜间模式下的分步讲解与作答草稿" data-en-alt="Step-by-step lesson in night mode">
+            <p data-en="STG Desk lessons come with step-by-step diagrams. One called “Order of evaluation” breaks a line of code into steps you move through with Next, and you can zoom in or bookmark the ones worth keeping. The answer pane sits alongside: ask for a hint when you’re stuck, and send your answer to the tutor when you’re done.">STG Desk 的讲义配了分步图解。比如“取值顺序”这张，会把一行代码拆成几步，点“下一步”一步步往下看；看不清可以放大，有用的可以收藏。答题区就在旁边，卡住了点“给点提示”，写完点“请导师评估”。</p>
+            <img src="assets/projects/desk.png" width="1614" height="1062" alt="STG Desk 讲义里的分步图解，右边是作答区" data-en-alt="A step-by-step diagram in an STG Desk lesson, with the answer pane on the right">
+            <img src="assets/projects/desk-2.png" width="1614" height="1062" alt="夜间模式下的分步图解与作答草稿" data-en-alt="Step-by-step diagram and answer draft in night mode">
           </template>
         </article>
         <article id="steps">
           <div class="art" aria-hidden="true"></div>
           <h3><a href="https://github.com/wildcat430524/StepsToGreat">StepsToGreat</a></h3>
-          <p data-en="A Markdown routine for studying with AI. Practice a few questions at a time and take your progress to another model.">用 Markdown 记录每一轮练习。换个 AI 打开同一份资料，就能接着学。</p>
+          <p data-en="An AI tutor that gives clues, never answers. Codex reads the AGENTS.md and teaches by these rules.">AI 导师只给线索、不代写答案。Codex&nbsp;读了 AGENTS.md，就能照着这套规则教。</p>
           <span class="type" data-en="Learning protocol">学习协议</span>
           <svg class="icon next" aria-hidden="true"><use href="#arrow"/></svg>
           <template>
-            <p data-en="An AI tutor gives you one to three questions per round. Your first answer and later corrections stay separate so you can trace how your thinking changed. A new session can pick up the next exercise from those same files.">每轮只做一到三道题。最初的答案和后来的订正分开保存，复习时能看出自己在哪一步想错了。下次开始新对话，AI 可以读这些文件，继续出题。</p>
-            <img src="assets/projects/steps.png" width="1600" height="674" alt="StepsToGreat 的课程目录、作答、反馈和进度记录" data-en-alt="StepsToGreat course files, answers, feedback and progress">
-            <img src="assets/projects/steps-2.png" width="1600" height="549" alt="按概念、逻辑和表达三个维度复盘" data-en-alt="Reviewing concepts, reasoning and expression">
+            <p data-en="The tutor sets one to three questions a round and scores concept, reasoning and wording separately, moving on only when all three pass. Slips get corrected on the spot. When you’re stuck on a core idea, you get a single clue, never the answer. AGENTS.md is the entry point Codex reads, and CLAUDE.md, GEMINI.md and .cursor do the same for Claude, Gemini and Cursor.">导师每轮出一到三道题，按概念、逻辑、表达三项分别判分，三项都过关才往下讲。笔误当场指出；核心概念卡住时，只给一条线索，不代写答案。AGENTS.md 是 Codex 读的入口，CLAUDE.md、GEMINI.md 和 .cursor 分别对应 Claude、Gemini 和 Cursor。</p>
+            <img src="assets/projects/steps.png" width="1600" height="674" alt="StepsToGreat 的文件结构，以及导师三项评估后给出的线索" data-en-alt="StepsToGreat’s files, and the clue the tutor gives after its three-part review">
+            <img src="assets/projects/steps-2.png" width="1600" height="549" alt="概念、逻辑、表达分别判分，全部通过才推进" data-en-alt="Concept, reasoning and wording are scored separately, and you move on only when all pass">
           </template>
         </article>
         <article id="workbench">
           <div class="art" aria-hidden="true"></div>
           <h3><a href="https://github.com/wildcat430524/dsh-stg">STG Learning</a></h3>
-          <p data-en="A learning workspace inside DSH. Select a tricky line in a lesson and ask about it in context.">在 DSH 里边读讲义边提问。选中没看懂的句子，提问时会自动带上原文。</p>
+          <p data-en="Read lessons in DSH and keep digging: select a line you don’t get and ask, and the original text comes along.">在 DSH 里读讲义，可以一直刨根问底：选中没看懂的句子就能问，原文自动带上。</p>
           <span class="type" data-en="DSH plugin">DSH 插件</span>
           <svg class="icon next" aria-hidden="true"><use href="#arrow"/></svg>
           <template>
-            <p data-en="The STG Learning Workbench plugin keeps your course outline, lesson and conversation together. Select a line of code to discuss it with the tutor, then carry on with the exercise in the same workspace.">STG Learning Workbench 把课程目录、讲义和对话排在一起。比如读到一行没看懂的 Python 切片代码，选中它就能问导师。弄懂以后，留在原处继续做题。</p>
+            <p data-en="STG Learning Workbench is a DSH plugin that puts your course outline, lesson and conversation side by side, reading straight from your study folder. Select a line of Python you don’t get to ask the tutor, and keep asking until it makes sense. Then carry on with the exercise in the same place.">STG Learning Workbench 是 DSH 的插件，把课程目录、讲义和对话排在一起，内容直接来自学习文件夹。读到一行没看懂的 Python 切片代码，选中它就能问导师；一遍没懂，就接着追问。弄懂以后，留在原处继续做题。</p>
             <img src="assets/projects/workbench.png" width="1576" height="990" alt="STG Learning Workbench 中的切片练习与对话栏" data-en-alt="A slicing exercise and chat panel in STG Learning Workbench">
             <img src="assets/projects/workbench-2.png" width="1576" height="990" alt="选中讲义片段，带着原文向导师提问" data-en-alt="Asking the tutor about a selected passage">
           </template>
@@ -246,11 +246,11 @@
         <article id="skill">
           <div class="art" aria-hidden="true"></div>
           <h3><a href="https://github.com/wildcat430524/Steps2Great-skill">Steps2Great Skill</a></h3>
-          <p data-en="Start a lesson with your own material in an AI assistant. Export your notes and answers as a standalone project.">把资料交给 AI 助手就能开课，笔记和作答可以随时导出。</p>
+          <p data-en="Add it to any assistant with Skills and start a lesson. Exports include an AGENTS.md for other clients.">支持 Skill 的 AI 助手装上就能开课。导出的项目自带 AGENTS.md，换个客户端也能用。</p>
           <span class="type">Agent Skill</span>
           <svg class="icon next" aria-hidden="true"><use href="#arrow"/></svg>
           <template>
-            <p data-en="Install the skill once in a compatible assistant. In lightweight mode you only keep the learning files in your folder. Export the full protocol when you want to study offline, switch clients or open your course in STG Desk.">在支持 Skill 的 AI 助手里安装一次，就能用自己的材料开始练习。平时文件夹里只放学习资料和记录。想换客户端，或用 STG Desk 打开课程时，可以把完整的学习规则一起导出。</p>
+            <p data-en="Install it once in an assistant that supports Skills and start a lesson with your own material. Ask about anything directly; a hint gets you one clue, and the lesson moves on only when all three checks pass. To move to a client without Skills or open the course in STG Desk, export the full project, which comes with AGENTS.md and 25 entry files.">在支持 Skill 的 AI 助手里装一次，就能用自己的材料开课。有疑问直接问，要提示只给一条线索，三项都过关才往下讲。要换到不支持 Skill 的客户端，或者用 STG Desk 打开，就导出完整项目，里面带着 AGENTS.md 和 25 个跳板文件。</p>
             <img src="assets/projects/skill.png" width="1600" height="571" alt="Steps2Great Skill 的轻量与独立两种工作区" data-en-alt="Lightweight and standalone study folders in Steps2Great Skill">
             <img src="assets/projects/skill-2.png" width="1600" height="480" alt="一轮练习中，导师从读教材到给出反馈的过程" data-en-alt="One tutoring round from reading to feedback">
           </template>
@@ -324,38 +324,46 @@
           </div>
         </div>
         <div class="entry">
-          <div class="sketch revision" aria-hidden="true">
-            <div class="notepaper">
-              <code>fruits[1:3]</code>
-              <small data-en="First answer">第一次作答</small>
-              <span><span data-en="Banana, orange, ">香蕉、橙子、</span><em data-en="grapes">葡萄</em></span>
-              <small data-en="Correction">订正</small>
-              <span data-en="Banana, orange">香蕉、橙子</span>
-              <svg class="tick" viewBox="0 0 60 50"><path pathLength="1" d="M6 27 Q14 31 19 43Q34 16 54 5"/></svg>
+          <div class="sketch diagram" aria-hidden="true">
+            <div class="slide">
+              <div class="slide-head">
+                <span data-en="Order of evaluation · 3 steps">取值顺序 · 3 步</span>
+                <svg viewBox="0 0 24 24"><path d="M14 4h6v6M10 20H4v-6M20 4l-6.5 6.5M4 20l6.5-6.5"/></svg>
+                <span class="saved"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4.2L6 21Z"/></svg><span data-en="Saved">已收藏</span></span>
+              </div>
+              <div class="trace">
+                <code><span>x = 2</span><span class="now"><b class="target">x</b> = <b class="expr">x + 1</b></span></code>
+                <div class="memory"><small>x</small><s>2</s><i></i><b>3</b></div>
+              </div>
+              <ol>
+                <li><b data-en="Read x">读取 x</b><small data-en="x is 2">x 现在是 2</small></li>
+                <li><b data-pass="2">2 + 1</b><small data-en="Right side is 3">右边算出 3</small></li>
+                <li><b data-pass="3" data-en="Update x">更新 x</b><small data-en="3 goes into x">把 3 存回 x</small></li>
+              </ol>
             </div>
-            <span class="pencil"></span>
           </div>
           <div class="story">
-            <h3 data-en="Keep the wrong answer">先别擦掉错的答案</h3>
-            <p data-en="If I only keep the right answer, I forget why I picked the grapes. With the first attempt next to the correction, I can see where I went wrong. I counted the stop index too.">只看正确答案，我很快就会忘记自己为什么多选了一串葡萄。把初答和订正放在一起，过几天再看，一眼就能认出那个老毛病。我又把右边界算进去了。</p>
-            <a class="out" href="#steps">StepsToGreat<svg class="icon small" aria-hidden="true"><use href="#arrow"/></svg></a>
+            <h3 data-en="Taking x&nbsp;=&nbsp;x&nbsp;+&nbsp;1 apart">把 x&nbsp;=&nbsp;x&nbsp;+&nbsp;1 拆开看</h3>
+            <p data-en="x&nbsp;=&nbsp;x&nbsp;+&nbsp;1 can stop you short: how can x equal x plus 1? The lesson’s diagram splits it into three steps: x starts as 2, 2&nbsp;+&nbsp;1 works out to 3, and 3 goes back into x. You can stay on each step until it’s clear. Read the line again afterwards, and the equals sign is plainly an assignment.">x&nbsp;=&nbsp;x&nbsp;+&nbsp;1 常让人愣一下：x 怎么会等于 x 加 1？讲义里的图解把这一行拆成三步：先读出 x 原来的值 2，算出 2&nbsp;+&nbsp;1&nbsp;=&nbsp;3，再把 3 存回 x。每一步都能停下来看清楚，翻完再读这一行，就知道这里的等号是赋值。</p>
+            <a class="out" href="#desk">STG Desk<svg class="icon small" aria-hidden="true"><use href="#arrow"/></svg></a>
           </div>
         </div>
         <div class="entry">
           <div class="sketch packing" aria-hidden="true">
             <div class="folder">
-              <span data-en="Lesson.md">教学引导.md</span>
-              <span data-en="Answers.md">学生回答.md</span>
-              <span data-en="Progress.md">学习档案.md</span>
+              <span>AGENTS.md</span>
+              <span>CLAUDE.md</span>
+              <span>GEMINI.md</span>
               <div class="pocket"><b>Python</b><svg><use href="#paw-postmark"/></svg></div>
             </div>
             <svg class="rays"><use href="#sunburst"/></svg>
           </div>
           <div class="story">
-            <h3 data-en="A course that travels with me">把这门课装进文件夹</h3>
-            <p data-en="Some days I start a lesson in an AI assistant, then move to my desktop so I can see the lesson and my answer side by side. I export the course and open the folder in STG Desk. There’s my draft.">有时在 AI 助手里做题，写到一半，又想换到电脑上，把讲义和答案并排放着看。从 Skill 导出课程，用 STG Desk 打开那个文件夹，刚才写的半道题还在。</p>
-            <div class="related"><a class="out" href="#skill">Steps2Great Skill<svg class="icon small" aria-hidden="true"><use href="#arrow"/></svg></a>
-              <a class="out" href="#desk">STG Desk<svg class="icon small" aria-hidden="true"><use href="#arrow"/></svg></a></div>
+            <h3 data-en="One folder for Codex and DSH">同一个文件夹，Codex 和 DSH 都能用</h3>
+            <p data-en="The study folder has an AGENTS.md, so Codex opens it and teaches by those rules, and Claude, Gemini and Cursor each get their own entry file. Over in DSH, STG Learning reads the same folder. A course you started with the Skill works the same way once you export it.">学习文件夹里放着 AGENTS.md，在 Codex 里打开，它就照着这套规则教；Claude、Gemini、Cursor 也各有自己的入口文件。换到 DSH，STG Learning 读的还是这个文件夹。用 Skill 开的课，导出以后也一样。</p>
+            <div class="related"><a class="out" href="#steps">StepsToGreat<svg class="icon small" aria-hidden="true"><use href="#arrow"/></svg></a>
+              <a class="out" href="#workbench">STG Learning<svg class="icon small" aria-hidden="true"><use href="#arrow"/></svg></a>
+              <a class="out" href="#skill">Steps2Great Skill<svg class="icon small" aria-hidden="true"><use href="#arrow"/></svg></a></div>
           </div>
         </div>
       </div>

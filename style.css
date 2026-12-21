@@ -6,7 +6,7 @@
 }
 @font-face {
   font-family: Noto;
-  src: url("assets/fonts/noto.woff2?v=3") format("woff2");
+  src: url("assets/fonts/noto.woff2?v=4") format("woff2");
   font-weight: 100 900;
   font-display: swap;
 }
@@ -178,6 +178,8 @@ h1 {
   font-size: clamp(16px, 1.45vw, 25px);
   font-weight: 475;
   line-height: 1.8;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
   margin: clamp(23px, 2.2vw, 40px) 0 clamp(26px, 2.45vw, 44px);
 }
 html:lang(en) .name { margin-left: .1em; }
@@ -546,12 +548,15 @@ h3 { font-size: clamp(20px, 1.68vw, 30px); font-weight: 800; line-height: 1.32; 
 h3 a::after { content: ""; position: absolute; inset: 0; border-radius: 18px; z-index: 1; }
 h3 a:focus-visible { outline: none; }
 h3 a:focus-visible::after { outline: 3px solid var(--ocean); outline-offset: 5px; }
+/* Chinese breaks at punctuation, as in the About card. */
 article p {
   grid-column: 1 / -1;
   font-size: clamp(15px, 1.13vw, 19px);
   color: var(--muted);
   line-height: 1.8;
   text-wrap: pretty;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
   margin-top: 10px;
 }
 .type { color: var(--muted); font-size: 13px; font-weight: 600; line-height: 20px; }
