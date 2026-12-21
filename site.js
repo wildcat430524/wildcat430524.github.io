@@ -11,6 +11,8 @@ const originalTitle = document.title;
 const portraitCoast = matchMedia('(max-width: 730px) and (orientation: portrait), (max-width: 479px)');
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const scenes = document.querySelectorAll('[data-scene]');
+// iOS shows the CSS press feedback (:active) only once the page listens for touches.
+document.addEventListener('touchstart', () => {}, {passive: true});
 const artwork = (name, night) => 'assets/' + name + (night ? '-night' : '') + '.webp' + (name === 'classroom' ? '?v=3' : '');
 const souvenir = document.querySelector('.souvenir');
 // On a local file URL Chrome opens the image instead of downloading it.
@@ -168,13 +170,19 @@ function readPreferences() {
 readPreferences();
 window.addEventListener('popstate', readPreferences);
 languageButton.addEventListener('click', () => {
-  // Translated captions can add several lines above the current exercise.
-  const anchor = document.querySelector(document.querySelector('nav [aria-current]').hash);
-  const before = anchor.getBoundingClientRect().top;
-  setLanguage(root.lang !== 'en');
-  const shift = anchor.getBoundingClientRect().top - before;
-  if (shift) window.scrollBy({top: shift, behavior: 'instant'});
-  updatePreference('lang', root.lang === 'en' ? 'en' : '');
+  const swap = () => {
+    // Translated captions can add several lines above the current exercise.
+    const anchor = document.querySelector(document.querySelector('nav [aria-current]').hash);
+    const before = anchor.getBoundingClientRect().top;
+    setLanguage(root.lang !== 'en');
+    const shift = anchor.getBoundingClientRect().top - before;
+    if (shift) window.scrollBy({top: shift, behavior: 'instant'});
+    updatePreference('lang', root.lang === 'en' ? 'en' : '');
+  };
+  // The words dissolve into the other language in place. A theme change keeps its own window.
+  if (!document.startViewTransition || still.matches || root.hasAttribute('data-window')) return swap();
+  root.dataset.retype = '';
+  document.startViewTransition(swap).finished.finally(() => delete root.dataset.retype);
 });
 for (const button of views) {
   button.addEventListener('click', () => {
@@ -193,6 +201,12 @@ for (const button of views) {
         duration: 520, delay: 42 * i, fill: 'backwards',
         easing: 'cubic-bezier(.22,.74,.18,1)'
       });
+      // The stamps glide; the words are set again in their new places as they land.
+      for (const words of art.parentElement.querySelectorAll(':scope > :is(h3, p, .type, .next)')) {
+        words.animate({opacity: [0, 1], translate: ['0 6px', '0 0']}, {
+          duration: 380, delay: 160 + 42 * i, fill: 'backwards', easing: 'cubic-bezier(.2,.7,.2,1)'
+        });
+      }
     });
   });
 }
@@ -278,6 +292,7 @@ function printImage(image, delay) {
 
 function showImage(index, delay = 0) {
   if (index !== current && !delay) score.play([index > current ? 81 : 76], .06, .19);
+  const step = Math.sign(index - current);
   current = (index + gallery.length) % gallery.length;
   const image = gallery[current];
   preview.querySelector(':scope > img')?.remove();
@@ -286,7 +301,13 @@ function showImage(index, delay = 0) {
   dialog.querySelector('.page').textContent = (current + 1) + ' / ' + gallery.length;
   if (viewer.open) {
     zoom.setAttribute('aria-pressed', 'false');
-    zoom.replaceChildren(image.cloneNode());
+    const copy = image.cloneNode();
+    zoom.replaceChildren(copy);
+    // In the viewer the next picture slides in from the side it was asked for.
+    if (step && !still.matches) {
+      copy.animate({opacity: [0, 1], translate: [step * 28 + 'px 0', '0 0']},
+        {duration: 360, easing: 'cubic-bezier(.2,.7,.2,1)'});
+    }
   }
   printImage(image, delay);
 }
@@ -425,12 +446,58 @@ document.addEventListener('keydown', event => {
   }
 });
 
+// The screenshot on the sheet and the one in the viewer are the same picture:
+// it grows out of the page when opened and settles back into its place on close.
+function fitted(image) {
+  const box = image.getBoundingClientRect();
+  const ratio = image.naturalWidth / image.naturalHeight ||
+    image.getAttribute('width') / image.getAttribute('height');
+  const width = Math.min(box.width, box.height * ratio);
+  const height = width / ratio;
+  return {x: box.left + (box.width - width) / 2, y: box.top + (box.height - height) / 2, width};
+}
+const between = (from, to) =>
+  `translate(${from.x - to.x}px, ${from.y - to.y}px) scale(${from.width / to.width})`;
+let viewing = [];
+
 preview.addEventListener('click', () => {
   score.play([74, 81], .065, .15);
+  const from = fitted(preview.querySelector(':scope > img'));
   zoom.setAttribute('aria-pressed', 'false');
   zoom.replaceChildren(gallery[current].cloneNode());
   viewer.showModal();
+  if (still.matches) return;
+  const image = zoom.querySelector('img');
+  const settle = 'cubic-bezier(.2,.7,.2,1)';
+  image.animate({transformOrigin: ['0 0', '0 0'], transform: [between(from, fitted(image)), 'none']},
+    {duration: 460, easing: settle});
+  viewer.animate({backgroundColor: ['transparent', getComputedStyle(viewer).backgroundColor]},
+    {duration: 320, easing: 'ease-out'});
+  viewer.animate({opacity: [0, 1]}, {duration: 320, easing: 'ease-out', pseudoElement: '::backdrop'});
+  viewer.querySelector('.close').animate({opacity: [0, 1], scale: [.8, 1]},
+    {duration: 300, delay: 160, easing: settle, fill: 'backwards'});
 });
+
+function closeViewer() {
+  if (!viewer.open || viewer.classList.contains('leaving')) return;
+  score.play([81, 74], .065, .12);
+  const image = zoom.querySelector('img');
+  const source = preview.querySelector(':scope > img');
+  if (still.matches || !image) return viewer.close();
+  viewer.classList.add('leaving');
+  const options = {duration: 320, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards'};
+  viewing = [
+    viewer.animate({backgroundColor: [getComputedStyle(viewer).backgroundColor, 'transparent']}, options),
+    viewer.animate({opacity: [1, 0]}, {...options, pseudoElement: '::backdrop'}),
+    viewer.querySelector('.close').animate({opacity: [1, 0]}, {...options, duration: 160}),
+    // At full resolution the picture simply fades; fitted, it returns to the sheet.
+    zoom.getAttribute('aria-pressed') === 'true' || !source
+      ? image.animate({opacity: [1, 0]}, options)
+      : image.animate({transformOrigin: ['0 0', '0 0'], transform: ['none', between(fitted(source), fitted(image))]}, options)
+  ];
+  Promise.all(viewing.map(motion => motion.finished)).then(() => viewer.close(), () => {});
+}
+
 zoom.addEventListener('click', event => {
   const image = zoom.querySelector('img');
   const rect = image.getBoundingClientRect();
@@ -521,8 +588,17 @@ for (const link of links) {
   });
 }
 dialog.querySelector('.close').addEventListener('click', closeProject);
-viewer.querySelector('.close').addEventListener('click', () => viewer.close());
-viewer.addEventListener('close', () => zoom.replaceChildren());
+viewer.querySelector('.close').addEventListener('click', closeViewer);
+viewer.addEventListener('cancel', event => {
+  event.preventDefault();
+  closeViewer();
+});
+viewer.addEventListener('close', () => {
+  for (const motion of viewing) motion.cancel();
+  viewing = [];
+  viewer.classList.remove('leaving');
+  zoom.replaceChildren();
+});
 dialog.addEventListener('click', event => {
   if (event.target === dialog) closeProject();
 });
@@ -558,12 +634,43 @@ if ('IntersectionObserver' in window && !still.matches) {
       reveal.unobserve(entry.target);
     }
   }, {rootMargin: '0px 0px -8% 0px'});
-  for (const item of document.querySelectorAll('section h2, .projects article, .books, .bio, .sketch, #lesson .container')) reveal.observe(item);
+  for (const item of document.querySelectorAll('section h2, .projects article, .books, .bio, .sketch, .story, #lesson .container')) reveal.observe(item);
   root.dataset.reveal = '';
 }
 
 const navigation = document.querySelectorAll('nav a');
 const sections = [...navigation].slice(1).map(link => document.querySelector(link.hash));
+
+// One stroke of ink glides along the menu as the page moves from section to section.
+const menu = document.querySelector('nav');
+const ink = document.createElement('i');
+ink.className = 'ink';
+ink.setAttribute('aria-hidden', 'true');
+menu.append(ink);
+menu.classList.add('inked');
+let inkSpot, inkSettled = false;
+function placeInk() {
+  const link = menu.querySelector('[aria-current]');
+  const width = link?.offsetWidth || 0;
+  const spot = width && link.offsetLeft + ' ' + width;
+  if (spot === inkSpot) return;
+  // Jump into place on the first paint and when a hidden link comes back; glide otherwise.
+  ink.classList.toggle('glides', Boolean(inkSettled && inkSpot));
+  inkSpot = spot;
+  if (!width) {
+    ink.style.opacity = 0;
+    return;
+  }
+  ink.style.translate = link.offsetLeft - 4 + 'px 0';
+  ink.style.scale = (width + 8) / 100 + ' 1';
+  ink.style.removeProperty('opacity');
+}
+// Labels change width with the language, the fonts and the breakpoints.
+if ('ResizeObserver' in window) {
+  const measure = new ResizeObserver(placeInk);
+  for (const item of [menu, ...navigation]) measure.observe(item);
+}
+requestAnimationFrame(() => requestAnimationFrame(() => { inkSettled = true; }));
 const destinations = {
   '#home': '.intro .plane',
   '#works': '.post-route use',
@@ -656,6 +763,7 @@ function markSection() {
     if (link.hash === current && !link.hasAttribute('aria-current')) link.setAttribute('aria-current', 'location');
     if (link.hash !== current && link.hasAttribute('aria-current')) link.removeAttribute('aria-current');
   }
+  placeInk();
 }
 function updatePosition() {
   if (queued) return;

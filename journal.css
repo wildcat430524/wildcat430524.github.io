@@ -63,7 +63,7 @@
   background: repeating-linear-gradient(120deg, #ffda6dd6 0 8px, #ffcf4bdf 8px 16px);
   clip-path: polygon(0 0, 100% 3%, 98% 14%, 100% 25%, 98.5% 42%, 100% 57%, 98% 71%, 100% 86%, 99% 100%, 0 97%, 1% 82%, 0 70%, 2% 54%, 0 42%, 1.5% 20%);
 }
-.exercise-head, .exercise-foot, .hint:not([hidden]), .report li, .related {
+.exercise-head, .exercise-foot, :is(.hint, .see-diagram):not([hidden]), .report li, .related {
   display: flex;
   align-items: center;
 }
@@ -77,14 +77,16 @@
   text-wrap: pretty;
 }
 code { font-family: Consolas, "SFMono-Regular", monospace; font-weight: 700; }
-.slice {
+.expression {
   display: block;
   width: fit-content;
   outline: none;
   font-size: clamp(25px, 2vw, 36px);
   margin: clamp(12px, 1.25vw, 21px) auto;
 }
-.slice span { color: var(--ocean); }
+.expression span { color: var(--ocean); }
+/* The English sentence is read, not typed in. */
+.expression.prose { font-family: inherit; font-weight: 650; }
 .fruit { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2%; }
 .fruit button {
   min-width: 0;
@@ -94,7 +96,7 @@ code { font-family: Consolas, "SFMono-Regular", monospace; font-weight: 700; }
   padding: 6px 0 12px;
   border-radius: 15px;
   border: 2px solid transparent;
-  transition: color .25s, background .25s, border-color .25s;
+  transition: color .25s, background .25s, border-color .25s, scale .2s;
 }
 .fruit button::before {
   content: "";
@@ -133,6 +135,7 @@ code { font-family: Consolas, "SFMono-Regular", monospace; font-weight: 700; }
   aspect-ratio: 1;
   background: var(--ocean);
   clip-path: polygon(15% 46%, 39% 63%, 84% 8%, 97% 19%, 42% 86%, 4% 59%);
+  animation: speak .32s var(--pop) both;
 }
 .fruit button:disabled { cursor: default; }
 .fruit button:disabled[aria-pressed="true"] { color: var(--good); background: color-mix(in srgb, var(--good) 10%, transparent); }
@@ -153,12 +156,13 @@ code { font-family: Consolas, "SFMono-Regular", monospace; font-weight: 700; }
   margin-top: 9px;
   padding-top: clamp(16px, 1.35vw, 24px);
 }
-.hint, .retry {
+.hint, .retry, .see-diagram {
   font-size: 15px;
   font-weight: 650;
   gap: 8px;
   min-height: 44px;
   color: var(--ocean);
+  transition: color .2s, scale .2s;
 }
 .exercise-foot .primary { margin-left: auto; min-height: 46px; }
 .report h3 { margin-top: 26px; outline: none; color: var(--good); }
@@ -187,7 +191,7 @@ code { font-family: Consolas, "SFMono-Regular", monospace; font-weight: 700; }
 }
 @media (hover: hover) {
   .fruit button:enabled:hover::before { transform: translateY(-7px) rotate(8deg); }
-  .hint:hover, .retry:hover { color: var(--ink); }
+  .hint:hover, .retry:hover, .see-diagram:hover { color: var(--ink); }
 }
 @media (min-width: 1161px) {
   .study-window { object-position: 41% center; }
@@ -224,6 +228,165 @@ code { font-family: Consolas, "SFMono-Regular", monospace; font-weight: 700; }
   .exercise { --inset: 14px; }
   .report li { font-size: 12px; }
   .report small { font-size: 11px; }
+}
+
+/* The diagram for the maths question: a graph and a squares model, drawn in
+   over three steps. Left side x² is ocean blue, right side 3x is coral. */
+#diagram {
+  --square: var(--ocean);
+  --triple: #d4532a;
+  width: min(1100px, 100% - 48px, max(206dvh - 420px, 640px));
+  max-height: none;
+  overflow: hidden;
+  border-radius: 22px;
+}
+[data-night] #diagram { --triple: #ff9d7e; }
+.board { display: flex; flex-direction: column; max-height: min(880px, 100dvh - 48px); }
+.board-head { display: flex; align-items: center; gap: 16px; padding: 22px 80px 6px 28px; }
+.board-head h2 { display: flex; align-items: baseline; gap: 14px; font-size: 24px; line-height: 1.3; }
+.board-head h2 code { padding: 2px 10px; border-radius: 8px; background: var(--tint); color: var(--ocean); font-size: 17px; }
+.board-count { margin-left: auto; color: var(--ocean); font-weight: 750; font-size: 15px; font-variant-numeric: tabular-nums; }
+.figure {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  grid-template-columns: 486fr 340fr;
+  align-items: start;
+  gap: 20px;
+  margin-inline: 28px;
+  padding-block: 12px;
+}
+.figure > svg { display: block; width: 100%; height: auto; overflow: visible; }
+.figure text {
+  font: 700 12.5px Consolas, "SFMono-Regular", Noto, monospace;
+  fill: var(--ink);
+  stroke: var(--paper);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+.figure .words, .figure .words text { font-family: inherit; }
+.figure :is(.square-label, .square-label text) { fill: var(--square); }
+.figure :is(.triple-label, .triple-label text) { fill: var(--triple); }
+/* The steps not reached yet stay off the paper. */
+.figure[data-stage="1"] :is(.s2, .s3), .figure[data-stage="2"] .s3 { visibility: hidden; }
+
+.plot .minor, .plot .major, .plot .axis, .plot .drop, .plot .gap, .plot .square, .plot .triple { fill: none; }
+.plot .minor { stroke: var(--line); }
+.plot .major { stroke: color-mix(in srgb, var(--muted) 24%, transparent); }
+.plot .axis { stroke: var(--muted); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 2; }
+.plot .ticks text { fill: var(--muted); font-weight: 600; }
+.plot .ticks .name { font-style: italic; font-weight: 700; }
+.hatch-fill { fill: color-mix(in srgb, var(--triple) 7%, transparent); }
+.hatch-line { stroke: color-mix(in srgb, var(--triple) 42%, transparent); stroke-width: 1.3; }
+.plot .band { fill: url(#hatch); }
+.plot .band-label { font-size: 11.5px; fill: var(--triple); }
+/* Curves are dashed to their own length, so drawing them in is one offset. */
+.plot :is(.square, .triple) { stroke-width: 3.2; stroke-linecap: round; stroke-dasharray: 1 2; }
+.plot .square { stroke: var(--square); }
+.plot .triple { stroke: var(--triple); }
+.plot .drop { stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 3 4; }
+.plot .gap { stroke: var(--triple); stroke-width: 8; stroke-linecap: round; opacity: .2; }
+.plot .mark { stroke: var(--paper); stroke-width: 2; }
+.plot .square-mark { fill: var(--square); }
+.plot .triple-mark { fill: var(--triple); }
+.plot .value { font-size: 13px; }
+.plot .halo { fill: color-mix(in srgb, var(--good) 18%, transparent); }
+.plot .ping { fill: none; stroke: var(--good); stroke-width: 2; opacity: 0; }
+.plot .meet { fill: var(--good); stroke: var(--paper); stroke-width: 2.5; }
+.plot .meet-label { fill: var(--good); font-weight: 800; }
+.figure .check circle { fill: var(--good); }
+.figure .check path { fill: none; stroke: var(--paper); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.stand { transition: opacity .4s; }
+.figure[data-stage="3"] .stand:not(.yes) { opacity: .35; }
+
+.cells { border-radius: 18px; background: color-mix(in srgb, var(--tint) 55%, transparent); }
+.cells text { stroke: none; }
+.cells .later { fill: var(--muted); font-size: 14px; font-weight: 650; opacity: .7; }
+.figure[data-stage="3"] .later { display: none; }
+.cells .heading text { font-size: 14px; font-weight: 750; }
+.cells .heading .sub { fill: var(--muted); font-size: 11px; font-weight: 600; }
+.cells .row-x { font-size: 12.5px; }
+.cells .none { fill: var(--muted); }
+.cells .count { fill: var(--muted); font-size: 13px; }
+.cells .count .left { fill: var(--square); }
+.cells .count .right { fill: var(--triple); }
+.cells .count.same { fill: var(--good); font-weight: 800; }
+.cell { stroke-width: 1.5; }
+.square-cell { fill: color-mix(in srgb, var(--square) 20%, transparent); stroke: var(--square); }
+.triple-cell { fill: color-mix(in srgb, var(--triple) 20%, transparent); stroke: var(--triple); }
+.cells .rule { stroke: var(--muted); stroke-opacity: .35; stroke-dasharray: 3 5; }
+.cells .strip-triple { fill: url(#hatch); }
+.cells .strip-square { fill: color-mix(in srgb, var(--square) 22%, transparent); }
+.cells .outline { fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-dasharray: 1 2; }
+.cells .measure { fill: none; stroke: var(--muted); stroke-width: 1.2; stroke-linecap: round; }
+.cells .measure-x { fill: var(--muted); font-style: italic; }
+.cells .tag { fill: var(--paper); }
+.cells .algebra { font-size: 13px; }
+.cells .answer { fill: var(--good); font-weight: 800; }
+
+.board-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px 28px;
+  padding: 14px 28px 20px;
+  border-top: 2px dashed var(--line);
+}
+.board-caption {
+  flex: 1;
+  min-height: 3.3em;
+  display: flex;
+  align-items: center;
+  font-size: 15px;
+  line-height: 1.65;
+  font-weight: 550;
+  text-wrap: pretty;
+}
+.board-caption b { margin-right: .75em; color: var(--ocean); font-weight: 750; white-space: nowrap; }
+.board-steps { flex: none; display: flex; align-items: center; gap: 14px; }
+.board-back {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  color: var(--ocean);
+  font-size: 15px;
+  font-weight: 650;
+  transition: color .2s, opacity .2s, scale .2s;
+}
+.board-back .icon { width: 18px; height: 18px; rotate: 180deg; }
+.board-back:disabled { opacity: .35; cursor: default; }
+.board-dots { display: flex; margin: 0; padding: 0; list-style: none; }
+.board-dots button { display: grid; place-items: center; width: 26px; height: 32px; }
+.board-dots button::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--line);
+  transition: width .35s var(--settle), background .3s;
+}
+.board-dots .seen::before { background: color-mix(in srgb, var(--ocean) 45%, transparent); }
+.board-dots [aria-current]::before { width: 20px; background: var(--ocean); }
+.board-next { min-height: 46px; min-width: 7.5em; }
+@media (hover: hover) {
+  .board-back:enabled:hover { color: var(--ink); }
+}
+@media (max-width: 720px) {
+  #diagram { width: 100%; height: 100%; max-width: none; max-height: none; border-radius: 0; }
+  .board { height: 100%; max-height: none; }
+  .board-head { padding: 14px 64px 4px 18px; }
+  .board-head h2 { font-size: 20px; gap: 10px; }
+  .board-head h2 code { font-size: 15px; }
+  .figure { grid-template-columns: 1fr; gap: 14px; margin: 0; padding: 8px 14px 16px; }
+  /* The graph is drawn smaller here, so its labels are set larger. */
+  .plot text { font-size: 15.5px; }
+  .plot .band-label { font-size: 13.5px; }
+  .board-foot { flex-direction: column; align-items: stretch; gap: 4px; padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); }
+  .board-caption { min-height: 4.95em; font-size: 14px; }
+  .board-steps { justify-content: space-between; }
 }
 
 /* The notes are three spreads, with the paper plane flying through the gutters. */
@@ -647,7 +810,7 @@ code { font-family: Consolas, "SFMono-Regular", monospace; font-weight: 700; }
   background: var(--glass);
   border-radius: 99px;
   box-shadow: 0 3px 10px #04203824;
-  transition: transform .3s, background .3s;
+  transition: transform .3s, background .3s, color .3s, scale .2s;
 }
 .souvenir .icon { width: 18px; }
 .souvenir:is(:hover, :focus-visible) { transform: translateY(-3px); background: var(--paper); color: var(--ocean); }
@@ -657,8 +820,11 @@ code { font-family: Consolas, "SFMono-Regular", monospace; font-weight: 700; }
   .souvenir { height: 37px; font-size: 12px; padding-inline: 13px; right: 14px; }
 }
 
+/* Each note's words arrive just after its sketch. */
+[data-reveal] .story:not(.shown) { opacity: 0; }
 @media (prefers-reduced-motion: no-preference) {
   [data-reveal] #lesson .container.shown { animation: lay-down .95s cubic-bezier(.22,.7,.22,1) backwards; }
+  .story.shown { animation: rise .8s calc(var(--delay, 0s) + .15s) var(--settle) both; }
   .sketch.shown .excerpt { animation: uncover .75s ease-out both; }
   .sketch.shown .excerpt mark { animation: select-text .62s .36s ease-in-out both; }
   .sketch.shown .excerpt svg { animation: highlight .62s .36s ease-in-out both; }
@@ -675,6 +841,41 @@ code { font-family: Consolas, "SFMono-Regular", monospace; font-weight: 700; }
   .sketch.shown .folder span:nth-child(3) { animation-delay: .34s; }
   .sketch.shown .pocket svg { animation: stamp .4s .97s ease-out both; }
   .sketch.shown .rays { animation: speak .5s 1.06s cubic-bezier(.25,.78,.3,1.6) both; }
+  /* The diagram draws itself: ruled paper and axes, then each side of the equation. */
+  #diagram[open] { animation: rise .45s var(--settle) backwards; }
+  #diagram[open]::backdrop { animation: unfold .35s ease-out backwards; }
+  .see-diagram:not([hidden]) { animation: speak .45s .15s var(--pop) backwards; }
+  .figure :is(.stand, .mark, .meet, .ping, .check, .cell) { transform-box: fill-box; transform-origin: center; }
+  .figure .stand { transform-origin: 50% 100%; }
+  [data-draw="1"] :is(.minor, .major) { animation: unfold .5s ease-out backwards; }
+  [data-draw="1"] .axis { animation: draw .7s .1s ease-in-out backwards; }
+  [data-draw="1"] .ticks { animation: unfold .4s .55s backwards; }
+  [data-draw="1"] .stand { animation: speak .45s calc(.4s + var(--i) * 80ms) var(--pop) backwards; }
+  [data-draw="1"] .plot .square { animation: draw 1s .75s ease-in-out backwards; }
+  [data-draw="1"] .plot .triple { animation: draw .8s 1.25s ease-in-out backwards; }
+  [data-draw="1"] .plot > .square-label { animation: unfold .4s 1.7s backwards; }
+  [data-draw="1"] .plot > .triple-label { animation: unfold .4s 1.95s backwards; }
+  [data-draw="2"] .band { animation: unfold .6s ease-out backwards; }
+  [data-draw="2"] .drop { transform-box: fill-box; transform-origin: 50% 100%; animation: grow .45s ease-out backwards; }
+  [data-draw="2"] .drop:nth-child(2) { animation-delay: .1s; }
+  [data-draw="2"] .drop:nth-child(3) { animation-delay: .2s; }
+  [data-draw="2"] .gap { animation: unfold .4s .5s backwards; }
+  [data-draw="2"] .mark { animation: speak .4s .55s var(--pop) backwards; }
+  [data-draw="2"] .value, [data-draw="2"] .band-label { animation: unfold .4s .8s backwards; }
+  [data-draw="2"] .halo, [data-draw="2"] .meet { animation: speak .45s 1s var(--pop) backwards; }
+  [data-draw="2"] .ping { animation: ping 1.1s 1.1s ease-out; }
+  [data-draw="2"] .meet-label { animation: unfold .4s 1.25s backwards; }
+  [data-draw="3"] .cells .heading { animation: unfold .4s backwards; }
+  [data-draw="3"] .cells .row { animation: unfold .35s calc(.15s + var(--row) * .25s) backwards; }
+  [data-draw="3"] .cell { animation: speak .32s calc(.3s + var(--i) * 30ms) var(--pop) backwards; }
+  [data-draw="3"] .cells .check { animation: speak .4s 1.3s var(--pop) backwards; }
+  [data-draw="3"] .cells .rule { animation: unfold .4s 1.3s backwards; }
+  [data-draw="3"] .outline { animation: draw .7s 1.45s ease-in-out backwards; }
+  [data-draw="3"] :is(.strip-triple, .strip-square, .measure, .factor g) { animation: unfold .5s 1.8s backwards; }
+  [data-draw="3"] .algebra { animation: rise .5s 2.05s var(--settle) backwards; }
+  [data-draw="3"] .algebra + .algebra { animation-delay: 2.25s; }
+  [data-draw="3"] .algebra + .algebra + .algebra { animation-delay: 2.45s; }
+  [data-draw="3"] .plot .check { animation: speak .4s .3s var(--pop) backwards; }
   @supports (animation-timeline: view()) {
     #lesson { view-timeline: --study; }
     .study-window {
@@ -704,4 +905,7 @@ code { font-family: Consolas, "SFMono-Regular", monospace; font-weight: 700; }
 @keyframes highlight { from { translate: -390% 0; } }
 @keyframes speak { from { scale: .35; opacity: 0; } }
 @keyframes strike { from { scale: 0 1; } }
+@keyframes draw { from { stroke-dashoffset: 1.01; } }
+@keyframes grow { from { scale: 1 0; } }
+@keyframes ping { from { opacity: .7; scale: 1; } to { opacity: 0; scale: 2.6; } }
 @keyframes file { from { translate: 0 -63%; rotate: 9deg; opacity: 0; } }

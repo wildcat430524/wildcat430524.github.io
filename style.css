@@ -6,7 +6,7 @@
 }
 @font-face {
   font-family: Noto;
-  src: url("assets/fonts/noto.woff2?v=4") format("woff2");
+  src: url("assets/fonts/noto.woff2?v=5") format("woff2");
   font-weight: 100 900;
   font-display: swap;
 }
@@ -23,6 +23,9 @@
   --sun: #ffc315;
   --line: #dedbd366;
   --gutter: clamp(24px, 7.8vw, 170px);
+  /* Motion: things travel and arrive on --settle; small confirmations --pop. */
+  --settle: cubic-bezier(.2, .7, .2, 1);
+  --pop: cubic-bezier(.12, .78, .3, 1.37);
   color: var(--ink);
   background: var(--paper);
   font-family: Jakarta, Noto, "PingFang SC", "Microsoft YaHei", sans-serif;
@@ -89,7 +92,7 @@ header.scrolled { background: var(--glass); backdrop-filter: blur(16px); box-sha
 }
 .brand { gap: 10px; font-size: 30px; line-height: 1; font-weight: 800; letter-spacing: -.055em; }
 .brand img { transform: rotate(-7deg); transition: transform .3s; }
-nav { gap: clamp(34px, 3.5vw, 62px); font-size: 16px; font-weight: 650; }
+nav { position: relative; gap: clamp(34px, 3.5vw, 62px); font-size: 16px; font-weight: 650; }
 nav a { position: relative; padding-block: 10px; }
 nav a::after {
   content: "";
@@ -103,12 +106,37 @@ nav a::after {
   transition: transform .2s ease;
 }
 nav a[aria-current]::after { transform: rotate(-3deg); }
-.tools { background: var(--glass); border-radius: 99px; padding-inline: 4px; box-shadow: 0 2px 9px #06294309; }
+/* With script, one stroke of ink slides along the menu to the section in view. */
+nav.inked a::after { content: none; }
+.ink {
+  position: absolute;
+  left: 0;
+  bottom: 2px;
+  width: 100px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ocean);
+  clip-path: polygon(0 20%, 48% 0, 82% 12%, 100% 32%, 99% 83%, 60% 72%, 2% 85%);
+  transform-origin: 0 50%;
+  rotate: -3deg;
+  scale: 0 1;
+  pointer-events: none;
+  transition: opacity .3s;
+}
+.ink.glides { transition: translate .55s var(--settle), scale .55s var(--settle), opacity .3s; }
+.tools {
+  background: var(--glass);
+  border-radius: 99px;
+  padding-inline: 4px;
+  box-shadow: 0 2px 9px #06294309;
+  transition: background .25s, box-shadow .25s;
+}
 .scrolled .tools { background: transparent; box-shadow: none; }
 .tools button { display: grid; place-items: center; width: 48px; height: 44px; }
 .language { position: relative; font-weight: 750; font-size: 14px; }
 .language::after { content: ""; position: absolute; height: 16px; width: 1px; right: 0; background: currentColor; opacity: .2; }
 .tools .icon { width: 20px; height: 20px; }
+.theme .icon { transition: rotate .6s var(--settle); }
 .audio[hidden], .sundial[hidden] { display: none; }
 .audio[aria-pressed="true"] use[href="#quiet"], .audio[aria-pressed="false"] use[href="#sound"] { display: none; }
 .audio[aria-pressed="true"] { color: var(--ocean); }
@@ -192,15 +220,19 @@ html:lang(en) .name { margin-left: .1em; }
   padding: 0 27px;
   min-height: 52px;
   border-radius: 99px;
-  transition: transform .2s, box-shadow .2s;
+  transition: transform .2s, box-shadow .2s, scale .2s;
 }
 [data-night] .primary { color: var(--sky); }
 .out { display: inline-flex; font-weight: 700; min-height: 44px; gap: 9px; width: fit-content; }
 .out .small { margin-left: -3px; }
+/* Arrows lean the way they lead: out of the page, or back up to the top. */
+.out .small, footer .up { transition: translate .25s var(--settle); }
+.out:is(:hover, :focus-visible) .small { translate: 2px -2px; }
+footer a:is(:hover, :focus-visible) .up { translate: 0 -3px; }
 .primary .icon { width: 20px; }
 .plane { width: 29px; height: 23px; rotate: 8deg; transition: transform .4s cubic-bezier(.13,.8,.3,1.5); }
 .primary:is(:hover, :focus-visible) .plane { transform: translate(4px,-3px) rotate(-14deg); }
-.out, nav a, .tools button, footer a { transition: color .18s; }
+.out, nav a, .tools button, footer a { transition: color .18s, scale .2s; }
 
 /* The canvas is transparent at the end so the handoff uses the actual hero. */
 .opening { display: none; --sheet: #fcf8ef; }
@@ -229,6 +261,7 @@ html:lang(en) .name { margin-left: .1em; }
   font-size: 13px;
   font-weight: 650;
   opacity: var(--control-opacity, 1);
+  transition: color .2s, scale .2s;
 }
 .skip-intro { right: max(3vw, 14px); }
 .opening .audio { left: max(3vw, 14px); }
@@ -309,6 +342,7 @@ html:lang(en) .name { margin-left: .1em; }
   font-size: 13px;
   font-weight: 650;
   white-space: nowrap;
+  transition: color .2s, background .2s, scale .2s;
 }
 .replay .icon { width: 16px; height: 16px; transition: transform .6s; }
 .replay:is(:hover,:focus-visible) .icon { transform: rotate(-360deg); }
@@ -450,7 +484,7 @@ h2 {
   letter-spacing: -.04em;
   width: fit-content;
 }
-.view { gap: 4px; }
+.view { --gap: 4px; gap: var(--gap); }
 .view button, .close, figcaption button {
   display: grid;
   place-items: center;
@@ -458,9 +492,27 @@ h2 {
   width: 42px;
   border-radius: 50%;
   color: var(--muted);
-  transition: color .2s, background .2s;
+  transition: color .2s, background .2s, scale .2s;
 }
 .view button[aria-pressed="true"] { background: var(--tint); color: var(--ocean); }
+/* One tint slides between the two layouts, like the thumb of a switch. */
+@supports selector(:has(*)) {
+  .view { position: relative; isolation: isolate; }
+  .view::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    top: 0;
+    left: 0;
+    height: 100%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--tint);
+    transition: translate .45s var(--settle);
+  }
+  .view:has([data-mode="list"][aria-pressed="true"])::before { translate: calc(100% + var(--gap)) 0; }
+  .view button[aria-pressed="true"] { background: none; }
+}
 .view button[aria-pressed="true"][data-mode="grid"] svg { fill: currentColor; stroke-width: 1.2; }
 .projects { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(20px, 1.9vw, 36px); }
 #desk, [data-project="desk"] { --spot: left top; --accent: #49b6e8; }
@@ -767,7 +819,18 @@ dialog h2 { max-width: calc(100% - 44px); }
 .description p { margin: 14px 0 20px; font-size: 16px; }
 figure { margin: 0; }
 .preview { position: relative; display: block; width: 100%; cursor: zoom-in; }
-.preview .icon { position: absolute; bottom: 8px; right: 8px; padding: 7px; width: 34px; height: 34px; background: #14253ecc; color: white; border-radius: 10px; }
+.preview .icon {
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  padding: 7px;
+  width: 34px;
+  height: 34px;
+  background: #14253ecc;
+  color: white;
+  border-radius: 10px;
+  transition: scale .25s var(--settle), background .25s;
+}
 .preview img { width: 100%; height: auto; max-height: 44dvh; object-fit: contain; background: #78829212; border-radius: 12px; border: 1px solid var(--line); }
 /* Each screenshot is printed in three plates that slide into register. */
 .preview.printing > img { opacity: 0; }
@@ -998,6 +1061,10 @@ dialog .actions { margin-top: 15px; }
 [data-night][data-reveal] article.shown .art::after { background-image: linear-gradient(110deg, #fff0 40%, #d4ecff8c 50%, #fff0 60%); }
 [data-reveal] .books.shown { animation: drift-in 1.1s cubic-bezier(.2,.7,.2,1) both; }
 [data-reveal] .bio.shown { animation: rise .9s .15s cubic-bezier(.2,.7,.2,1) both; }
+/* The three cards in the folder are filed one after another. */
+[data-reveal] .bio.shown .traits li { animation: rise .7s .4s var(--settle) backwards; }
+[data-reveal] .bio.shown .traits li:nth-child(2) { animation-delay: .5s; }
+[data-reveal] .bio.shown .traits li:nth-child(3) { animation-delay: .6s; }
 @keyframes press {
   0% { opacity: 0; translate: 0 30px; rotate: var(--tilt, 0deg); scale: 1.03; }
   55% { opacity: 1; translate: 0 -3px; rotate: 0deg; scale: .996; }
@@ -1012,6 +1079,8 @@ dialog .actions { margin-top: 15px; }
 :root[data-window]::view-transition-image-pair(root) {
   background: linear-gradient(125deg, #eba330 12%, #fff7bd 36%, #ffca59 58%, #fff4bf 75%, #eba330);
 }
+/* Changing language dissolves one set of words into the other. */
+:root[data-retype]::view-transition-group(root) { animation-duration: .32s; }
 
 #lightbox {
   width: 100%;
@@ -1022,6 +1091,7 @@ dialog .actions { margin-top: 15px; }
   background: #081427e6;
 }
 #lightbox .close { position: fixed; }
+#lightbox.leaving { pointer-events: none; }
 .zoom { display: block; cursor: zoom-in; width: fit-content; min-height: 100%; min-width: 100%; padding: 52px 8px; }
 .zoom img { width: auto; height: auto; margin: auto; max-width: calc(100vw - 32px); max-height: calc(100dvh - 104px); }
 .zoom[aria-pressed="true"] { cursor: zoom-out; }
@@ -1032,6 +1102,19 @@ dialog .actions { margin-top: 15px; }
   .primary:hover { transform: translateY(-2px); box-shadow: 0 6px 20px #045bad33; }
   article:hover .art::before { transform: scale(1.055); }
   article:hover .next { translate: 2px -2px; color: var(--ocean); }
+  .theme:hover .sun { rotate: 45deg; }
+  .theme:hover .moon { rotate: -16deg; }
+  .preview:hover .icon { scale: 1.1; background: #14253e; }
+}
+/* Controls give a little under the finger: quick to press, slower to spring back. */
+@media (prefers-reduced-motion: no-preference) {
+  :is(.primary, .tools button, .view button, .close, figcaption button, .hint, .retry, .see-diagram, .board-back:enabled, .souvenir, .skip-intro, .opening .audio):active,
+  .replay:active > span, .fruit button:enabled:active {
+    scale: .96;
+    transition-duration: .08s;
+  }
+  .primary:active { transform: none; box-shadow: 0 2px 8px #045bad26; }
+  .postage button:active { scale: 1.02; transition-duration: .08s; }
 }
 @media (min-width: 2000px) {
   .intro { width: 82%; }
@@ -1126,7 +1209,7 @@ dialog .actions { margin-top: 15px; }
   #works { padding-top: 30px; scroll-margin-top: -14px; }
   .section-head { margin-bottom: 22px; }
   h2 { font-size: 27px; }
-  .view { gap: 3px; }
+  .view { --gap: 3px; }
   .view button { width: 38px; height: 38px; }
   .view .icon { width: 20px; }
   .projects { gap: 30px 4vw; }
