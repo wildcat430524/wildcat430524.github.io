@@ -66,11 +66,37 @@ function bloom(origin) {
   }
 }
 
+// While the kitten is asleep the browser's lazy-loading margin can reach
+// past the projects. Give the opening art the connection first. Warm the
+// classroom on wake/skip, or immediately if the viewport reaches it.
+const classroom = document.querySelector('[data-scene="classroom"]');
+let deferClassroom = root.dataset.opening === 'pending' && 'IntersectionObserver' in window;
+if (deferClassroom) {
+  function loadClassroom() {
+    deferClassroom = false;
+    nearby.disconnect();
+    opening.disconnect();
+    classroom.src = artwork('classroom', root.hasAttribute('data-night'));
+  }
+  const nearby = new IntersectionObserver(([entry]) => {
+    if (entry.isIntersecting) loadClassroom();
+  }, {rootMargin: '160px 0px'});
+  const opening = new MutationObserver(() => {
+    if (!['pending','sleeping'].includes(root.dataset.opening)) loadClassroom();
+  });
+  nearby.observe(classroom);
+  opening.observe(root, {attributes: true, attributeFilter: ['data-opening']});
+}
+
 function syncTheme() {
   const night = root.hasAttribute('data-night');
   themeButton.setAttribute('aria-pressed', String(night));
-  document.querySelector('meta[name="theme-color"]').content = getComputedStyle(root).getPropertyValue('--sky').trim();
-  for (const scene of scenes) scene.src = artwork(scene.dataset.scene, night);
+  requestAnimationFrame(() => {
+    document.querySelector('meta[name="theme-color"]').content = getComputedStyle(root).getPropertyValue('--sky').trim();
+  });
+  for (const scene of scenes) {
+    if (scene !== classroom || !deferClassroom) scene.src = artwork(scene.dataset.scene, night);
+  }
   souvenir.href = artwork('homeward', night);
 }
 
@@ -831,13 +857,14 @@ for (const link of document.querySelectorAll('nav a, .intro .primary, footer a, 
 const entries = document.querySelector('.entries');
 const path = entries.querySelector('.itinerary path');
 const traveller = entries.querySelector('.traveller');
-const routeLength = path.getTotalLength();
+let routeLength;
 
 // Follow the illustrated trail in page coordinates. Never intercept wheel or touch.
 function traceNotes() {
   if (still.matches || !traveller.getClientRects().length) return;
   const box = entries.getBoundingClientRect();
   if (box.top > innerHeight || box.bottom < 0) return;
+  routeLength ??= path.getTotalLength();
   const distance = (innerHeight * .68 - box.top) / (box.height + innerHeight * .15);
   const t = Math.max(0, Math.min(1, distance)) * routeLength;
   const point = path.getPointAtLength(t);
@@ -848,7 +875,7 @@ function traceNotes() {
   traveller.style.opacity = Math.max(0, Math.min(distance, 1 - distance, .05) * 20);
 }
 
-let queued;
+let queued, currentSection;
 function markSection() {
   queued = false;
   const atBottom = window.scrollY + innerHeight >= root.scrollHeight - 3;
@@ -856,6 +883,8 @@ function markSection() {
   const current = atBottom ? '#about' : active ? '#' + active.id : '#home';
   traceNotes();
   header.classList.toggle('scrolled', scrollY > 20);
+  if (current === currentSection && 'ResizeObserver' in window) return;
+  currentSection = current;
   for (const link of navigation) {
     if (link.hash === current && !link.hasAttribute('aria-current')) link.setAttribute('aria-current', 'location');
     if (link.hash !== current && link.hasAttribute('aria-current')) link.removeAttribute('aria-current');
@@ -871,4 +900,4 @@ window.addEventListener('scroll', updatePosition, {passive: true});
 window.addEventListener('resize', updatePosition);
 still.addEventListener('change', updatePosition);
 if ('ResizeObserver' in window) new ResizeObserver(updatePosition).observe(document.body);
-markSection();
+updatePosition();

@@ -13,6 +13,8 @@
   const replay = document.querySelector('.replay');
   const coast = document.querySelector('.coast');
   const hero = coast.closest('.hero');
+  const pageSections = document.querySelectorAll('header, main > :not(.hero), footer');
+  const rays = document.querySelectorAll('.rays');
   const touch = 3.98, blackout = 4.30, dawn = 4.50;
   const launch = 5.16, land = 5.94, painted = 7.20, signature = 7.62, duration = 8.28;
   const gustStart = land+.42, keystroke = gustStart+.24, brushPast = keystroke+.13;
@@ -1911,14 +1913,18 @@
   // the tilted, skewed lettering exactly.
   function underline() {
     const name = document.querySelector('.name');
-    return [['-1.17%', '-.035em'], ['104.25%', '.023em']].map(([left, bottom]) => {
+    const pins = [['-1.17%', '-.035em'], ['104.25%', '.023em']].map(([left, bottom]) => {
       const pin = document.createElement('span');
       pin.style.cssText = `position:absolute;left:${left};bottom:${bottom}`;
-      name.append(pin);
+      return pin;
+    });
+    name.append(...pins);
+    const points = pins.map(pin => {
       const {left: x, top: y} = pin.getBoundingClientRect();
-      pin.remove();
       return {x, y};
     });
+    for (const pin of pins) pin.remove();
+    return points;
   }
 
   // Bank on the leap, swing round the kitten, then ease to an absolute
@@ -2148,12 +2154,20 @@
     hero.style.removeProperty('transform-origin');
     weather.remove();
     weather.width = weather.height = 0;
+    for (const fold of scenery?.silk?.ribbons ?? []) fold.piece.close?.();
     scenery = null;
     preparing = null;
   }
 
   // Prepare the masks during the opening shot, well before the first
   // glint. Replays and rotations can supersede either pending decode.
+  function betweenFrames() {
+    return new Promise(resolve => {
+      if (window.requestIdleCallback) window.requestIdleCallback(resolve,{timeout:180});
+      else requestAnimationFrame(() => setTimeout(resolve,0));
+    });
+  }
+
   async function prepareCoast(scene) {
     if (preparing===scene) return;
     preparing = scene;
@@ -2167,12 +2181,37 @@
       }
       return;
     }
+    await betweenFrames();
     if (session.aborted || scenery || preparing!==scene) return;
-    scenery = cutCoast();
-    scenery.silk = cutSilk();
-    scenery.beds = cutGrass();
-    // Rasterize the masks while the stair scene is still opaque.
+    const print = scenery = cutCoast();
+    // Avoid a single burst of decoding, mask work and rasterization on
+    // the first paint. A late download can still use the on-demand path.
+    await betweenFrames();
+    if (print!==scenery || time>=blackout) return;
+    print.foam = cutBreaker();
+    print.verge = cutForeground();
+    if (night) print.cone = cutBeam();
+    pigment(false,true);
+    await betweenFrames();
+    if (print!==scenery || time>=blackout) return;
     animatePrint(dawn,0,false);
+    // Each fold is sampled hundreds of times per frame. Freeze the source
+    // once, leaving the original canvas usable while the snapshot is pending.
+    if (typeof createImageBitmap !== 'function') return;
+    for (const fold of print.silk.ribbons) {
+      let bitmap;
+      try {
+        bitmap = await createImageBitmap(fold.piece);
+      } catch {
+        // A local file or a browser without canvas snapshots can draw directly.
+        return;
+      }
+      if (print!==scenery) {
+        bitmap.close();
+        return;
+      }
+      fold.piece = bitmap;
+    }
   }
 
   function sheet(w,h,draw) {
@@ -2318,7 +2357,7 @@
       c.drawImage(panorama,1700,490,280,140,0,0,320,165);
       cutout(c,new Path2D('M19 113L105 58L188 29L267 15L293 95L240 140L48 145Z'),10);
     });
-    return {w,h,x,y,patch,cup,lid,reeds,horizon,sky:cutSky(),boat:cutSail(),foam:cutBreaker()};
+    return {w,h,x,y,patch,cup,lid,reeds,horizon,sky:cutSky(),boat:cutSail()};
   }
 
   function seaGust(x,t) {
@@ -2351,12 +2390,28 @@
     const k = mobile ? w/1512 : w/3720;
     const root = mobile ? 172 : 117;
     const patterns = folds[2*mobile+Number(night)].map(d => new Path2D(d));
-    const ribbons = patterns.map(shape => sheet(Math.round(k*600),Math.round(k*420),c => {
-      c.scale(k,k);
-      c.clip(shape);
-      c.drawImage(coverArt,-left/k,-top/k,w/k,h/k);
-    }));
-    const under = sheet(ribbons[0].width,ribbons[0].height,c => {
+    const width = Math.round(k*600), height = Math.round(k*420);
+    const rootX = root*k;
+    const ribbons = patterns.map((shape,j) => {
+      const piece = sheet(width,height,c => {
+        c.scale(k,k);
+        c.clip(shape);
+        c.drawImage(coverArt,-left/k,-top/k,w/k,h/k);
+      });
+      const length = (mobile ? 174 : 180) + 21*j;
+      // Bound the transparent margins by the extrema of the four outlines.
+      const start = Math.floor(rootX-8);
+      const end = Math.min(Math.ceil(rootX+length+30),Math.ceil(k*(j ? 496 : 444)));
+      // Keep the original Y origin for identical subpixel interpolation.
+      const stripHeight = Math.ceil((j ? 384 : 348)*k);
+      const moving = Math.floor(rootX+.025*length)+1;
+      const columns = Array.from({length:end-moving},(_,n) => {
+        const u = clamp((moving+n-rootX)/length);
+        return {u, weight:smooth(.025,.98,u)};
+      });
+      return {piece,start,moving,h:stripHeight,columns};
+    });
+    const under = sheet(width,height,c => {
       c.scale(k,k);
       c.lineWidth = 13;
       c.lineJoin = 'round';
@@ -2376,22 +2431,23 @@
     const cloth = sheet(under.width,under.height+112);
     const knotX = mobile ? (night?557:565) : 1468;
     const knotY = mobile ? (night?1098:1107) : (night?442:438);
-    return {left:Math.round(left),top:Math.round(top),root:root*k,ribbons,under,cloth,knotX,knotY};
+    return {left:Math.round(left),top:Math.round(top),ribbons,under,cloth,knotX,knotY};
   }
 
   function silk(t,power,settle) {
-    const {left,top,root,ribbons,under,cloth} = scenery.silk ??= cutSilk();
+    const {left,top,ribbons,under,cloth} = scenery.silk ??= cutSilk();
     const c = cloth.getContext('2d');
     c.clearRect(0,0,cloth.width,cloth.height);
     // Waves travel down the free ends. The lower fold has more inertia.
-    for (const [j,piece] of ribbons.entries()) {
-      const length = (home.mobile ? 174 : 180) + 21*j;
-      const end = Math.min(piece.width,root+length+30);
-      for(let i=Math.floor(root-8); i<end; ++i) {
-        const u = clamp((i-root)/length);
+    for (const [j,{piece,start,moving,h,columns}] of ribbons.entries()) {
+      // All columns touching the knot have exactly zero lift.
+      c.drawImage(piece,start,0,moving-start,h,start,56,moving-start,h);
+      for(let n=0; n<columns.length; ++n) {
+        const {u,weight} = columns[n];
+        const i = moving+n;
         const gust = seaGust(.74+.18*u,t-.09*u-.11*j);
-        const lift = power*smooth(.025,.98,u)*((32-6*j)*Math.sin(8.6*t-4.8*u-1.19*j)-26*gust);
-        c.drawImage(piece,i,0,1,piece.height,i,56+lift,1,piece.height);
+        const lift = power*weight*((32-6*j)*Math.sin(8.6*t-4.8*u-1.19*j)-26*gust);
+        c.drawImage(piece,i,0,1,h,i,56+lift,1,h);
       }
     }
     if (settle>0) {
@@ -2483,6 +2539,19 @@
     }
   }
 
+  function cutBeam() {
+    return sheet(696,234,c => {
+      c.translate(670,117);
+      const light = c.createLinearGradient(-657,0,0,0);
+      light.addColorStop(0,'#ffe69700');
+      light.addColorStop(.65,'#ffde862d');
+      light.addColorStop(1,'#ffdf8aba');
+      c.fillStyle = light;
+      c.filter = 'blur(10px)';
+      c.fill(new Path2D('M0 2L-657 93V-91L0 -2Z'));
+    });
+  }
+
   // Cast the lantern across the whole bay, including the small section
   // of water temporarily exposed behind the jumping cat.
   function lantern(t,view) {
@@ -2497,16 +2566,7 @@
     if (night) {
       // Diffuse the edges once in the lamp's own coordinates. Only the
       // rotation and brightness change as the beam sweeps across the sky.
-      const cone = scenery.cone ??= sheet(696,234,c => {
-        c.translate(670,117);
-        const light = c.createLinearGradient(-657,0,0,0);
-        light.addColorStop(0,'#ffe69700');
-        light.addColorStop(.65,'#ffde862d');
-        light.addColorStop(1,'#ffdf8aba');
-        c.fillStyle = light;
-        c.filter = 'blur(10px)';
-        c.fill(new Path2D('M0 2L-657 93V-91L0 -2Z'));
-      });
+      const cone = scenery.cone ??= cutBeam();
       ctx.drawImage(cone,-670,-117);
     }
     glow(0,0,night?102:46,'#fffedc','#ffe38370');
@@ -2610,7 +2670,8 @@
     c.translate(224*(phase-.5),72*(phase-.42));
     c.globalAlpha = strength;
     const i = Math.floor(phase*48);
-    c.drawImage(scenery.foam,i%6*550,Math.floor(i/6)*200,550,200,0,-103,550,200);
+    const foam = scenery.foam ??= cutBreaker();
+    c.drawImage(foam,i%6*550,Math.floor(i/6)*200,550,200,0,-103,550,200);
     c.restore();
   }
 
@@ -3116,9 +3177,21 @@
     ctx.scale(view.r,view.r);
     const start = -Math.min(730,Math.ceil(view.x/view.r)+85);
     const end = Math.max(338,(width-view.x)/view.r+15);
+    // The nine bands and the wipe all follow the same sampled wave.
+    const n = Math.ceil((end-start)/6);
+    const spine = new Float64Array(n+1);
+    const bend = new Float64Array(n+1);
+    const taper = new Float64Array(n+1);
+    const far = new Float64Array(n+1);
     const erase = new Path2D();
     erase.moveTo(start,212);
-    for(let x=start;x<=end;x+=6) erase.lineTo(x,front(x));
+    for(let i=0;i<=n;i++) {
+      const x = start+6*i;
+      spine[i] = front(x);
+      bend[i] = Math.sin(.012*x-8.2*sweep+2);
+      taper[i] = Math.sin(Math.PI*(x-start)/(n*6));
+      if (x<=end) erase.lineTo(x,spine[i]);
+    }
     erase.lineTo(end,212);
     ctx.globalCompositeOperation = 'destination-out';
     ctx.fillStyle = '#000';
@@ -3130,17 +3203,17 @@
     const curve = (x,braid) => front(x)+braid*Math.sin(.012*x-8.2*sweep+2);
     function stream(braid,thickness,offset,color,opacity,edge) {
       const band = new Path2D();
-      for (const side of [-1,1]) {
-        const n = Math.ceil((end-start)/6);
-        for(let i=0;i<=n;i++) {
-          const x = start+6*(side<0 ? i : n-i);
-          const rise = Math.sin(Math.PI*(x-start)/(n*6));
-          const bow = .19+.81*pulse(x,center+47*Math.sin(braid),345);
-          const twist = .12+.88*Math.abs(Math.cos(.009*x-6.3*u+.071*braid));
-          const d = thickness*bow*(braid ? twist : 1);
-          band.lineTo(x,curve(x,braid)+rise*(offset+side*d));
-        }
+      const peak = center+47*Math.sin(braid);
+      for(let i=0;i<=n;i++) {
+        const x = start+6*i;
+        const y = spine[i]+braid*bend[i];
+        const bow = .19+.81*pulse(x,peak,345);
+        const twist = braid ? .12+.88*Math.abs(Math.cos(.009*x-6.3*u+.071*braid)) : 1;
+        const d = thickness*bow*twist;
+        band.lineTo(x,y+taper[i]*(offset-d));
+        far[i] = y+taper[i]*(offset+d);
       }
+      for(let i=n;i>=0;i--) band.lineTo(start+6*i,far[i]);
       band.closePath();
       ctx.globalAlpha = strength*opacity;
       ctx.fillStyle = color;
@@ -3430,6 +3503,16 @@
     if (taps.length) ripples(t);
   }
 
+  // Keep animated custom properties local. Inheriting these on <html>
+  // invalidates the whole journal for every frame of the signature.
+  let pageOpacity;
+  function revealPage(opacity) {
+    if (opacity === pageOpacity) return;
+    pageOpacity = opacity;
+    hero.style.setProperty('--page-in', opacity);
+    for (const section of pageSections) section.style.opacity = opacity;
+  }
+
   function draw(t) {
     ink = pigment(false, t >= blackout);
     ctx.clearRect(0, 0, width, height);
@@ -3460,15 +3543,20 @@
       ctx.restore();
       lineIn = bug.pen && mix(.017, .975, bug.pen) + .025 * bug.hop;
     }
-    page.style.setProperty('--title-in', smooth(signature-.39, signature-.03, t));
-    page.style.setProperty('--page-in', t < blackout ? 1 : smooth(signature-.16, duration-.06, t));
-    page.style.setProperty('--line-in', lineIn);
-    page.style.setProperty('--rays-in', smooth(signature+.45, duration, t));
-    progress.value = clamp((t - sleeping) / (2.69 - sleeping));
-    progress.style.opacity = 1 - smooth(2.33, 2.69, t);
+    revealPage(t < blackout ? 1 : smooth(signature-.16, duration-.06, t));
+    if (t > signature-.59) {
+      hero.style.setProperty('--title-in', smooth(signature-.39, signature-.03, t));
+      hero.style.setProperty('--line-in', lineIn);
+      const scale = smooth(signature+.45, duration, t);
+      for (const ray of rays) ray.style.setProperty('--rays-in', scale);
+    }
+    if (progress.value < 1) {
+      progress.value = clamp((t - sleeping) / (2.69 - sleeping));
+      progress.style.opacity = 1 - smooth(2.33, 2.69, t);
+    }
     stage.style.setProperty('--control-opacity', 1 - smooth(3.88,4.17,t)
       + smooth(launch-.10, launch+.12, t) - smooth(land+.24, land+.57, t));
-    page.dataset.opening = t > signature-.16 ? 'exiting' : 'playing';
+    if (t > signature-.16 && page.dataset.opening !== 'exiting') page.dataset.opening = 'exiting';
   }
 
   // Live fallback for browsers that cannot play the recording.
@@ -3520,7 +3608,10 @@
     taps.length = 0;
     progress.style.removeProperty('opacity');
     stage.style.removeProperty('--control-opacity');
-    for (const key of ['title', 'page', 'line', 'rays']) page.style.removeProperty('--' + key + '-in');
+    pageOpacity = undefined;
+    for (const section of pageSections) section.style.removeProperty('opacity');
+    for (const key of ['title', 'page', 'line']) hero.style.removeProperty('--' + key + '-in');
+    for (const ray of rays) ray.style.removeProperty('--rays-in');
     canvas.width = canvas.height = 0;
     controls = started = lastFrame = undefined;
   }
@@ -3577,9 +3668,9 @@
   function play(event) {
     if (controls) return;
     music?.prepareIntro();
-    if (scrollY > 1) window.scrollTo({ top: 0, behavior: 'instant' });
+    if (event && scrollY > 1) window.scrollTo({ top: 0, behavior: 'instant' });
     page.dataset.opening = 'sleeping';
-    page.style.setProperty('--page-in', 1);
+    revealPage(1);
     releaseCoast();
     skyButton.hidden = wakeButton.hidden = false;
     if (event?.detail === 0) wakeButton.focus({preventScroll: true});

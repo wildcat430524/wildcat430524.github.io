@@ -716,7 +716,10 @@ dialog::backdrop { background: #03152d80; backdrop-filter: blur(8px); }
 .knot .tail { fill: #cf350d; transform-box: fill-box; transform-origin: 50% 0; }
 .fx { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
 @media (max-width: 580px) {
-  .fx { overflow-x: clip; overflow-clip-margin: 9px; }
+  :root:not([data-night]) .fx { overflow-x: clip; overflow-clip-margin: 9px; }
+  /* Clip the night burst as a group. Per-axis overflow with screen-blended
+     flecks stalls painting in Chrome. Leave room for the full arc above. */
+  [data-night] .fx { clip-path: inset(-300px -9px); }
 }
 .fx i { position: absolute; left: 50%; top: 0; }
 .mist {
