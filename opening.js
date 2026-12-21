@@ -66,8 +66,8 @@
   const coats = [];
   const coverArt = new Image();
   const panorama = new Image();
-  function pigment(scarlet = false) {
-    const key = Number(night) + 2 * Number(scarlet);
+  function pigment(scarlet = false, fineGrain = false) {
+    const key = Number(night) + 2 * Number(scarlet) + 4 * Number(fineGrain);
     if (coats[key]) return coats[key];
     const tile = document.createElement('canvas');
     tile.width = tile.height = 192;
@@ -80,7 +80,8 @@
       return seed / 2147483647;
     }
     for (let i = 0; i < pixels.data.length; i += 4) {
-      const dust = (random() - .61) * 21 + 140 * random() ** 28;
+      // In the moving close-up a single bright fleck covers several pixels.
+      const dust = ((random() - .61) * 21 + 140 * random() ** 28) * (fineGrain ? .44 : 1);
       pixels.data[i] = base[0] + dust;
       pixels.data[i + 1] = base[1] + .84 * dust;
       pixels.data[i + 2] = base[2] + .60 * dust;
@@ -93,9 +94,8 @@
     return pattern;
   }
 
-  // A pointed brush follows the tangent of a cubic. Cluster short dry
-  // hairs near changes in curvature, with a few gaps in the rim light.
-  function hairs(points, count, color, size = 1, wind, brush = ctx) {
+  // Short dry strokes for the close-up of the waking kitten.
+  function hairs(points, count, color, size = 1) {
     const [x0,y0,x1,y1,x2,y2,x3,y3] = points;
     const strokes = new Path2D();
     for (let i = 0; i < count; i++) {
@@ -104,21 +104,18 @@
       const y = y0*v*v*v + 3*y1*u*v*v + 3*y2*u*u*v + y3*u*u*u;
       const dx = (x1-x0)*v*v + 2*(x2-x1)*u*v + (x3-x2)*u*u;
       const dy = (y1-y0)*v*v + 2*(y2-y1)*u*v + (y3-y2)*u*u;
-      const s = Math.abs(size) * (wind ? .64+.14*Math.sin(i*3.72) : 1) / (Math.hypot(dx,dy) || 1);
+      const s = Math.abs(size) / (Math.hypot(dx,dy) || 1);
       const a = dx*s, b = dy*s, side = Math.sign(size);
-      // Only the free ends move. A clump bends together, then the
-      // shortest hairs spring back before the longer guard hairs.
-      const gust = wind ? seaGust(wind.x+.16*u,wind.time-.006*n) : 0;
-      const l = 3.8 + n*.48 + 2.75*gust;
-      const w = (.62 + ((5*i)%7)*.23 + (wind ? .35 + 2.2*gust : 0)) * side;
+      const l = 3.8 + n*.48;
+      const w = (.62 + ((5*i)%7)*.23) * side;
       strokes.moveTo(x - a*1.8 - b*.95*side, y - b*1.8 + a*.95*side);
       strokes.quadraticCurveTo(x + a*1.1 + b*w, y + b*1.1 - a*w,
         x + a*l + b*w*.84, y + b*l - a*w*.84);
       strokes.lineTo(x + a*1.3 + b*.08, y + b*1.3 - a*.08);
       strokes.closePath();
     }
-    brush.fillStyle = color;
-    brush.fill(strokes);
+    ctx.fillStyle = color;
+    ctx.fill(strokes);
   }
 
   // Time-aware Hermite tangents. A hold or reversal has zero velocity, so
@@ -242,22 +239,43 @@
     [  4.17, -35,-125,   1, -41, -75, -43, -44, -23,   0, -11,  -7, -83, -61, -78,  -7,  -8],
     [blackout, -34,-126,   4, -40, -76, -43, -44, -23,   0, -11,  -7, -83, -61, -78,  -7, -14]
   ];
-  // The second jump shares the same airborne poses. Redirect the recovery
-  // toward the keys, then match the chin and paws in the printed cover.
+  // Same joints as the stairs, but a shorter leap across the grass.
+  // Hold the viewer's gaze through the opening star. The raised paw comes
+  // down first, then the hips rock back over the two planted hind feet.
   const landing = [
-    ...drawings.filter(([at]) => at >= 1.56 && at < 2.766),
-    [2.766, -52, -58,  5,  -34,-22, 21,-27,   -60,  0,  39,  0,  -29,  0,  11,  0,   -7],
-    [2.841, -44, -73,  9,  -29,-35, 24,-30,   -60,  0,  39,  0,  -29,  0,  11,  0,    6],
-    [2.911, -44, -78, -3,  -26,-43, 32,-35,   -60,  0,  39,  0,  -29,  0,  11,  0,   -2],
-    [2.972, -50, -78,-10,  -28,-44, 34,-32,   -64,-15,  39,  0,  -29,  0,  11,  0,   -9],
-    [3.027, -53, -77,-13,  -31,-44, 32,-30,   -71,-13,  39,  0,  -29,  0,  11,  0,  -14],
-    [3.073, -51, -80,-10,  -31,-45, 30,-31,   -69,  0,  39,  0,  -29,  0,  11,  0,  -22],
-    // The near paw tests the keys. The shoulders follow, then the chin
-    // and scarf settle into the pose in the cover illustration.
-    [3.145, -46, -97, -4,  -25,-56, 34,-34,   -62,-11,  39,  0,  -36, -3,  11,  0,  -16],
-    [3.235, -39,-117,  7,  -18,-72, 41,-34,   -48,-17,  41,  0,  -54, -8,  19,  0,   -6],
-    [3.31,  -30,-133,  8,  -10,-84, 51,-32,   -35,-14,  47,  0,  -59, -6,  33,  0,  -12],
-    [3.39,  -24,-139,  1,   -5,-90, 56,-29,   -31,-11,  52, -1,  -59, -6,  49, -1,  -26],
+    [1.696, -46,-108,  5,  -29,-62, 28,-43,   -21,  0,  42,  0,  -63,-23,  10, -3,  -14],
+    [1.734, -48,-115,-11,  -29,-66, 28,-45,   -21,  0,  42,  0,  -65,-29,  10, -3,   -4],
+    [1.76,  -51,-109, -7,  -31,-61, 29,-44,   -21,  0,  42,  0,  -72,-18,  10, -3,    1],
+    [1.81,  -61, -82,  3,  -37,-42, 31,-47,   -31, -7,  42,  0,  -72, -3,  10, -3,  -10],
+    [1.856, -64, -65, -4,  -39,-28, 36,-56,   -38,  0,  42,  0,  -72, -3,  10, -3,  -22],
+    [1.91,  -63, -68, -5,  -38,-30, 28,-51,   -38,  0,  42,  0,  -72, -3,  10, -3,  -13],
+    [1.96,  -62, -66, -4,  -37,-29, 34,-54,   -38,  0,  42,  0,  -72, -3,  10, -3,  -17],
+    [2.006, -53, -58,  0,  -32,-23, 29,-34,   -38,  0,  42,  0,  -72, -3,  10, -3,  -20],
+    // Lift the chin before the paws. Unfold one wrist at the crest
+    // while the other is still tucked and the heels are trailing.
+    [2.05,  -48, -91, 12,  -29,-53, 23,-41,   -35,-12,  42,  0,  -64,-23,  12, -6,   -2],
+    [2.105, -55,-114, 14,  -34,-73, 21,-42,   -39,-33,  65, 12,  -67,-50,  38, 12,   15],
+    [2.166, -60,-115,  9,  -39,-71, 23,-46,   -42,-34,  78,  4,  -74,-44,  53, 13,   17],
+    [2.225, -63,-109,  1,  -43,-66, 26,-50,   -56,-29,  82, -8,  -92,-36,  56,  8,    8],
+    [2.302, -65,-106, -7,  -47,-61, 26,-55,   -80,-22,  73,-16, -109,-36,  45,  2,   -2],
+    [2.352, -65,-103,-11,  -47,-58, 22,-61,   -88,-16,  58,-18, -110,-30,  26, -8,   -9],
+    // The rump sails over the shoulders. Fold the hind feet under the
+    // belly and let the leading paw fall in a small arc onto the keys.
+    [2.418, -61, -99,-13,  -41,-56, 20,-72,   -65,-12,  41,-19, -103,-19,  11,-22,  -18],
+    [2.49,  -54, -91,-12,  -33,-51, 22,-80,   -42,-10,  34,-26,  -87, -4,   6,-31,  -24],
+    [2.564, -46, -86, -9,  -24,-48, 29,-80,   -32,-12,  40,-34,  -72,  2,  15,-38,  -28],
+    [2.64,  -39, -82, -5,  -17,-47, 38,-69,   -29, -9,  47,-28,  -62, -4,  20,-34,  -31],
+    [2.679, -41, -69, -1,  -20,-32, 38,-54,   -29,  0,  48,-12,  -62, -4,  19,-22,  -35],
+    [2.727, -42, -56,  4,  -23,-23, 32,-36,   -29,  0,  48,  0,  -62, -4,  19, -7,  -27],
+    [2.767, -40, -59,  6,  -22,-24, 30,-30,   -29,  0,  48,  0,  -62, -4,  19, -3,  -13],
+    // Keep the far paw planted. Only the near paw lifts for the keystroke.
+    [2.856, -30, -87,  7,  -15,-43, 36,-34,   -29,  0,  48,  0,  -62, -4,  19, -3,    7],
+    [2.942, -32, -84, -6,  -16,-44, 38,-35,   -29,  0,  48,  0,  -62, -4,  19, -3,    1],
+    [3.033, -39, -80,-13,  -20,-42, 38,-34,   -29,  0,  48,  0,  -62, -4,  19, -3,  -10],
+    [3.145, -36, -98, -3,  -17,-56, 40,-34,   -25,-14,  48,  0,  -62, -4,  19, -3,  -19],
+    [3.235, -29,-119,  9,  -11,-73, 45,-34,   -24,-26,  48,  0,  -61, -5,  22, -1,   -9],
+    [3.31,  -25,-133,  8,   -6,-84, 51,-32,   -29,-28,  48,  0,  -59, -6,  33,  0,  -12],
+    [3.39,  -24,-139,  1,   -5,-90, 56,-29,   -33,-20,  52, -1,  -59, -6,  49, -1,  -26],
     [3.46,  -23,-137, -9,   -3,-88, 57,-28,   -34, -1,  52, -2,  -59, -6,  62, -4,  -27],
     [3.54,  -25,-132,-17,   -4,-85, 57,-28,   -34, -1,  52, -2,  -59, -6,  62, -4,  -23],
     [3.64,  -26,-131,-19,   -4,-86, 57,-28,   -34, -1,  52, -2,  -59, -6,  62, -4,  -21]
@@ -338,8 +356,15 @@
     [4.91,   4,-14,-37, -49, -81], [5.24, 7,-13,-30,-53,-44]
   ];
   const deskSwishes = [
-    ...swishes.filter(([at]) => at >= 1.40 && at < 3.06),
-    [3.06,  -7,-31,-75,-125,-165], [3.18,-21,-55,-84, -83, -92],
+    [1.66,   6,-31,-86,-116,-132], [1.74,  2,-36,-77,-105,-144],
+    [1.82,  12,-19,-67, -94,-108], [1.91,  9,-19,-70,-122,-159],
+    [2.01, -17,-55,-95,-134,-147], [2.08, -3,-41,-81, -99, -85],
+    [2.16,  14,  0,-41, -86,-114], [2.24, 21, 16, -8, -57,-101],
+    [2.33,  -1, 21, 14, -24, -86], [2.42,-24, -6, 27,  15, -44],
+    [2.53, -33,-29,  4,  34,  27], [2.64,-47,-59,-33,   7,  38],
+    [2.73, -29,-65,-79, -38,   6], [2.836,-11,-48,-84,-110,-138],
+    [2.96,   6,-15,-64,-113,-162], [3.06,  5,-20,-65,-105,-153],
+    [3.18, -11,-48,-80, -88,-113],
     [3.36, -14,-61,-87, -74, -43], [3.5,-17,-63,-92, -73, -16],
     [3.64, -16,-63,-90, -71, -22], [3.72,-16,-63,-90, -69, -17]
   ];
@@ -355,7 +380,7 @@
     px -= 10*hook + (portraitCoast.matches ? 11*pulse(t,-1.11,.14) : 0);
     py -= 11*hook;
     let path = `M${px} ${py}`, contour = path;
-    const segment = 30 + 2*folded + 1.4*hook - (desk?0:4)*sit - 5.2*pulse(t,-1.155,.155);
+    const segment = desk ? mix(26,30,sit) : 30 + 2*folded + 1.4*hook - 4*sit - 5.2*pulse(t,-1.155,.155);
     const weight = mix(18 + 3.6*folded + 2.6*hook, desk ? 25 : 22, sit);
     const bristles = new Path2D(), cuts = new Path2D();
     let ax = px, ay = py;
@@ -368,19 +393,18 @@
       contour = curled && i < 2 ? 'M' + bx + ' ' + by : contour + curve;
       // Lay the guard hairs along the *outside* of each bend. The inside
       // edge gets a broken pale line where the tail crosses the hind leg.
-      if ((desk || t < -.31) && i) {
+      if (t < -.31 && i) {
         for (let j = 0; j < 6; j++) {
           const u = (j+.26)/6, v = 1-u;
           const dx = (px-ax)*v+(bx-px)*u, dy = (py-ay)*v+(by-py)*u;
           const l = Math.hypot(dx,dy), tx = dx/l, ty = dy/l;
-          const gust = desk ? seaGust(desk.x+.04*i,desk.time-u*.05) : 0;
-          const length = (3 + (j*7 + i) % 5 + 1.4*gust)*(desk ? .67 : 1);
+          const length = 3 + (j*7 + i) % 5;
           for (const side of [-1,1]) {
             const x = v*v*ax+2*u*v*px+u*u*bx + side*ty*weight*.5;
             const y = v*v*ay+2*u*v*py+u*u*by - side*tx*weight*.5;
-            const bright = desk ? night && side>0 && j%3===1 : curled && side < 0 && (i>2 || i===2 && j>2);
+            const bright = curled && side < 0 && (i>2 || i===2 && j>2);
             const stroke = bright ? cuts : bristles;
-            const spread = side * (.46 + .24 * (j%4) + (desk ? .84*gust : 0));
+            const spread = side * (.46 + .24 * (j%4));
             stroke.moveTo(x-ty*side, y+tx*side);
             stroke.quadraticCurveTo(x+tx+ty*spread,y+ty-tx*spread,
               x+tx*length+ty*spread, y+ty*length-tx*spread);
@@ -395,10 +419,12 @@
     }
     path += `L${px} ${py}`;
     contour += `L${px} ${py}`;
-    const cream = night ? '#afd6f5' : '#ffe9c7';
+    const cream = night && desk
+      ? wash(Math.min(y-54,py),Math.max(66,y-py+16),'#c8eaffce','#7099c344')
+      : night ? '#afd6f5' : '#ffe9c7';
     if (night || curled) line(contour, cream, weight + (night ? 1.85 : 1.18));
     line(path, ink, weight);
-    if (desk || t < -.31) {
+    if (t < -.31) {
       ctx.fillStyle = ink;
       ctx.fill(bristles);
       ctx.fillStyle = cream;
@@ -453,7 +479,8 @@
       if (t > -1.45) hindleg(x, y, px, py, far, bow);
       return;
     }
-    const color = far && !desk ? (night ? '#141f39' : '#302c2c') : ink;
+    const shade = night ? '#141f39' : desk ? '#352c26' : '#302c2c';
+    const color = far ? shade : ink;
     const up = Math.max(air, smooth(0, 19, -py)) * (1 - sit);
     // Show the second shoulder just below the first in the side view.
     const pounce = rear ? 0 : smooth(2.05, 2.18, t) - smooth(2.46, 2.64, t);
@@ -498,17 +525,29 @@
     const radius = 13 - 2 * up + close * (1 + 2*up) + 3 * pounce;
     const pad = 10 + 2 * pounce;
     const weight = 20 + 3 * bow * rear + (desk ? sit*4 : 0) + 3*typing;
+    const thigh = rear && `M${x} ${y} Q${(x + kx) / 2} ${(y + ky) / 2}
+        ${(x + 2 * kx + wx) / 4} ${(y + 2 * ky + wy) / 4}`;
     if (night) {
       ctx.save();
-      ctx.globalAlpha *= 1-typing;
-      if (far || rear || !close) line(legPath, '#99cbed', weight + 3);
-      oval(px, py - 10, radius + 1.4, pad + 1.4, '#99cbed', angle);
+      // The far paws are in the shadow of the body, out of the moonlight.
+      ctx.globalAlpha *= (1-typing)*(desk ? (far ? .24 : .42) + .16*air : 1);
+      const rim = desk ? 1 : 1.4;
+      // Fade the moonlit edge into the flank where the knee folds in.
+      let edge = '#99cbed';
+      if (desk && rear && !far) {
+        edge = ctx.createLinearGradient(ax,ay,px,py-10);
+        edge.addColorStop(.32,'#99cbed00');
+        edge.addColorStop(.71,'#99cbed');
+      }
+      if (desk && thigh) line(thigh, edge, 30);
+      if (far || rear || !close) line(legPath, edge, weight + (desk ? 2 : 3));
+      oval(px, py - 10, radius + rim, pad + rim, '#99cbed', angle);
       ctx.restore();
     }
     line(legPath, color, weight);
     if (desk && !rear) {
       ctx.save();
-      ctx.globalAlpha = .13+.55*sit;
+      ctx.globalAlpha = .24+.47*sit;
       const edge = night ? '#ffda91' : '#ffe9c5';
       ctx.translate(-.39*weight, -3-3*typing);
       const edgeLight = ctx.createLinearGradient(ax,ay,px,py);
@@ -517,26 +556,18 @@
       edgeLight.addColorStop(.73,edge);
       edgeLight.addColorStop(1,edge+'00');
       line(legPath,edgeLight,.88+(night ? 1.42 : .68)*typing);
-      if (typing) {
-        ctx.globalAlpha *= typing;
-        hairs([ax,ay, kx,ky, wx,wy, px,py-10],18,edgeLight,1.48,desk);
-      }
       ctx.restore();
     }
-    if (rear) {
-      line(`M${x} ${y} Q${(x + kx) / 2} ${(y + ky) / 2}
-        ${(x + 2 * kx + wx) / 4} ${(y + 2 * ky + wy) / 4}`, color, 28);
-    }
+    if (thigh) line(thigh, color, 28);
     ctx.save();
     ctx.translate(px, py - 10);
     ctx.rotate(angle);
     oval(0, 0, radius, pad, color);
-    if (desk && !rear && !pounce) {
+    if (desk && !rear) {
       ctx.save();
-      ctx.globalAlpha = .47+.44*sit;
+      ctx.globalAlpha = (.69+.23*sit)*(1-pounce);
       const rim = night?'#ffdf9a':'#ffdfad';
       fill('M-11 6Q-18 -7 -1 -10Q-16 -6 -11 6M-5 9Q-9 1 -3 -2Q-8 2 -5 9M1 9Q-1 6 3 1Q0 6 1 9',rim);
-      hairs([-11,2,-10,-7,-4,-9,5,-10],7,rim,.47,desk);
       ctx.restore();
     }
     if (close && (!far || rear)) {
@@ -577,15 +608,14 @@
     const cx = sx - 12 - 18*tucked, cy = sy + 17 + 32*tucked + 17*bow;
     const lx = hx + 5-15*bow, ly = hy + 32 + 4*tucked + 4*bow;
     const c1x = mix(lx + (cx - lx) * 2 / 3 + 17*bow, desk ? sx-20 : hx-46, sit);
-    const c1y = mix(ly + (cy - ly) * 2 / 3+21*bow, ly + 4, sit);
-    const c2x = mix(sx - 27 + (cx - sx + 27) * 2 / 3+6*bow, sx - 31, sit);
-    const c2y = mix(sy + (cy - sy) * 2 / 3+6*bow, sy + (desk ? 61 : 37), sit);
-    fill(back + `L${lx} ${ly} C${c1x} ${c1y} ${c2x} ${c2y} ${sx - 27} ${sy}Z`, ink);
-    if (night) line(back, '#a9def3', 1.5);
-    if (desk) {
-      const curve = [a.x,a.y,b.x,b.y,c.x,c.y,d.x,d.y];
-      hairs(curve,32,ink,1.38,desk);
-      hairs(curve,19,night?'#ace2ffbd':'#ffd59988',.83,desk);
+    const c1y = mix(ly + (cy - ly) * 2 / 3+21*bow + (desk ? 10 : 0), ly + 4, sit);
+    const c2x = mix(desk ? sx - 32 : sx - 27 + (cx - sx + 27) * 2 / 3+6*bow, sx - 31, sit);
+    const c2y = mix(desk ? sy + 24 : sy + (cy - sy) * 2 / 3+6*bow, sy + (desk ? 61 : 37), sit);
+    const outline = back + `L${lx} ${ly} C${c1x} ${c1y} ${c2x} ${c2y} ${sx - 27} ${sy}Z`;
+    fill(outline, ink);
+    if (night) {
+      const edge = desk ? wash(hy-35,62,'#c2e6ffc9','#78aacc40') : '#a9def3';
+      line(desk ? outline : back, edge, 1.5);
     }
     if (t < -.36) {
       ctx.save();
@@ -706,8 +736,11 @@
     if (desk) {
       const {left,top,cloth,knotX,knotY} = scenery.silk;
       const scale = home.px/home.r;
-      ctx.rotate(21*rad);
-      ctx.scale(scale,scale);
+      // Keep the knot free of the forelegs. Spread the two folds to the
+      // dimensions of the print as the kitten sits up.
+      const spread = smooth(3.05,3.48,t);
+      ctx.rotate(mix(16,21,spread)*rad);
+      ctx.scale(scale*mix(.87,1,spread),scale*mix(.69,1,spread));
       ctx.drawImage(cloth,left-knotX,top-knotY-56);
     } else {
       // The ends lag the knot by different amounts.
@@ -784,6 +817,21 @@
     [4.55, -43,-70, 44,-70], [4.72,-48,-63, 47,-64], [4.95,-44,-72, 44,-71]
   ];
 
+  // Listen with one ear, then sweep both back into the breeze. The ear
+  // nearest us lags the chin on landing before flicking back up.
+  const deskEars = [
+    [1.66,-44,-71, 43,-68], [1.717,-46,-66, 41,-72],
+    [1.744,-41,-72, 50,-57], [1.792,-42,-69, 39,-67],
+    [1.86,-47,-60, 44,-62], [1.925,-44,-66, 47,-60],
+    [2.01,-48,-58, 50,-54], [2.104,-34,-63, 52,-51],
+    [2.183,-32,-66, 47,-55], [2.32,-39,-69, 38,-65],
+    [2.42,-42,-65, 36,-69], [2.58,-40,-66, 42,-63],
+    [2.682,-47,-57, 47,-56], [2.742,-51,-51, 52,-50],
+    [2.836,-39,-72, 44,-61], [2.914,-45,-64, 34,-72],
+    [3.02,-46,-60, 45,-62], [3.12,-39,-68, 49,-55],
+    [3.22,-45,-67, 40,-71], [3.36,-44,-70, 43,-66]
+  ];
+
   function blink(t, shut, open, release) {
     return smooth(shut - .037, shut, t) - smooth(open, open + release, t);
   }
@@ -798,14 +846,14 @@
     const close = 1 - smooth(-.54, 0, t);
     const stretch = smooth(-1.43, -1.08, t) - smooth(-.79, -.5, t);
     const rubbing = smooth(-2.08,-1.87,t) - smooth(-1.54,-1.32,t);
-    const front = desk ? 0 : frontal(t);
+    const front = desk ? 1 - smooth(1.735,1.826,t) : frontal(t);
     const reading = desk ? smooth(3.25, 3.54, t) : 0;
     const rest = desk ? desk.rest : 0;
     const glance = smooth(2.77, 3.22, t) - smooth(3.46, 3.66, t);
     const turn = smooth(-.10, .145, t) - .39 * pulse(t, 1.275, .155) + .31*pulse(t,2.79,.32) + .32 * reading - 1.22 * front + 1.16 * stretch + .23 * close;
     const bounce = .68 * pulse(t, 1.048, .076) + .85 * pulse(t, 1.56, .089) + pulse(t, 2.727, .103);
     const rush = pulse(t, .69, .18) + pulse(t, 1.21, .14) + pulse(t, 2.18, .23);
-    const stalk = smooth(1.74, 1.83, t) - smooth(1.99, 2.07, t);
+    const stalk = (desk ? .69 : 1) * (smooth(1.74, 1.83, t) - smooth(1.99, 2.07, t));
     const r = tilt * rad;
     const sx = 1 - .068*reading + .078*front + .088 * bounce - .032 * rush + .025 * close - .18*stretch;
     const sy = 1 - .10*reading + .033*front - .135 * bounce + .032 * rush - .18 * stretch;
@@ -814,18 +862,13 @@
     ctx.translate(x, y);
     ctx.rotate(r);
     ctx.scale(sx, sy);
-    let [lx, ly, rx, ry] = sample(ears, t);
+    let [lx, ly, rx, ry] = sample(desk ? deskEars : ears, t);
     // The ear tips and the arch behind them coincide with the portrait
     // as the chin comes down. The moonlit outline is a little wider.
     lx = mix(lx,home.mobile ? -56 : -47,reading);
     ly = mix(ly,night ? -79 : -83,reading);
     rx = mix(rx,(home.mobile ? -6 : -1) - (night ? 5 : 0),reading);
     ry = mix(ry,night && !home.mobile ? -82 : -80,reading);
-    if (desk) {
-      const twitch = pulse(desk.time,launch-.49,.125)+pulse(desk.time,land+.47,.095);
-      rx += 10*twitch;
-      ry += 12*twitch;
-    }
     if (doze) {
       const twitch = doze * (pulse(breeze % 4.7, 3.5, .16) + pet * .7);
       lx -= 6 * twitch;
@@ -838,7 +881,7 @@
     const w = 1 - close;
     const ex = lx, ey = ly;
     const fx = rx + 3 * stretch, fy = ry - 9*stretch;
-    const rim = night ? '#bddff7' : '#ffe7be';
+    const rim = night && desk ? '#ffe2b7' : night ? '#bddff7' : '#ffe7be';
     const left = -48 - 6*w;
     const right = 44 + 10*w + (night ? 6 : 3)*reading;
     const crown = -40 - 5*w - 2*front - 9*reading;
@@ -870,9 +913,21 @@
     line(band, pigment(true), 10.7);
     line(band, '#b8370d', .65);
     if (night) {
-      line(outer, rim, 2.1);
-      line(inner, rim, 2.1);
-      line(outline, rim, 2.1);
+      // Moonlight catches the crown. The screen lights the near cheek
+      // as the kitten comes down, leaving the underside in shadow.
+      const edge = desk ? wash(-56,86,'#c9eaff','#78a3cc29') : rim;
+      line(outer, edge, 2.1);
+      line(inner, edge, 2.1);
+      line(outline, edge, 2.1);
+      if (desk && t>2.35) {
+        const light = ctx.createRadialGradient(-39,26,4,-39,26,56);
+        light.addColorStop(0,'#ffdd98');
+        light.addColorStop(1,'#ffce7900');
+        ctx.save();
+        ctx.globalAlpha *= smooth(2.35,2.67,t);
+        line(outline,light,2.2);
+        ctx.restore();
+      }
     }
     fill(outer, ink);
     fill(inner, ink);
@@ -902,16 +957,6 @@
     feather(outer, ex+1.4, ey+5.6-12*stretch, a+2+20*stretch, -14-7*w-14*stretch, b-5+19*stretch, -31-3*w-3*stretch);
     feather(inner, fx-.45, fy+5.4, c+5+12*stretch, -36-2*w+8*stretch, d-10+6*stretch, -30-4*w+13*stretch);
     fill(outline, ink);
-    if (desk) {
-      hairs([-4,crown,22,crown,right-2,temple,right,-2],21,ink,1.08,desk);
-      hairs([-4,crown,22,crown,right-2,temple,right,-2],12,night?'#a5dbfdbf':'#ffe3a978',.81,desk);
-      hairs([right,-2,right+1,6,right-2,14,right-8,20],9,ink,1.04,desk);
-      hairs([fx,fy,fx+8,fy,d+2,-32,d+4,-13],11,ink,1.1,desk);
-      hairs([fx,fy,fx+8,fy,d+2,-32,d+4,-13],7,rim,.58,desk);
-      hairs([left,1,left-2,21,-30,cheek,-4,cheek],19,ink,-1.14,desk);
-      hairs([left,1,left-2,21,-30,cheek,-4,cheek],11,night?'#ffdf99':'#fff1cfbf',-.86,desk);
-      hairs([ex,ey,ex+6,ey-2,b+5,-37,b+12,-28],10,ink,.85,desk);
-    }
     if (close) {
       ctx.save();
       ctx.globalAlpha *= close;
@@ -928,8 +973,9 @@
     // inside the whites, and a closing lid masks the iris instead of scaling it.
     const gaze = Math.atan2(target.y - y, target.x - x) - r;
     // First a drowsy glance, then keep the wing in sight through the head tilt.
-    const watch = .40 * pulse(t, -2.03, .22) + .46 * smooth(-.67, -.47, t)
-      + .54 * smooth(-.32, -.12, t) - (desk ? 0 : smooth(2.98, 3.16, t));
+    const watch = desk ? smooth(1.726,1.753,t) * (.87 - .12*stalk)
+      : .40 * pulse(t, -2.03, .22) + .46 * smooth(-.67, -.47, t)
+        + .54 * smooth(-.32, -.12, t) - smooth(2.98, 3.16, t);
     const alert = pulse(t, .135, .21) + pulse(t, 1.67, .10) + pulse(t, 2.30, .16);
     const look = 1 + .10 * alert + .068 * glance + .085 * front - .24 * reading;
     const pupil = .585 + .10 * alert + .14 * stalk + (.065 + .075*pulse(t,3.52,.19)) * front - .045*rubbing;
@@ -943,7 +989,8 @@
       const shut = t < 0 ? 1 - peek - .56 * lift - .44 * smooth(-.51, -.27, t)
         : blink(t - lag, 1.535, 1.554, .061)
         + blink(t, 2.693, 2.748, .073)
-        + (desk ? windBlink(desk.time) : blink(t, 3.10, 3.119, .061) + blink(t, 4.034, 4.123, .095));
+        + (desk ? .20*pulse(t,2.007,.044) + windBlink(desk.time)
+          : blink(t, 3.10, 3.119, .061) + blink(t, 4.034, 4.123, .095));
       const op = 1 - shut;
       const sleepy = smooth(-1.98,-1.82,t) - smooth(-1.60,-1.45,t);
       const dx = (mix(Math.cos(gaze)*watch,farSide ? .64 : -1.31,reading) + sleepy*1.17) * width*.305
@@ -982,7 +1029,6 @@
         oval(dx, dy, width * (pupil-.075*reading), height * (.695 + .08 * alert + .09 * stalk + .026 * front-.151*reading), ink);
         const catchlight = 2.08 - .83*close - .25*front - 1.12*reading;
         oval(dx + width * .235, dy - height * .305, catchlight, catchlight, cream);
-        if (desk) oval(dx-width*.19,dy+height*.19,.92,.92,cream);
         if (shut > 0) {
           ctx.strokeStyle = cream;
           ctx.lineWidth = (t < 0 ? 1.35 : 3) * shut;
@@ -1004,7 +1050,7 @@
     ctx.save();
     ctx.translate(nose, noseY);
     ctx.rotate(.27*stretch);
-    const tip = 1 - .26 * smooth(-.47, 0, t) + .39 * front + (desk ? .21+.31*reading : 0);
+    const tip = 1 - .26 * smooth(-.47, 0, t) + .39 * front + .52*reading;
     ctx.scale(tip, tip);
     fill('M-3.4 0q2-1.45 6.4-.58q1.4.38.55 1.25l-2.94 3.18q-.5.6-1.31-.32l-2.8-2.37q-.85-.76.10-1.16Z', cream);
     ctx.restore();
@@ -1196,8 +1242,6 @@
       ctx.globalAlpha = sit*.94;
       const rim = night?'#ffdda8':'#ffe8c0';
       fill('M-38 9C-43-28 -13-47 18-31C-11-45 -42-25 -38 9M-38-3Q-35-31-7-35Q-32-29-38-3',rim);
-      hairs([-39,4,-39,-19,-22,-40,5,-34],22,rim,.93,desk);
-      hairs([9,-34,19,-33,30,-23,32,-15],8,rim,.58,desk);
       ctx.restore();
     }
     if (curled) tail(hx, hy, t, sit, true);
@@ -1803,7 +1847,6 @@
   function measure() {
     hero.style.removeProperty('transform');
     night = page.hasAttribute('data-night');
-    ink = pigment();
     const base = 'assets/work-' + (night ? 'night' : 'day');
     if (panorama.getAttribute('src') !== base+'.webp') panorama.src = base+'.webp';
     const scene = base + (portraitCoast.matches ? '-mobile' : '') + '.webp';
@@ -1995,15 +2038,18 @@
 
   // A single aperture. The page is already moving behind the glass, so
   // the transparent centre looks straight through to the real coastline.
-  function pawWindow(t) {
+  function pawWindow(t,focus) {
     const light = smooth(touch+.11,blackout+.055,t);
     const open = smooth(blackout+.06,launch-.15,t);
     const unit = Math.min(width,height);
-    const x = width*(.5+.127*pulse(open,.46,.46)), y = height*(.50+.042*open);
+    // The first opening frames the eyes even in the tall crop.
+    const aim = smooth(.02,.39,open) * (1-smooth(.50,.98,open));
+    const x = mix(width*.5,focus?.x ?? width*.5,aim);
+    const y = mix(height*(.50+.042*open),focus?.y ?? height*.5,aim);
     const full = fullWindow(x,y);
     const r = open * mix(.85*unit,full,open**1.94);
     const turn = -.32*(1-open)**2;
-    const flash = light * (1-smooth(.015,.36,open));
+    const flash = light * (1-smooth(.015,.28,open));
     ctx.save();
     ctx.translate(x,y);
     if (t >= blackout) {
@@ -2059,7 +2105,7 @@
         for (let i=0; i<88; ++i) {
           const v = seed(i*.618+.13*t);
           const [dx,dy] = starEdge(v,i%4);
-          const dist = r + d * (6.9*seed(i*.459)-2.7);
+          const dist = r + d * (5.1*seed(i*.459)-.48);
           ctx.globalAlpha = (.3+.65*seed(i*.665)) * smooth(.05,.19,open) * (1-smooth(.58,.87,open));
           const size = unit*(.003+.015*seed(i*.72));
           if (i%3===0) star(dx*dist,dy*dist,size,'#fffde9',i+t);
@@ -2155,9 +2201,13 @@
     const lid = new Path2D(mobile
       ? 'M152 1192Q150 1179 163 1181L291 1199Q303 1201 306 1210L369 1389Q375 1406 357 1405L229 1371Q223 1369 220 1361Z'
       : 'M1051 517Q1049 507 1062 506L1184 522Q1193 523 1197 533L1254 696Q1259 711 1242 711L1120 686Q1114 685 1111 678Z');
-    const cup = new Path2D(mobile
-      ? 'M524 1346C525 1325 616 1320 620 1345L620 1358C671 1343 673 1410 619 1412L615 1425Q591 1447 531 1429Z M621 1372L620 1398C651 1395 653 1361 621 1372Z'
-      : 'M1372 659C1374 641 1463 640 1465 658L1464 670C1502 660 1501 718 1460 724L1455 731Q1420 748 1375 730Z M1464 683L1461 711C1486 702 1483 672 1464 683Z');
+    // On the moonlit portrait the mug overlaps the keyboard and the handle
+    // is narrower. Use its own outline for both the cutout and the foreground.
+    const cup = new Path2D(!mobile
+      ? 'M1372 659C1374 641 1463 640 1465 658L1464 670C1502 660 1501 718 1460 724L1455 731Q1420 748 1375 730Z M1464 683L1461 711C1486 702 1483 672 1464 683Z'
+      : night
+        ? 'M492 1346C492 1324 598 1323 599 1346Q599 1350 594 1354L594 1357C614 1349 633 1361 632 1381Q631 1418 591 1422C588 1447 501 1449 494 1421L493 1351Q492 1349 492 1346Z M594 1375C604 1362 620 1370 619 1383Q617 1408 593 1410Z'
+        : 'M524 1346C525 1325 616 1320 620 1345L620 1358C671 1343 673 1410 619 1412L615 1425Q591 1447 531 1429Z M621 1372L620 1398C651 1395 653 1361 621 1372Z');
 
     const x = 1168+dx, y = 238+dy;
     const horizon = mobile ? 484 : 524;
@@ -2247,6 +2297,15 @@
       c.beginPath();
       c.arc(mobile?1087:1101,mobile?240:243,84,0,tau);
       c.fill();
+      if (night) {
+        // Blend the join into the moon's halo, stopping before the
+        // painted ear, which starts just 20 px into the portrait patch.
+        const fade = c.createLinearGradient(1168,0,1188,0);
+        fade.addColorStop(0,'#000');
+        fade.addColorStop(1,'#0000');
+        c.fillStyle = fade;
+        c.fillRect(1168,238,20,308);
+      }
       c.globalCompositeOperation = 'source-over';
       c.save();
       c.translate(-dx,-dy);
@@ -2436,12 +2495,19 @@
     ctx.globalAlpha = beam;
     ctx.rotate(-.021+.24*Math.cos(3.41*(t-dawn)));
     if (night) {
-      const cone = ctx.createLinearGradient(-657,0,0,0);
-      cone.addColorStop(0,'#ffe69700');
-      cone.addColorStop(.65,'#ffde8635');
-      cone.addColorStop(1,'#ffdf8abe');
-      ctx.fillStyle = cone;
-      ctx.fill(new Path2D('M0 1L-657 93V-91L0 -1Z'));
+      // Diffuse the edges once in the lamp's own coordinates. Only the
+      // rotation and brightness change as the beam sweeps across the sky.
+      const cone = scenery.cone ??= sheet(696,234,c => {
+        c.translate(670,117);
+        const light = c.createLinearGradient(-657,0,0,0);
+        light.addColorStop(0,'#ffe69700');
+        light.addColorStop(.65,'#ffde862d');
+        light.addColorStop(1,'#ffdf8aba');
+        c.fillStyle = light;
+        c.filter = 'blur(10px)';
+        c.fill(new Path2D('M0 2L-657 93V-91L0 -2Z'));
+      });
+      ctx.drawImage(cone,-670,-117);
     }
     glow(0,0,night?102:46,'#fffedc','#ffe38370');
     star(0,0,night?31:20,'#fffdec');
@@ -2510,6 +2576,15 @@
       c.globalCompositeOperation = 'destination-in';
       c.fillStyle = fade;
       c.fillRect(0,0,550,96);
+      if (night) {
+        // Let the lit face of the wave dissolve into the darker bay
+        // before it reaches the grass and the keyboard.
+        const depth = c.createLinearGradient(0,34,0,78);
+        depth.addColorStop(0,'#000');
+        depth.addColorStop(1,'#0000');
+        c.fillStyle = depth;
+        c.fillRect(0,0,550,96);
+      }
     });
     // All swells share the same cycle. Rasterize each curl once
     // instead of warping hundreds of strips per frame on the main canvas.
@@ -2581,7 +2656,13 @@
       const d = i/depth;
       const dx = power*d*(41*Math.sin(5*t-9*d) + 17*Math.sin(10*t-15*d));
       const a = offset(d), b = offset((i+3)/depth);
-      brush.drawImage(coverArt,0,y0+i-a,edge,3+a-b,dx,y0+i,edge,3);
+      // Reflections move sideways. Stop sampling before the bright rim
+      // of the laptop so the water cannot carry a piece of it to the left.
+      const sy = y0+i-a;
+      const strip = night ? Math.min(edge,mobile
+        ? 147+.38*Math.max(0,sy-1190)
+        : 1045+.35*(sy-518)) : edge;
+      brush.drawImage(coverArt,0,sy,strip,3+a-b,dx,y0+i,strip,3);
     }
     for (let i=1; i<104; ++i) {
       const far = i%4===0;
@@ -2605,12 +2686,12 @@
     if (mobile) {
       breaker(brush,t+.38,power,-71,1252,349,-.105,1.15);
       breaker(brush,t-.21,power,-176,1272,343,-.076,.71);
-      breaker(brush,t+.63,power,777,1153,274,-.04,.58);
+      breaker(brush,t+.63,power,night?866:777,1153,night?212:274,-.04,.58);
     } else {
       breaker(brush,t+.11,power,435,648,692,-.108,.87);
       breaker(brush,t+.37,power,-97,744,785,-.113,1.37);
       breaker(brush,t-.23,power,36,789,665,-.109,1.14);
-      breaker(brush,t+.63,power,1634,528,431,-.061,.69);
+      breaker(brush,t+.63,power,night?1782:1634,528,night?307:431,-.061,.69);
     }
     brush.restore();
   }
@@ -2730,26 +2811,6 @@
     }
   }
 
-  function fur(t,power) {
-    const wind = {time:t,x:.71};
-    const outline = home.mobile ? [
-      [448,978,495,989,536,1022,549,1079],
-      [580,1127,624,1147,689,1210,690,1292],
-      [725,1142,747,1102,799,1070,828,1106]
-    ] : [
-      [1369,314,1417,329,1447,362,1454,413],
-      [1479,456,1534,482,1586,536,1590,601],
-      [1630,483,1666,424,1716,414,1744,449]
-    ];
-    brush.save();
-    brush.globalAlpha = .85*power;
-    for(const curve of outline) {
-      hairs(curve,25,night?'#091428':'#23201e',2.32,wind,brush);
-      hairs(curve,12,night?'#aeebff':'#ffe6b6',1.35,wind,brush);
-    }
-    brush.restore();
-  }
-
   function readingBlink(t) {
     const close = windBlink(t) + smooth(signature-.08,signature+.018,t)-smooth(signature+.09,signature+.234,t);
     if (!close) return;
@@ -2821,10 +2882,7 @@
     brush.fill(scenery.lid);
     brush.restore();
     silk(t,power,settle);
-    if (settle>0) {
-      fur(t,power);
-      readingBlink(t);
-    }
+    if (settle>0) readingBlink(t);
     weather.style.opacity = 1-smooth(duration-.29,duration-.025,t);
   }
 
@@ -2918,7 +2976,6 @@
     const hang = pulse(t,launch+.37,.50);
     const impact = pulse(t,land+.09,.16);
     const rest = .20*smooth(land+.07,land+.64,t) + .80*smooth(land+.48,painted+.21,t);
-    const span = mobile ? 122 : 167;
     const crop = mobile ? mix(971,849,follow) : Math.max(mix(1148,1055,follow),width/height*628);
     const zoom = mix(Math.max(1,width/crop/px * (1+.022*hang-.012*impact)),1,rest);
     const unit = px*zoom;
@@ -2933,7 +2990,7 @@
     }
     const x = width+(home.x-width)*zoom+pan;
     const y = v+(home.y-bottom)*zoom;
-    return {x,y,r:home.r*zoom,span,unit,left:width-width*zoom+pan,bottom:v};
+    return {x,y,r:home.r*zoom,unit,left:width-width*zoom+pan,bottom:v};
   }
 
   const pounceTimes = [
@@ -3167,21 +3224,29 @@
     if (!scenery) return;
     const view = coastLens(t);
     animatePrint(t,t>gustStart);
-    if (t<painted) pounce(t,view);
+    const focus = t<painted ? pounce(t,view) : null;
     windVeil(t,view);
     // Keep the foreground out of the wipe. On tall phones it continues
     // below the painting, where the mask used to leave a detached strip.
     closeFlowers(t,view);
     driftingSeeds(t,view);
-    lantern(t,view);
+    if (t>=land) lantern(t,view);
+    return focus;
   }
 
   function pounce(t,view) {
     const {x,y,patch,cup,lid,h,reeds,horizon} = scenery;
+    // Start higher up the slope in the night portrait. The kitten and
+    // its shadow approach the same painted keys as in the wide shot.
+    const uphill = home.mobile && night;
+    const span = uphill ? 161 : home.mobile ? 122 : 167;
+    const rise = uphill ? 29 : home.mobile ? 11 : 9;
+    const grassHeight = uphill ? rise : 10;
     const jump = clamp((t-launch)/(land-launch));
-    const dx = view.span*(1-jump)*(1+.19*jump*(1-2*jump));
+    const dx = span*(1-jump);
+    const size = uphill ? mix(.64,1,smooth(0,1,jump)) : mix(.87,1,smooth(0,.90,jump));
     const lift = 4*jump*(1-jump)*(home.mobile?75:87);
-    const dy = -lift-(home.mobile?11:9)*(1-jump);
+    const dy = -lift-rise*(1-jump);
     const [poseTime] = sample(pounceTimes,t);
     ctx.save();
     ctx.translate(view.left,view.bottom-h*view.unit);
@@ -3190,7 +3255,9 @@
     ctx.save();
     const waterline = y+horizon-238;
     ctx.translate(x,waterline);
-    ctx.clip(new Path2D('M0 -106L610 -114V-6L306 37L0 112Z'));
+    ctx.clip(new Path2D(night
+      ? 'M0 -106L610 -114V35C462 42 289 107 157 113L0 100Z'
+      : 'M0 -106L610 -114V-6L306 37L0 112Z'));
     breaker(ctx,t-dawn+.40,1,54,24,554,-.095,1.08);
     breaker(ctx,t-dawn-.26,.94,41,23,480,-.044,.79);
     ctx.restore();
@@ -3204,13 +3271,16 @@
     ctx.translate(x,y);
     grassWind(ctx,t,1,208,397,303,-.159,79,56);
     ctx.restore();
+    ctx.restore();
+    // The lighthouse is across the bay, behind the passing tail.
+    if (t<land) lantern(t,view);
     ctx.save();
-    ctx.translate((view.x-view.left)/view.unit,h+(view.y-view.bottom)/view.unit);
-    const scale = view.r/view.unit;
-    ctx.scale(scale,scale);
+    ctx.translate(view.x,view.y);
+    ctx.scale(view.r,view.r);
     ctx.save();
-    ctx.translate(dx+21,-10*(1-jump)+2);
-    ctx.scale(1,.145);
+    const shadow = uphill ? size : 1;
+    ctx.translate(dx+21*shadow,2-grassHeight*(1-jump));
+    ctx.scale(shadow,.145*shadow);
     ctx.globalAlpha = .85*(1-.90*smooth(0,80,lift));
     const shade = ctx.createRadialGradient(0,0,15,0,0,83);
     shade.addColorStop(0,night?'#020c1c':'#44471f');
@@ -3224,8 +3294,8 @@
       for (let i=0;i<22;i++) {
         const a=seed(i*.618), v=seed(i*.4591);
         const q=jump*(1.31-.43*v);
-        const px=view.span+68*a-30+q*(146*v-106);
-        const py=-18-(18+78*a)*Math.sin(q*2.38);
+        const px=span+68*a-30+q*(146*v-106);
+        const py=-grassHeight-8-(18+78*a)*Math.sin(q*2.38);
         oval(px,py,1.6+2*v,.94,i%2?'#ffdf51':'#fff5d8',q*5+i);
       }
       streamer(dx+20,dy-24,243*jump,54*jump,-56*jump,4.4,'#fffbdc9c');
@@ -3233,22 +3303,30 @@
       ctx.restore();
     }
     ctx.translate(dx,dy);
-    const size = mix(.87,1,smooth(0,.90,jump));
     ctx.scale(size,size);
     const rest = smooth(3.31,3.59,poseTime);
     const wind = {time:t, x:(view.x+view.r*dx)/width,rest};
     const pose = sample(landing,poseTime);
+    // The portrait lid leans farther across the keyboard. Shift the
+    // neck over the near paw without moving either point of contact.
+    if (home.mobile) {
+      const lean = smooth(2.34,2.68,poseTime) - smooth(2.80,3.25,poseTime);
+      pose[0] += 9*lean;
+      pose[3] += 5*lean;
+    }
     if (rest) {
       pose[0] += rest*(home.mobile?1:night?-3.5:1);
       pose[1] += rest*(home.mobile?(night?-2.3:.6):(night?6:2.5));
     }
-    const watch = pulse(t,land+.47,.19);
-    const glance = 1-smooth(launch-.49,launch-.38,t);
-    kitten(pose,poseTime,{x:-99-dx,y:-33-dy-78*watch-168*glance},lift,wind);
+    const monitor = smooth(2.74,2.83,poseTime) - smooth(3.12,3.26,poseTime);
+    kitten(pose,poseTime,{x:-80-dx-42*monitor,y:-12-dy-71*monitor},lift,wind);
     ctx.restore();
 
     // The paws drop behind the lid, and the cup stays in front of the
     // landing. Both cutouts are pixels of the same original painting.
+    ctx.save();
+    ctx.translate(view.left,view.bottom-h*view.unit);
+    ctx.scale(view.unit,view.unit);
     for (const p of [lid,cup]) {
       ctx.save();
       ctx.clip(p,'evenodd');
@@ -3256,7 +3334,7 @@
       ctx.restore();
     }
     ctx.restore();
-    const light = pulse(t,land+.12,.232)+.7*pulse(t,land+.4,.15);
+    const light = pulse(t,launch-.29,.16) + pulse(t,land+.12,.19);
     if (light) {
       ctx.save();
       ctx.translate(view.x,view.y);
@@ -3266,6 +3344,7 @@
       star(-69,-9,13*light,'#fff8d9');
       ctx.restore();
     }
+    return {x:view.x+view.r*(dx+size*pose[0]),y:view.y+view.r*(dy+size*pose[1])};
   }
 
   const taps = [];
@@ -3352,7 +3431,9 @@
   }
 
   function draw(t) {
+    ink = pigment(false, t >= blackout);
     ctx.clearRect(0, 0, width, height);
+    let focus;
     if (t < blackout) {
       ascent(t);
       ctx.save();
@@ -3361,9 +3442,9 @@
       ctx.fillRect(0, 0, width, height);
       ctx.restore();
     } else {
-      crossing(t);
+      focus = crossing(t);
     }
-    if (t > touch+.11 && t < launch-.15) pawWindow(t);
+    if (t > touch+.11 && t < launch-.15) pawWindow(t,focus);
     if (!wakeButton.hidden) return;
     let lineIn = 0;
     if (t > signature-.59) {
