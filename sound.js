@@ -2,7 +2,8 @@
 const score = (() => {
   const controls = document.querySelectorAll('button.audio');
   const Audio = window.AudioContext || window.webkitAudioContext;
-  let context, master, strings, wind, enabled = false;
+  const effectsVolume = .7;
+  let context, master, strings, wind, enabled = true;
   const track = document.createElement('audio');
   let introStart = null, blocked = false, loading = false;
 
@@ -79,7 +80,7 @@ const score = (() => {
   function init() {
     context = new Audio();
     master = context.createGain();
-    master.gain.value = 0;
+    master.gain.value = effectsVolume;
     master.connect(context.destination);
     // A soft, damped stereo tail links the notes through the silent part of each leap.
     strings = context.createGain();
@@ -101,6 +102,23 @@ const score = (() => {
     wind = context.createBuffer(1, context.sampleRate, context.sampleRate);
     const samples = wind.getChannelData(0);
     for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+  }
+
+  // The recording plays on its own. Opening an output device for live
+  // effects can block the first frame, so wait until a note is needed.
+  function prepareEffects() {
+    if (!enabled || document.hidden || !Audio) return false;
+    try {
+      if (!context) init();
+      if (context.state === 'suspended') {
+        context.resume().catch(error => console.warn('Sound effects suspended.', error));
+      }
+      return true;
+    } catch (error) {
+      context = master = null;
+      console.warn('Sound effects unavailable.', error);
+      return false;
+    }
   }
 
   function note(key, delay, volume, length, night) {
@@ -139,7 +157,7 @@ const score = (() => {
   }
 
   function play(keys, spacing = .085, breeze = 0) {
-    if (!enabled || document.hidden) return;
+    if (!prepareEffects()) return;
     const night = document.documentElement.hasAttribute('data-night');
     if (breeze) rustle(breeze, breeze < .3 ? 2350 : 1280);
     keys.forEach((key, i) => note(key, i * spacing, .125 / (1 + .26 * i), night || key < 64 ? 2.25 : 1.64, night));
@@ -149,7 +167,7 @@ const score = (() => {
   // The intervals tighten as we approach the reflection, then open out
   // over the coast. Let the wind crest as the shore opens behind the cat.
   function gust() {
-    if (!enabled || document.hidden) return;
+    if (!prepareEffects()) return;
     const night = document.documentElement.hasAttribute('data-night');
     const now = context.currentTime;
     const source = context.createBufferSource();
@@ -176,11 +194,9 @@ const score = (() => {
     }
   }
 
-  async function toggle() {
-    if (!context) init();
-    await context.resume();
+  function toggle() {
     enabled = !enabled;
-    master.gain.setTargetAtTime(enabled ? .7 : 0, context.currentTime, .015);
+    if (master) master.gain.setTargetAtTime(enabled ? effectsVolume : 0, context.currentTime, .015);
     for (const control of controls) control.setAttribute('aria-pressed', String(enabled));
     syncIntro();
     if (enabled && introStart === null && !document.documentElement.hasAttribute('data-opening')) {
@@ -188,14 +204,9 @@ const score = (() => {
     }
   }
 
-  if (Audio) {
-    for (const control of controls) {
-      control.hidden = false;
-      control.addEventListener('click', () => toggle().catch(() => {
-        // A browser policy may deny audio even after a gesture.
-        for (const item of controls) item.disabled = true;
-      }));
-    }
+  for (const control of controls) {
+    control.hidden = false;
+    control.addEventListener('click', toggle);
   }
   return {
     play, gust, prepareIntro, startIntro, stopIntro,
