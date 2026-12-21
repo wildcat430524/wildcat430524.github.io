@@ -237,7 +237,8 @@ footer a:is(:hover, :focus-visible) .up { translate: 0 -3px; }
   z-index: 5;
 }
 [data-opening] main { overflow-x: clip; }
-[data-opening] .hero { will-change: transform; }
+/* Trim the subpixel seam below the paper edge as the illustration moves. */
+[data-opening] .hero { will-change: transform; clip-path: inset(0 0 2px); }
 [data-opening="pending"] .opening, [data-opening="sleeping"] .opening { background: var(--sheet); }
 [data-opening="exiting"] .opening { pointer-events: none; }
 .opening canvas { display: block; width: 100%; height: 100%; }

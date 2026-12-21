@@ -13,7 +13,6 @@
   const replay = document.querySelector('.replay');
   const coast = document.querySelector('.coast');
   const hero = coast.closest('.hero');
-  const shore = hero.querySelector('.shore');
   const pageSections = document.querySelectorAll('header, main > :not(.hero), footer');
   const rays = document.querySelectorAll('.rays');
   const touch = 3.98, blackout = 4.30, dawn = 4.50;
@@ -1601,7 +1600,7 @@
 
   function leaveCoast(t) {
     const bug = sign(t);
-    const rise = smooth(dawn-.07,dawn+.28,t);
+    const rise = smooth(dawn,dawn+.29,t);
     const fly = smooth(keystroke,signature-.12,t);
     const size = rise*mix(1.50*coastLens(t).unit/scale,1,fly);
     const trail = smooth(keystroke+.09,keystroke+.51,t)-smooth(signature-.09,signature+.24,t);
@@ -1767,24 +1766,23 @@
     const bounds = coast.getBoundingClientRect();
     const ray = document.querySelector('.rays').getBoundingClientRect();
     const px = bounds.width / (mobile ? 1024 : 1983);
-    // The glint just above the lid starts at the centre of the screen.
-    // Store both ends of the dolly in screen pixels, including the hero's
-    // actual bottom edge (which varies with the language and fonts).
-    const [fx,fy] = mobile ? [347,1208] : [1238,526];
-    const lid = mobile ? [280,1197] : [1174,520];
-    const tall = mobile || bounds.bottom < height*.71;
-    if (scenery && home.tall!==tall) scenery.verge = null;
-    const unit = Math.max(px, Math.min(width / (mobile ? 430 : 484), height / 461));
-    const coastZoom = unit / px;
+    // Frame the whole vignette, from the sail to the end of the tail.
+    // A taller browser should gain sky, never a tighter crop on the kitten.
     const artHeight = mobile ? 1536 : 793;
+    const field = mobile ? 896 : mix(1040,1250,smooth(.9,1.44,width/height));
+    const unit = Math.max(px,Math.min(width/field,height/(mobile ? 935 : 748),1.38*Math.max(1,px)));
+    const coastZoom = unit/px;
+    const cx = mobile ? 512 : 1297;
+    const left = Math.max(bounds.width*(1-coastZoom),Math.min(0,bounds.width*.5-cx*unit));
+    // Keep the print on its original paper, including the wavy lower edge.
+    const bottom = mobile ? height*.5+456*unit : height*.55+415*unit;
+    const startBottom = Math.min(bounds.bottom*coastZoom,height*1.01,bottom);
     home = {
-      bottom: bounds.bottom, px, mobile, tall, artHeight, zoom: coastZoom,
-      left: Math.max(width*(1-coastZoom), Math.min(0,width*.5-fx*unit)),
-      base: Math.min(bounds.bottom*coastZoom,height*.5+(artHeight-fy)*unit),
-      lid, paw: mobile ? [391,1348] : [1296,672],
+      bottom: bounds.bottom, px, mobile, artHeight, zoom: coastZoom, left, base: startBottom,
+      lid: mobile ? [280,1197] : [1174,520], paw: mobile ? [391,1348] : [1296,672],
       approach: [
-        [dawn,fx-lid[0],fy-lid[1]], [dawn+.32,28,-43], [dawn+.63,-18,-25],
-        [dawn+.86,-13,-34], [perch,0,0]
+        [dawn,25,-68], [dawn+.32,-39,-96], [dawn+.68,-79,-48],
+        [dawn+.89,-56,-39], [perch,0,0]
       ],
       progressTop: progress.getBoundingClientRect().top,
       clearance: stage.querySelector('.audio').getBoundingClientRect().bottom + 26 * scale,
@@ -1937,7 +1935,12 @@
     const turn = -.32*(1-smooth(blackout,dawn+.23,t));
     const flash = light*(1-smooth(blackout+.035,dawn+.33,t));
     ctx.save();
-    ctx.translate(width*.5,height*.5);
+    // Open the waterline around the glint as it settles onto the wing.
+    const wing = t>=blackout ? sign(t) : null;
+    const drift = smooth(blackout,dawn+.17,t);
+    const x = wing ? mix(width*.5,wing.x,drift) : width*.5;
+    const y = wing ? mix(height*.5,wing.y,drift) : height*.5;
+    ctx.translate(x,y);
     if (t >= blackout) {
       const air = smooth(blackout,blackout+.28,t);
       ctx.save();
@@ -1954,7 +1957,7 @@
       ctx.restore();
       ctx.fillStyle = '#000';
       ctx.globalAlpha = 1-air;
-      ctx.fillRect(-width*.5,-height*.5,width,height);
+      ctx.fillRect(-x,-y,width,height);
       // Broken strokes rather than a solid line across the picture.
       const shimmer = smooth(0,.075,open)*(1-smooth(.15,.68,open));
       if (shimmer) {
@@ -2000,7 +2003,6 @@
   function releaseCoast() {
     hero.style.removeProperty('transform');
     hero.style.removeProperty('transform-origin');
-    shore.style.removeProperty('opacity');
     weather.remove();
     weather.width = weather.height = 0;
     scenery = null;
@@ -2036,7 +2038,6 @@
     // the first paint. A late download can still use the on-demand path.
     await betweenFrames();
     if (print!==scenery || time>=blackout) return;
-    print.verge = cutForeground();
     if (night) print.cone = cutBeam();
     pigment(false,true);
     // Warm a few small wave frames at a time. Keep the same cache if a
@@ -2673,54 +2674,67 @@
     const eyes = home.mobile
       ? (night ? [[370,1118,12,21],[428,1102,20,23]] : [[369,1121,13,25],[428,1103,21,28]])
       : (night ? [[1274,460,12,23],[1327,442,20,26]] : [[1281,451,12,24],[1338,433,20,26]]);
+    // Match the pixel density of the print, even on a high-DPI display.
+    // Keep the blink independent of the slower wave animation.
+    const c = scenery.gaze ??= sheet(136,96).getContext('2d');
+    const left = eyes[0][0]-40, top = eyes[0][1]-60;
+    c.setTransform(1,0,0,1,-left,-top);
+    c.clearRect(left,top,c.canvas.width,c.canvas.height);
     const lift = smooth(keystroke+.31,keystroke+1.17,t);
     for (const [x,y,rx,ry] of eyes) {
       const far = rx < 16;
-      ctx.save();
-      ctx.translate(x,y);
-      ctx.rotate(far ? -.55 : -.39);
+      c.save();
+      c.translate(x,y);
+      c.rotate(far ? -.55 : -.39);
       if (look) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.ellipse(0,0,rx,ry,0,0,tau);
-        ctx.clip();
-        ctx.globalAlpha = smooth(0,.45,look);
-        const cream = wash(-ry,ry*2,night?'#ffdfae':'#ffebc9','#fff3dc');
-        oval(0,0,rx+1,ry+1,cream);
+        c.save();
+        c.beginPath();
+        c.ellipse(0,0,rx,ry,0,0,tau);
+        c.clip();
+        c.globalAlpha = smooth(0,.45,look);
+        c.fillStyle = wash(-ry,ry*2,night?'#ffdfae':'#ffe9c6','#fff1d6');
+        c.fillRect(-rx,-ry,rx*2,ry*2);
         const dx = (far ? -.5 : -9.6) - look*(far ? 4.2 : 1.75);
-        const dy = ry*.42 - look*(6+lift*10);
-        oval(dx,dy,far?7.8:9.8,ry*.57,fur);
-        oval(dx+3,dy-ry*.28,far?1.6:2.2,far?1.8:2.4,'#fff9df');
-        oval(dx-3.7,dy-1,.75,.75,'#ffdea1');
-        ctx.restore();
+        const dy = ry*.44 - look*(5+lift*10);
+        c.fillStyle = fur;
+        c.beginPath();
+        c.ellipse(dx,dy,far?7.8:9.8,ry*.57,0,0,tau);
+        c.fill();
+        c.fillStyle = '#fff6d9';
+        c.beginPath();
+        c.arc(dx+3,dy-ry*.28,far?1.5:2,0,tau);
+        c.fill();
+        c.restore();
       }
       if (shut) {
-        ctx.beginPath();
-        ctx.ellipse(0,0,rx+4,ry+4,0,0,tau);
-        ctx.clip();
-        ctx.fillStyle = fur;
+        c.beginPath();
+        c.ellipse(0,0,rx+4,ry+4,0,0,tau);
+        c.clip();
+        c.fillStyle = fur;
         const a = mix(rx+6,rx*.78,shut);
         const crease = ry*.18;
         const corner = (crease+5)*shut;
-        ctx.beginPath();
-        ctx.rect(-30,-40,60,80);
+        c.beginPath();
+        c.rect(-30,-40,60,80);
         if (shut<1) {
-          ctx.moveTo(-a,corner);
+          c.moveTo(-a,corner);
           for (const side of [-1,1]) {
             const edge = mix(side*(ry+6),crease,shut);
             const x = side*a, y = mix(corner,edge,.56);
-            ctx.bezierCurveTo(x,y,.55*x,edge,0,edge);
-            ctx.bezierCurveTo(-.55*x,edge,-x,y,-x,corner);
+            c.bezierCurveTo(x,y,.55*x,edge,0,edge);
+            c.bezierCurveTo(-.55*x,edge,-x,y,-x,corner);
           }
         }
-        ctx.fill('evenodd');
-        ctx.translate(0,crease+1);
-        ctx.globalAlpha = smooth(.72,.97,shut);
-        ctx.scale(rx*.89,1);
-        fill('M-1 3Q0 -10 1 3Q0 -3 -1 3',night?'#ffe7aa':'#ffefca');
+        c.fill('evenodd');
+        c.translate(0,crease+1);
+        c.globalAlpha = smooth(.72,.97,shut);
+        c.scale(rx*.89,1);
+        c.fillStyle = night?'#ffe7aa':'#ffefca';
+        c.fill(new Path2D('M-1 3Q0 -10 1 3Q0 -3 -1 3'));
       }
-      ctx.restore();
+      c.restore();
     }
+    ctx.drawImage(c.canvas,left,top);
   }
 
   // Pivot the near paw at the wrist. The other three feet stay in the
@@ -2816,7 +2830,7 @@
   // to the untransformed homepage. Every point on the print travels in a
   // straight line. Neither the wrist nor the wing can kick the camera.
   function coastLens(t) {
-    const rest = .37*smooth(blackout-.16,signature-.22,t) + .63*smooth(perch+.34,signature-.22,t);
+    const rest = .18*smooth(blackout-.16,signature-.07,t) + .82*smooth(perch+.53,signature-.07,t);
     const zoom = mix(home.zoom,1,rest);
     const unit = home.px*zoom;
     const left = home.left*(1-rest);
@@ -2834,7 +2848,6 @@
       hero.style.removeProperty('transform');
     }
     if (!scenery) return;
-    shore.style.opacity = smooth(keystroke+.24,keystroke+.84,t);
     animatePrint(t);
     ctx.save();
     ctx.translate(view.left,view.top);
@@ -2843,86 +2856,6 @@
     typeKey(t);
     ctx.restore();
     lantern(t,view);
-    closeFlowers(t,view);
-  }
-
-  // Close flowers pass the lens faster than the hill. Their soft edge
-  // comes from the same corner of this print, including on a tall screen.
-  function cutForeground() {
-    if (home.tall) {
-      const w = home.mobile ? 336 : 274, h = 161;
-      return sheet(w,h,c => {
-        c.filter = 'blur(2.7px)';
-        c.drawImage(coverArt,w-scenery.w,h-scenery.h);
-        c.filter = 'none';
-        const fringe = c.createLinearGradient(0,0,0,30);
-        fringe.addColorStop(0,'#0000');
-        fringe.addColorStop(1,'#000');
-        c.globalCompositeOperation = 'destination-in';
-        c.fillStyle = fringe;
-        c.fillRect(0,0,w,h);
-      });
-    }
-    const w = 386, h = 231;
-    const verge = sheet(w,h,c => {
-      const path = new Path2D();
-      path.moveTo(0,h);
-      for(let x=0; x<w; x+=5) {
-        const y = h*(.81-.68*x/w);
-        const a = 11+seed(.618*x)*33;
-        path.lineTo(x,y);
-        path.quadraticCurveTo(x+a*.23,y-a*.61,x+a*.94,y-a);
-        path.quadraticCurveTo(x+a*.46,y-a*.55,x+5,y+1);
-      }
-      path.lineTo(w,h);
-      c.clip(path);
-      c.drawImage(coverArt,w-scenery.w,h-scenery.h);
-    });
-    return sheet(w,h,c => {
-      c.filter = 'blur(3.9px)';
-      c.drawImage(verge,0,0);
-    });
-  }
-
-  function closeFlowers(t,view) {
-    const clear = smooth(keystroke+.24,signature-.22,t);
-    if (clear===1) return;
-    const layer = scenery.verge ??= cutForeground();
-    const push = .44*pulse(t,perch-.18,.86)+.69*pulse(t,keystroke+.21,.68);
-    if (home.tall) {
-      // Ease the foreground into the paper at the same time as the
-      // scalloped edge. Its top always blends into the meadow above.
-      const near = Math.max(0,height-view.bottom);
-      const r = width*1.37/layer.width;
-      const overlap = Math.min(33*r,view.unit*(home.mobile ? 94 : 62));
-      const bend = .086*seaGust(.58,t-.11);
-      const w = layer.width;
-      ctx.save();
-      ctx.globalAlpha = (1-clear)*(1-.42*smooth(.26,.6,near/height));
-      ctx.translate(width*(.526-.077*push+.066*clear),view.bottom-overlap);
-      ctx.transform(r,0,-bend,1,0,0);
-      // Fit the full feather into the strip above the edge, independently
-      // of how much extra height is needed below it on a tall viewport.
-      ctx.drawImage(layer,0,0,w,32,-w*.5,0,w,overlap+1);
-      ctx.drawImage(layer,0,32,w,layer.height-32,-w*.5,overlap,w,Math.max(r*129,near+3));
-      ctx.restore();
-      return;
-    }
-    const factor = width*.343/layer.width;
-    const rim = Math.min(height,view.bottom);
-    const edge = height*(.143+.066*push-.038*seaGust(.24,t));
-    for(const side of [1,-1]) {
-      const sway = .11*seaGust(side<0 ? .16 : .89,t-.08);
-      const near = edge*(side<0 ? .9 : 1);
-      const size = factor*(side<0 ? 1.12 : 1);
-      const bottom = Math.max(rim+3,rim+size*layer.height*.90-near);
-      ctx.save();
-      ctx.globalAlpha = (1-clear)*smooth(height*.94,height,rim);
-      ctx.translate(side<0 ? 0 : width,bottom);
-      ctx.transform(side*size,0,-sway*size,size,0,0);
-      ctx.drawImage(layer,-layer.width+(.24-side*sway*.64)*layer.height,-layer.height);
-      ctx.restore();
-    }
   }
 
   const taps = [];
@@ -3034,7 +2967,7 @@
     if (t > touch+.11 && t < blackout+.88) pawWindow(t);
     if (!wakeButton.hidden) return;
     const lineIn = t>dawn-.07 ? leaveCoast(t) : 0;
-    revealPage(t < blackout ? 1 : smooth(signature-.22,duration-.09,t));
+    revealPage(t < blackout ? 1 : smooth(signature-.51,duration-.09,t));
     if (t > signature-.59) {
       hero.style.setProperty('--title-in', smooth(signature-.59,signature-.05,t));
       hero.style.setProperty('--line-in', lineIn);
