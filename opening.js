@@ -13,11 +13,11 @@
   const replay = document.querySelector('.replay');
   const coast = document.querySelector('.coast');
   const hero = coast.closest('.hero');
+  const shore = hero.querySelector('.shore');
   const pageSections = document.querySelectorAll('header, main > :not(.hero), footer');
   const rays = document.querySelectorAll('.rays');
   const touch = 3.98, blackout = 4.30, dawn = 4.50;
-  const launch = 5.16, land = 5.94, painted = 7.20, signature = 7.62, duration = 8.28;
-  const gustStart = land+.42, keystroke = gustStart+.24, brushPast = keystroke+.13;
+  const perch = 5.67, keystroke = 6.67, signature = 8.40, duration = 9.00;
   const orbit = t => smooth(2.69, 3.39, t);
   const frontal = t => 1 - Math.cos(Math.PI * .5 * orbit(t));
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -241,47 +241,6 @@
     [  4.17, -35,-125,   1, -41, -75, -43, -44, -23,   0, -11,  -7, -83, -61, -78,  -7,  -8],
     [blackout, -34,-126,   4, -40, -76, -43, -44, -23,   0, -11,  -7, -83, -61, -78,  -7, -14]
   ];
-  // Same joints as the stairs, but a shorter leap across the grass.
-  // Hold the viewer's gaze through the opening star. The raised paw comes
-  // down first, then the hips rock back over the two planted hind feet.
-  const landing = [
-    [1.696, -46,-108,  5,  -29,-62, 28,-43,   -21,  0,  42,  0,  -63,-23,  10, -3,  -14],
-    [1.734, -48,-115,-11,  -29,-66, 28,-45,   -21,  0,  42,  0,  -65,-29,  10, -3,   -4],
-    [1.76,  -51,-109, -7,  -31,-61, 29,-44,   -21,  0,  42,  0,  -72,-18,  10, -3,    1],
-    [1.81,  -61, -82,  3,  -37,-42, 31,-47,   -31, -7,  42,  0,  -72, -3,  10, -3,  -10],
-    [1.856, -64, -65, -4,  -39,-28, 36,-56,   -38,  0,  42,  0,  -72, -3,  10, -3,  -22],
-    [1.91,  -63, -68, -5,  -38,-30, 28,-51,   -38,  0,  42,  0,  -72, -3,  10, -3,  -13],
-    [1.96,  -62, -66, -4,  -37,-29, 34,-54,   -38,  0,  42,  0,  -72, -3,  10, -3,  -17],
-    [2.006, -53, -58,  0,  -32,-23, 29,-34,   -38,  0,  42,  0,  -72, -3,  10, -3,  -20],
-    // Lift the chin before the paws. Unfold one wrist at the crest
-    // while the other is still tucked and the heels are trailing.
-    [2.05,  -48, -91, 12,  -29,-53, 23,-41,   -35,-12,  42,  0,  -64,-23,  12, -6,   -2],
-    [2.105, -55,-114, 14,  -34,-73, 21,-42,   -39,-33,  65, 12,  -67,-50,  38, 12,   15],
-    [2.166, -60,-115,  9,  -39,-71, 23,-46,   -42,-34,  78,  4,  -74,-44,  53, 13,   17],
-    [2.225, -63,-109,  1,  -43,-66, 26,-50,   -56,-29,  82, -8,  -92,-36,  56,  8,    8],
-    [2.302, -65,-106, -7,  -47,-61, 26,-55,   -80,-22,  73,-16, -109,-36,  45,  2,   -2],
-    [2.352, -65,-103,-11,  -47,-58, 22,-61,   -88,-16,  58,-18, -110,-30,  26, -8,   -9],
-    // The rump sails over the shoulders. Fold the hind feet under the
-    // belly and let the leading paw fall in a small arc onto the keys.
-    [2.418, -61, -99,-13,  -41,-56, 20,-72,   -65,-12,  41,-19, -103,-19,  11,-22,  -18],
-    [2.49,  -54, -91,-12,  -33,-51, 22,-80,   -42,-10,  34,-26,  -87, -4,   6,-31,  -24],
-    [2.564, -46, -86, -9,  -24,-48, 29,-80,   -32,-12,  40,-34,  -72,  2,  15,-38,  -28],
-    [2.64,  -39, -82, -5,  -17,-47, 38,-69,   -29, -9,  47,-28,  -62, -4,  20,-34,  -31],
-    [2.679, -41, -69, -1,  -20,-32, 38,-54,   -29,  0,  48,-12,  -62, -4,  19,-22,  -35],
-    [2.727, -42, -56,  4,  -23,-23, 32,-36,   -29,  0,  48,  0,  -62, -4,  19, -7,  -27],
-    [2.767, -40, -59,  6,  -22,-24, 30,-30,   -29,  0,  48,  0,  -62, -4,  19, -3,  -13],
-    // Keep the far paw planted. Only the near paw lifts for the keystroke.
-    [2.856, -30, -87,  7,  -15,-43, 36,-34,   -29,  0,  48,  0,  -62, -4,  19, -3,    7],
-    [2.942, -32, -84, -6,  -16,-44, 38,-35,   -29,  0,  48,  0,  -62, -4,  19, -3,    1],
-    [3.033, -39, -80,-13,  -20,-42, 38,-34,   -29,  0,  48,  0,  -62, -4,  19, -3,  -10],
-    [3.145, -36, -98, -3,  -17,-56, 40,-34,   -25,-14,  48,  0,  -62, -4,  19, -3,  -19],
-    [3.235, -29,-119,  9,  -11,-73, 45,-34,   -24,-26,  48,  0,  -61, -5,  22, -1,   -9],
-    [3.31,  -25,-133,  8,   -6,-84, 51,-32,   -29,-28,  48,  0,  -59, -6,  33,  0,  -12],
-    [3.39,  -24,-139,  1,   -5,-90, 56,-29,   -33,-20,  52, -1,  -59, -6,  49, -1,  -26],
-    [3.46,  -23,-137, -9,   -3,-88, 57,-28,   -34, -1,  52, -2,  -59, -6,  62, -4,  -27],
-    [3.54,  -25,-132,-17,   -4,-85, 57,-28,   -34, -1,  52, -2,  -59, -6,  62, -4,  -23],
-    [3.64,  -26,-131,-19,   -4,-86, 57,-28,   -34, -1,  52, -2,  -59, -6,  62, -4,  -21]
-  ];
   const jumps = [
     {start: .56, end: .98, height: 82},
     {start: 1.12, end: 1.49, height: 93},
@@ -357,22 +316,9 @@
     [4.16,   8,-14,-38, -62, -36], [4.59,12, -6,-26,-38,-17],
     [4.91,   4,-14,-37, -49, -81], [5.24, 7,-13,-30,-53,-44]
   ];
-  const deskSwishes = [
-    [1.66,   6,-31,-86,-116,-132], [1.74,  2,-36,-77,-105,-144],
-    [1.82,  12,-19,-67, -94,-108], [1.91,  9,-19,-70,-122,-159],
-    [2.01, -17,-55,-95,-134,-147], [2.08, -3,-41,-81, -99, -85],
-    [2.16,  14,  0,-41, -86,-114], [2.24, 21, 16, -8, -57,-101],
-    [2.33,  -1, 21, 14, -24, -86], [2.42,-24, -6, 27,  15, -44],
-    [2.53, -33,-29,  4,  34,  27], [2.64,-47,-59,-33,   7,  38],
-    [2.73, -29,-65,-79, -38,   6], [2.836,-11,-48,-84,-110,-138],
-    [2.96,   6,-15,-64,-113,-162], [3.06,  5,-20,-65,-105,-153],
-    [3.18, -11,-48,-80, -88,-113],
-    [3.36, -14,-61,-87, -74, -43], [3.5,-17,-63,-92, -73, -16],
-    [3.64, -16,-63,-90, -71, -22], [3.72,-16,-63,-90, -69, -17]
-  ];
-  function tail(x, y, t, sit, curled, desk = false) {
-    const angles = sample(desk ? deskSwishes : swishes, t);
-    if (desk) angles[4] += 7*seaGust(desk.x+.2,desk.time-.09);
+
+  function tail(x, y, t, sit, curled) {
+    const angles = sample(swishes, t);
     const rest = 1 - smooth(sleeping, -2, t);
     angles[4] += rest * (4 * Math.sin(2.6 * breeze - .8) + 19 * pet);
     const folded = 1 - smooth(-1.45, -.84, t);
@@ -382,8 +328,8 @@
     px -= 10*hook + (portraitCoast.matches ? 11*pulse(t,-1.11,.14) : 0);
     py -= 11*hook;
     let path = `M${px} ${py}`, contour = path;
-    const segment = desk ? mix(26,30,sit) : 30 + 2*folded + 1.4*hook - 4*sit - 5.2*pulse(t,-1.155,.155);
-    const weight = mix(18 + 3.6*folded + 2.6*hook, desk ? 25 : 22, sit);
+    const segment = 30 + 2*folded + 1.4*hook - 4*sit - 5.2*pulse(t,-1.155,.155);
+    const weight = mix(18 + 3.6*folded + 2.6*hook, 22, sit);
     const bristles = new Path2D(), cuts = new Path2D();
     let ax = px, ay = py;
     for (const [i,angle] of angles.entries()) {
@@ -421,9 +367,7 @@
     }
     path += `L${px} ${py}`;
     contour += `L${px} ${py}`;
-    const cream = night && desk
-      ? wash(Math.min(y-54,py),Math.max(66,y-py+16),'#c8eaffce','#7099c344')
-      : night ? '#afd6f5' : '#ffe9c7';
+    const cream = night ? '#afd6f5' : '#ffe9c7';
     if (night || curled) line(contour, cream, weight + (night ? 1.85 : 1.18));
     line(path, ink, weight);
     if (t < -.31) {
@@ -474,14 +418,14 @@
     ctx.restore();
   }
 
-  function leg(x, y, px, py, rear, far, sit, air, t, desk) {
+  function leg(x, y, px, py, rear, far, sit, air, t) {
     const close = 1 - smooth(-.59, -.27, t);
     const bow = smooth(-1.44, -1.04, t) - smooth(-.7, -.35, t);
     if (rear && t < -.56) {
       if (t > -1.45) hindleg(x, y, px, py, far, bow);
       return;
     }
-    const shade = night ? '#141f39' : desk ? '#352c26' : '#302c2c';
+    const shade = night ? '#141f39' : '#302c2c';
     const color = far ? shade : ink;
     const up = Math.max(air, smooth(0, 19, -py)) * (1 - sit);
     // Show the second shoulder just below the first in the side view.
@@ -495,7 +439,7 @@
     // Knees point forward, elbows back. Draw the hock separately from the
     // toes so the leg can fold without shortening the sole against the stone.
     const wrist = rear ? bow : close;
-    let kx = mix(x + dx*.43 + (rear ? -23 : 17) * fold * (1 - pounce), x + (rear ? -12 : 7), wrist);
+    const kx = mix(x + dx*.43 + (rear ? -23 : 17) * fold * (1 - pounce), x + (rear ? -12 : 7), wrist);
     let ky = mix(y + dy*.48 + (rear ? -6 : 4) * fold + (39 - 13*air) * scoop, y + (rear ? 32 : 12), wrist);
     let wx = mix(px + (rear ? 17 * fold : 5 + 8 * reach), px + (rear ? 12 : 16), wrist);
     let wy = mix(py - 15 - (rear ? 9 * fold : 1) + 10 * reach + (22 - 7 * air) * scoop, py - (rear ? 22 : 11), wrist);
@@ -512,66 +456,27 @@
       wx = mix(wx, px - 14 * Math.cos(angle), kick);
       wy = mix(wy, py - 10 - 14 * Math.sin(angle), kick);
     }
-    // The elbows stay back while the wrists roll forward onto the keys.
-    const typing = desk && !rear ? smooth(3.09,3.46,t) : 0;
-    if (typing) {
-      kx = mix(kx,x-(far ? 10 : 1),typing);
-      ky = mix(ky,py-39,typing);
-      wx = mix(wx,px+16,typing);
-      wy = mix(wy,py-16,typing);
-    }
     const ax = x + (rear ? 9*bow : 0);
     const ay = y + (rear ? -6*bow : close * (16 - 7*bow));
     const legPath = `M${ax} ${ay} Q${kx} ${ky} ${(kx + wx) / 2} ${(ky + wy) / 2}
       Q${wx} ${wy} ${px} ${py - 10}`;
     const radius = 13 - 2 * up + close * (1 + 2*up) + 3 * pounce;
     const pad = 10 + 2 * pounce;
-    const weight = 20 + 3 * bow * rear + (desk ? sit*4 : 0) + 3*typing;
+    const weight = 20 + 3 * bow * rear;
     const thigh = rear && `M${x} ${y} Q${(x + kx) / 2} ${(y + ky) / 2}
         ${(x + 2 * kx + wx) / 4} ${(y + 2 * ky + wy) / 4}`;
     if (night) {
       ctx.save();
-      // The far paws are in the shadow of the body, out of the moonlight.
-      ctx.globalAlpha *= (1-typing)*(desk ? (far ? .24 : .42) + .16*air : 1);
-      const rim = desk ? 1 : 1.4;
-      // Fade the moonlit edge into the flank where the knee folds in.
-      let edge = '#99cbed';
-      if (desk && rear && !far) {
-        edge = ctx.createLinearGradient(ax,ay,px,py-10);
-        edge.addColorStop(.32,'#99cbed00');
-        edge.addColorStop(.71,'#99cbed');
-      }
-      if (desk && thigh) line(thigh, edge, 30);
-      if (far || rear || !close) line(legPath, edge, weight + (desk ? 2 : 3));
-      oval(px, py - 10, radius + rim, pad + rim, '#99cbed', angle);
+      if (far || rear || !close) line(legPath, '#99cbed', weight + 3);
+      oval(px, py - 10, radius + 1.4, pad + 1.4, '#99cbed', angle);
       ctx.restore();
     }
     line(legPath, color, weight);
-    if (desk && !rear) {
-      ctx.save();
-      ctx.globalAlpha = .24+.47*sit;
-      const edge = night ? '#ffda91' : '#ffe9c5';
-      ctx.translate(-.39*weight, -3-3*typing);
-      const edgeLight = ctx.createLinearGradient(ax,ay,px,py);
-      edgeLight.addColorStop(0,edge+'00');
-      edgeLight.addColorStop(.42,edge+'55');
-      edgeLight.addColorStop(.73,edge);
-      edgeLight.addColorStop(1,edge+'00');
-      line(legPath,edgeLight,.88+(night ? 1.42 : .68)*typing);
-      ctx.restore();
-    }
     if (thigh) line(thigh, color, 28);
     ctx.save();
     ctx.translate(px, py - 10);
     ctx.rotate(angle);
     oval(0, 0, radius, pad, color);
-    if (desk && !rear) {
-      ctx.save();
-      ctx.globalAlpha = (.69+.23*sit)*(1-pounce);
-      const rim = night?'#ffdf9a':'#ffdfad';
-      fill('M-11 6Q-18 -7 -1 -10Q-16 -6 -11 6M-5 9Q-9 1 -3 -2Q-8 2 -5 9M1 9Q-1 6 3 1Q0 6 1 9',rim);
-      ctx.restore();
-    }
     if (close && (!far || rear)) {
       ctx.save();
       ctx.globalAlpha *= close;
@@ -587,7 +492,7 @@
         oval(-6, -5, 6, 6, color);
         oval(-8, 2, 6, 6, color);
         line('M-13 0 q2 -2 5 -1 M-11 5 q2 -2 4 -1', '#ffe7c8', 1.35);
-      } else if (t > 2.8 && !desk) {
+      } else if (t > 2.8) {
         ctx.globalAlpha *= smooth(2.8, 3.02, t) * .8;
         line('M-10 6Q-11 2 -7 0M-5 9Q-7 5 -3 3', night ? '#bde1ff' : '#ffe7c8', .9);
       }
@@ -597,7 +502,7 @@
 
   // Tuck the hind leg into the flank, then straighten it under the high
   // arch of the back. The pale cuts follow the knee, never the camera.
-  function body(sx, sy, hx, hy, sit, t, desk) {
+  function body(sx, sy, hx, hy, sit, t) {
     const tucked = 1 - smooth(-1.44, -1.04, t);
     const bow = smooth(-1.44, -1.04, t) - smooth(-.7, -.35, t);
     const a = {x: sx+13, y: sy-37-13*tucked+10*bow};
@@ -609,15 +514,14 @@
       Q${hx + 40 + 14*tucked - 19*bow} ${hy + 32 + 6*tucked + 6*bow} ${hx + 5-15*bow} ${hy + 32 + 4*tucked + 4*bow}`;
     const cx = sx - 12 - 18*tucked, cy = sy + 17 + 32*tucked + 17*bow;
     const lx = hx + 5-15*bow, ly = hy + 32 + 4*tucked + 4*bow;
-    const c1x = mix(lx + (cx - lx) * 2 / 3 + 17*bow, desk ? sx-20 : hx-46, sit);
-    const c1y = mix(ly + (cy - ly) * 2 / 3+21*bow + (desk ? 10 : 0), ly + 4, sit);
-    const c2x = mix(desk ? sx - 32 : sx - 27 + (cx - sx + 27) * 2 / 3+6*bow, sx - 31, sit);
-    const c2y = mix(desk ? sy + 24 : sy + (cy - sy) * 2 / 3+6*bow, sy + (desk ? 61 : 37), sit);
+    const c1x = mix(lx + (cx - lx) * 2 / 3 + 17*bow, hx-46, sit);
+    const c1y = mix(ly + (cy - ly) * 2 / 3+21*bow, ly + 4, sit);
+    const c2x = mix(sx - 27 + (cx - sx + 27) * 2 / 3+6*bow, sx - 31, sit);
+    const c2y = mix(sy + (cy - sy) * 2 / 3+6*bow, sy + 37, sit);
     const outline = back + `L${lx} ${ly} C${c1x} ${c1y} ${c2x} ${c2y} ${sx - 27} ${sy}Z`;
     fill(outline, ink);
     if (night) {
-      const edge = desk ? wash(hy-35,62,'#c2e6ffc9','#78aacc40') : '#a9def3';
-      line(desk ? outline : back, edge, 1.5);
+      line(back,'#a9def3',1.5);
     }
     if (t < -.36) {
       ctx.save();
@@ -723,7 +627,7 @@
     }
     ctx.restore();
   }
-  function scarf(x, y, angle, t, sit, desk) {
+  function scarf(x, y, angle, t, sit) {
     // The knot is bound to the head. The two loose ends lag behind the jump.
     ctx.save();
     ctx.translate(x, y);
@@ -735,48 +639,37 @@
     ctx.scale(1-.22*stretch-.18*rub,1-.075*stretch-.22*rub);
     const f = folded;
     const red = pigment(true);
-    if (desk) {
-      const {left,top,cloth,knotX,knotY} = scenery.silk;
-      const scale = home.px/home.r;
-      // Keep the knot free of the forelegs. Spread the two folds to the
-      // dimensions of the print as the kitten sits up.
-      const spread = smooth(3.05,3.48,t);
-      ctx.rotate(mix(16,21,spread)*rad);
-      ctx.scale(scale*mix(.87,1,spread),scale*mix(.69,1,spread));
-      ctx.drawImage(cloth,left-knotX,top-knotY-56);
-    } else {
-      // The ends lag the knot by different amounts.
-      const then = sample(drawings, t - .075);
-      const before = sample(drawings, t - .145);
-      const ripple = mix((Math.sin(t * 12 - .7) * .36 + (then[1] - y + 34) / 76) * (1 - sit), .25 * Math.sin(3 * breeze), folded);
-      const tip = mix((Math.sin(t * 12 - 2.2) * .52 + (before[1] - y + 34) / 100) * (1 - sit), .35 * Math.sin(3 * breeze - 1), folded);
-      const long = mix(110,109,sit) - 31*f;
-      const lift = f * (2.4 * Math.sin(3*breeze) - 6 * pulse(t,-1.19,.24));
-      const lower = `M-2 2 C${23-3*f} ${-6+8*ripple+7*f} ${43-8*f} ${11+8*tip-39*f-sit*15} ${long-41+19*f+7*sit} ${15+14*tip-42*f-sit*4}
-        C${long-33+43*f+8*sit} ${18+9*tip-48*f-12*sit} ${long-31+40*f+19*sit} ${22+12*tip-37*f-17*sit} ${long-22+38*f+21*sit} ${25+13*tip-45*f-lift+19*rub}
-        C${long-48+54*f+24*sit} ${15+11*tip-29*f+8*rub} ${65+2*f} ${33+13*ripple+8*sit-54*f} ${32+19*f} ${15+13*ripple-24*f}
-        Q${20+4*f} ${5+9*ripple+3*f} 0 4Z`;
-      const upper = `M-4 3 C${19-15*f} ${-25+14*ripple+19*f} ${28-33*f} ${-6+10*ripple-30*f} ${43-21*f} ${-8+9*ripple-38*f}
-        C${long-48+18*f} ${-32+12*tip-18*sit-26*f} ${long-33+17*f} ${-28+20*tip+8*sit-8*f} ${long} ${-15+20*tip-32*f+lift-7*sit}
-        C${long-31+18*f} ${-20+20*tip-14*f} ${long-32} ${13+12*ripple-58*f} ${long-62+19*f} ${6+10*ripple-34*f}
-        Q${26-8*f} ${-5+8*ripple+8*f} 0 3Z`;
-      const blush = ctx.createLinearGradient(0,0,61,-19);
-      blush.addColorStop(0, '#762009a6');
-      blush.addColorStop(.29, '#a8250940');
-      blush.addColorStop(.6,'#ff90111c');
-      blush.addColorStop(1, '#ffc21900');
-      for (const ribbon of [lower,upper]) {
-        line(ribbon,'#81250c',.86);
-        fill(ribbon,red);
-        fill(ribbon,blush);
-      }
-      ctx.save();
-      ctx.clip(new Path2D(upper+lower));
-      ctx.globalAlpha = f;
-      fill('M-3 1Q10 -10 13 -24Q10 -6 -3 4M6 0Q26 -2 33 -16Q24 -1 6 1M39 -31Q52 -45 66 -43Q47 -44 39 -31', '#a42708');
-      fill('M6 -28Q17 -46 32 -47Q19 -45 6 -28M44 -24L52 -26L48 -24M16 -38L22 -42L20 -40Z','#ff9830');
-      ctx.restore();
+    // The ends lag the knot by different amounts.
+    const then = sample(drawings, t - .075);
+    const before = sample(drawings, t - .145);
+    const ripple = mix((Math.sin(t * 12 - .7) * .36 + (then[1] - y + 34) / 76) * (1 - sit), .25 * Math.sin(3 * breeze), folded);
+    const tip = mix((Math.sin(t * 12 - 2.2) * .52 + (before[1] - y + 34) / 100) * (1 - sit), .35 * Math.sin(3 * breeze - 1), folded);
+    const long = mix(110,109,sit) - 31*f;
+    const lift = f * (2.4 * Math.sin(3*breeze) - 6 * pulse(t,-1.19,.24));
+    const lower = `M-2 2 C${23-3*f} ${-6+8*ripple+7*f} ${43-8*f} ${11+8*tip-39*f-sit*15} ${long-41+19*f+7*sit} ${15+14*tip-42*f-sit*4}
+      C${long-33+43*f+8*sit} ${18+9*tip-48*f-12*sit} ${long-31+40*f+19*sit} ${22+12*tip-37*f-17*sit} ${long-22+38*f+21*sit} ${25+13*tip-45*f-lift+19*rub}
+      C${long-48+54*f+24*sit} ${15+11*tip-29*f+8*rub} ${65+2*f} ${33+13*ripple+8*sit-54*f} ${32+19*f} ${15+13*ripple-24*f}
+      Q${20+4*f} ${5+9*ripple+3*f} 0 4Z`;
+    const upper = `M-4 3 C${19-15*f} ${-25+14*ripple+19*f} ${28-33*f} ${-6+10*ripple-30*f} ${43-21*f} ${-8+9*ripple-38*f}
+      C${long-48+18*f} ${-32+12*tip-18*sit-26*f} ${long-33+17*f} ${-28+20*tip+8*sit-8*f} ${long} ${-15+20*tip-32*f+lift-7*sit}
+      C${long-31+18*f} ${-20+20*tip-14*f} ${long-32} ${13+12*ripple-58*f} ${long-62+19*f} ${6+10*ripple-34*f}
+      Q${26-8*f} ${-5+8*ripple+8*f} 0 3Z`;
+    const blush = ctx.createLinearGradient(0,0,61,-19);
+    blush.addColorStop(0, '#762009a6');
+    blush.addColorStop(.29, '#a8250940');
+    blush.addColorStop(.6,'#ff90111c');
+    blush.addColorStop(1, '#ffc21900');
+    for (const ribbon of [lower,upper]) {
+      line(ribbon,'#81250c',.86);
+      fill(ribbon,red);
+      fill(ribbon,blush);
     }
+    ctx.save();
+    ctx.clip(new Path2D(upper+lower));
+    ctx.globalAlpha = f;
+    fill('M-3 1Q10 -10 13 -24Q10 -6 -3 4M6 0Q26 -2 33 -16Q24 -1 6 1M39 -31Q52 -45 66 -43Q47 -44 39 -31', '#a42708');
+    fill('M6 -28Q17 -46 32 -47Q19 -45 6 -28M44 -24L52 -26L48 -24M16 -38L22 -42L20 -40Z','#ff9830');
+    ctx.restore();
     ctx.restore();
     ctx.scale(1-.17*f,1-.17*f);
     const knot = 'M-11 -3C-11 -9 -3 -12 2 -5C11 -8 15 8 6 9Q2 10 -1 6Q-8 4 -11 -3Z';
@@ -819,58 +712,30 @@
     [4.55, -43,-70, 44,-70], [4.72,-48,-63, 47,-64], [4.95,-44,-72, 44,-71]
   ];
 
-  // Listen with one ear, then sweep both back into the breeze. The ear
-  // nearest us lags the chin on landing before flicking back up.
-  const deskEars = [
-    [1.66,-44,-71, 43,-68], [1.717,-46,-66, 41,-72],
-    [1.744,-41,-72, 50,-57], [1.792,-42,-69, 39,-67],
-    [1.86,-47,-60, 44,-62], [1.925,-44,-66, 47,-60],
-    [2.01,-48,-58, 50,-54], [2.104,-34,-63, 52,-51],
-    [2.183,-32,-66, 47,-55], [2.32,-39,-69, 38,-65],
-    [2.42,-42,-65, 36,-69], [2.58,-40,-66, 42,-63],
-    [2.682,-47,-57, 47,-56], [2.742,-51,-51, 52,-50],
-    [2.836,-39,-72, 44,-61], [2.914,-45,-64, 34,-72],
-    [3.02,-46,-60, 45,-62], [3.12,-39,-68, 49,-55],
-    [3.22,-45,-67, 40,-71], [3.36,-44,-70, 43,-66]
-  ];
-
   function blink(t, shut, open, release) {
     return smooth(shut - .037, shut, t) - smooth(open, open + release, t);
   }
 
-  // One blink spans both drawings. The lids meet before the wind crosses
-  // the far eye and lift on the other side of the same band of light.
-  const windBlink = t => smooth(brushPast-.086,brushPast-.025,t)
-    - smooth(brushPast+.057,brushPast+.206,t);
-
-  function face(x, y, tilt, wind, t, target, desk) {
+  function face(x, y, tilt, wind, t, target) {
     const doze = 1 - smooth(-2.22, -1.85, t);
     const close = 1 - smooth(-.54, 0, t);
     const stretch = smooth(-1.43, -1.08, t) - smooth(-.79, -.5, t);
     const rubbing = smooth(-2.08,-1.87,t) - smooth(-1.54,-1.32,t);
-    const front = desk ? 1 - smooth(1.735,1.826,t) : frontal(t);
-    const reading = desk ? smooth(3.25, 3.54, t) : 0;
-    const rest = desk ? desk.rest : 0;
+    const front = frontal(t);
     const glance = smooth(2.77, 3.22, t) - smooth(3.46, 3.66, t);
-    const turn = smooth(-.10, .145, t) - .39 * pulse(t, 1.275, .155) + .31*pulse(t,2.79,.32) + .32 * reading - 1.22 * front + 1.16 * stretch + .23 * close;
+    const turn = smooth(-.10, .145, t) - .39 * pulse(t, 1.275, .155) + .31*pulse(t,2.79,.32) - 1.22 * front + 1.16 * stretch + .23 * close;
     const bounce = .68 * pulse(t, 1.048, .076) + .85 * pulse(t, 1.56, .089) + pulse(t, 2.727, .103);
     const rush = pulse(t, .69, .18) + pulse(t, 1.21, .14) + pulse(t, 2.18, .23);
-    const stalk = (desk ? .69 : 1) * (smooth(1.74, 1.83, t) - smooth(1.99, 2.07, t));
+    const stalk = smooth(1.74, 1.83, t) - smooth(1.99, 2.07, t);
     const r = tilt * rad;
-    const sx = 1 - .068*reading + .078*front + .088 * bounce - .032 * rush + .025 * close - .18*stretch;
-    const sy = 1 - .10*reading + .033*front - .135 * bounce + .032 * rush - .18 * stretch;
+    const sx = 1 + .078*front + .088 * bounce - .032 * rush + .025 * close - .18*stretch;
+    const sy = 1 + .033*front - .135 * bounce + .032 * rush - .18 * stretch;
     const cream = night ? '#ffefc3' : '#ffedce';
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(r);
     ctx.scale(sx, sy);
-    let [lx, ly, rx, ry] = sample(desk ? deskEars : ears, t);
-    // The ear tips and the arch behind them coincide with the portrait
-    // as the chin comes down. The moonlit outline is a little wider.
-    lx = mix(lx,home.mobile ? -56 : -47,reading);
-    ly = mix(ly,night ? -79 : -83,reading);
-    rx = mix(rx,(home.mobile ? -6 : -1) - (night ? 5 : 0),reading);
-    ry = mix(ry,night && !home.mobile ? -82 : -80,reading);
+    let [lx, ly, rx, ry] = sample(ears, t);
     if (doze) {
       const twitch = doze * (pulse(breeze % 4.7, 3.5, .16) + pet * .7);
       lx -= 6 * twitch;
@@ -883,26 +748,26 @@
     const w = 1 - close;
     const ex = lx, ey = ly;
     const fx = rx + 3 * stretch, fy = ry - 9*stretch;
-    const rim = night && desk ? '#ffe2b7' : night ? '#bddff7' : '#ffe7be';
+    const rim = night ? '#bddff7' : '#ffe7be';
     const left = -48 - 6*w;
-    const right = 44 + 10*w + (night ? 6 : 3)*reading;
-    const crown = -40 - 5*w - 2*front - 9*reading;
-    const temple = -24 - (night ? 14 : 11)*reading;
+    const right = 44 + 10*w;
+    const crown = -40 - 5*w - 2*front;
+    const temple = -24;
     const cheek = 39 + w - 2*front;
     const a = left + 3, b = -21 + w * 7;
-    const c = -11 + 25*w - 25*reading, d = right - 8 - 22*reading;
+    const c = -11 + 25*w, d = right - 8;
     const outer = `M${a + 16*stretch} -5 C${ex - 6 - 9*stretch} ${ey + 25} ${ex - 7} ${ey + 2 - 12*stretch} ${ex} ${ey - 12*stretch}
-      C${ex + 6 + 6*reading} ${ey - 2 - 12*stretch} ${b+5+20*stretch} ${-37-9*stretch-10*reading} ${b+12+21*stretch} -28 L-21 -5Z`;
+      C${ex + 6} ${ey - 2 - 12*stretch} ${b+5+20*stretch} ${-37-9*stretch} ${b+12+21*stretch} -28 L-21 -5Z`;
     const inner = `M${c-4+6*stretch} -24 C${c-1+11*stretch} ${-44+7*stretch} ${fx-7} ${fy-1} ${fx} ${fy}
-      C${fx+8+5*reading} ${fy} ${d+2+8*stretch+17*reading} ${-32-13*reading} ${d+4+4*stretch+12*reading} -13 L7 -10Z`;
+      C${fx+8} ${fy} ${d+2+8*stretch} -32 ${d+4+4*stretch} -13 L7 -10Z`;
     const outline = `M${left} 1 C${left+.8} -21 -29 ${crown} -4 ${crown}
       C22 ${crown} ${right-2} ${temple} ${right} -2 C${right+3} 24 24 ${cheek} -4 ${cheek}
       C-30 ${cheek} ${left-2} 21 ${left} 1Z`;
-    const knot = 42 + 2*close + 6*rubbing + 6*stretch - 9*front + 14*reading;
-    const knotY = 37 - 23*close - 26*doze + rubbing - 22*stretch - 5*front - 3*reading;
-    const band = `M${-19+28*close} ${29-15*close+19*reading}
-      C${-5+33*close} ${47-21*close+15*reading} 31 ${43+close+14*reading} ${right-4} ${22+16*reading}
-      Q${right+4} ${7+25*reading} ${knot} ${knotY}`;
+    const knot = 42 + 2*close + 6*rubbing + 6*stretch - 9*front;
+    const knotY = 37 - 23*close - 26*doze + rubbing - 22*stretch - 5*front;
+    const band = `M${-19+28*close} ${29-15*close}
+      C${-5+33*close} ${47-21*close} 31 ${43+close} ${right-4} 22
+      Q${right+4} 7 ${knot} ${knotY}`;
     if (front) {
       ctx.save();
       ctx.globalAlpha = front;
@@ -915,21 +780,9 @@
     line(band, pigment(true), 10.7);
     line(band, '#b8370d', .65);
     if (night) {
-      // Moonlight catches the crown. The screen lights the near cheek
-      // as the kitten comes down, leaving the underside in shadow.
-      const edge = desk ? wash(-56,86,'#c9eaff','#78a3cc29') : rim;
-      line(outer, edge, 2.1);
-      line(inner, edge, 2.1);
-      line(outline, edge, 2.1);
-      if (desk && t>2.35) {
-        const light = ctx.createRadialGradient(-39,26,4,-39,26,56);
-        light.addColorStop(0,'#ffdd98');
-        light.addColorStop(1,'#ffce7900');
-        ctx.save();
-        ctx.globalAlpha *= smooth(2.35,2.67,t);
-        line(outline,light,2.2);
-        ctx.restore();
-      }
+      line(outer, rim, 2.1);
+      line(inner, rim, 2.1);
+      line(outline, rim, 2.1);
     }
     fill(outer, ink);
     fill(inner, ink);
@@ -975,11 +828,10 @@
     // inside the whites, and a closing lid masks the iris instead of scaling it.
     const gaze = Math.atan2(target.y - y, target.x - x) - r;
     // First a drowsy glance, then keep the wing in sight through the head tilt.
-    const watch = desk ? smooth(1.726,1.753,t) * (.87 - .12*stalk)
-      : .40 * pulse(t, -2.03, .22) + .46 * smooth(-.67, -.47, t)
+    const watch = .40 * pulse(t, -2.03, .22) + .46 * smooth(-.67, -.47, t)
         + .54 * smooth(-.32, -.12, t) - smooth(2.98, 3.16, t);
     const alert = pulse(t, .135, .21) + pulse(t, 1.67, .10) + pulse(t, 2.30, .16);
-    const look = 1 + .10 * alert + .068 * glance + .085 * front - .24 * reading;
+    const look = 1 + .10 * alert + .068 * glance + .085 * front;
     const pupil = .585 + .10 * alert + .14 * stalk + (.065 + .075*pulse(t,3.52,.19)) * front - .045*rubbing;
     function eye(cx, cy, width, height, farSide) {
       const lag = farSide ? .014 : 0;
@@ -991,13 +843,12 @@
       const shut = t < 0 ? 1 - peek - .56 * lift - .44 * smooth(-.51, -.27, t)
         : blink(t - lag, 1.535, 1.554, .061)
         + blink(t, 2.693, 2.748, .073)
-        + (desk ? .20*pulse(t,2.007,.044) + windBlink(desk.time)
-          : blink(t, 3.10, 3.119, .061) + blink(t, 4.034, 4.123, .095));
+        + blink(t, 3.10, 3.119, .061) + blink(t, 4.034, 4.123, .095);
       const op = 1 - shut;
       const sleepy = smooth(-1.98,-1.82,t) - smooth(-1.60,-1.45,t);
-      const dx = (mix(Math.cos(gaze)*watch,farSide ? .64 : -1.31,reading) + sleepy*1.17) * width*.305
+      const dx = (Math.cos(gaze)*watch + sleepy*1.17) * width*.305
         + front * (farSide ? 1 : -1) * 1.16;
-      const dy = (mix(Math.sin(gaze)*watch,1.64,reading) + sleepy*1.31) * height*.28 + front;
+      const dy = (Math.sin(gaze)*watch + sleepy*1.31) * height*.28 + front;
       ctx.save();
       ctx.translate(cx, cy);
       if (!farSide && rubbing) ctx.globalAlpha *= 1-smooth(-1.92,-1.81,t)+smooth(-1.51,-1.4,t);
@@ -1028,8 +879,8 @@
         ctx.fillStyle = cream;
         ctx.fill(lids);
         ctx.clip(lids);
-        oval(dx, dy, width * (pupil-.075*reading), height * (.695 + .08 * alert + .09 * stalk + .026 * front-.151*reading), ink);
-        const catchlight = 2.08 - .83*close - .25*front - 1.12*reading;
+        oval(dx, dy, width * pupil, height * (.695 + .08 * alert + .09 * stalk + .026 * front), ink);
+        const catchlight = 2.08 - .83*close - .25*front;
         oval(dx + width * .235, dy - height * .305, catchlight, catchlight, cream);
         if (shut > 0) {
           ctx.strokeStyle = cream;
@@ -1040,19 +891,19 @@
       ctx.restore();
     }
     // Open out the far cheek until both eyes face the viewer.
-    const farX = mix(-23 - 11 * turn - 2.2*rubbing, -36, stretch) - (home.mobile?6:3.5)*reading;
+    const farX = mix(-23 - 11 * turn - 2.2*rubbing, -36, stretch);
     const nearX = mix(17 - 14 * turn - 4*close, -10, stretch);
-    eye(farX, -1 + (home.mobile?10:8)*reading + front + 6*close - 19*stretch,
+    eye(farX, -1 + front + 6*close - 19*stretch,
       mix(14 - 3 * turn, 15.7, front) * look - 1.65*close + stretch - 2.8*rubbing,
       (17 + front) * look - 5*close, true);
-    eye(nearX - (home.mobile?10:8.5)*reading, (home.mobile?10:8)*reading + 5*close - 9*stretch,
+    eye(nearX, 5*close - 9*stretch,
       (15+.7*front) * look - 2.65*close + 2*stretch, 18 * look - 5*close, false);
-    const nose = mix(-4 - 15 * turn + .7*front - 3*close, -35, stretch)-6.5*reading;
-    const noseY = 12 + 13*reading + 5*close + 2*rubbing - 19*stretch;
+    const nose = mix(-4 - 15 * turn + .7*front - 3*close, -35, stretch);
+    const noseY = 12 + 5*close + 2*rubbing - 19*stretch;
     ctx.save();
     ctx.translate(nose, noseY);
     ctx.rotate(.27*stretch);
-    const tip = 1 - .26 * smooth(-.47, 0, t) + .39 * front + .52*reading;
+    const tip = 1 - .26 * smooth(-.47, 0, t) + .39 * front;
     ctx.scale(tip, tip);
     fill('M-3.4 0q2-1.45 6.4-.58q1.4.38.55 1.25l-2.94 3.18q-.5.6-1.31-.32l-2.8-2.37q-.85-.76.10-1.16Z', cream);
     ctx.restore();
@@ -1066,43 +917,30 @@
         const opened = smooth(-.71,-.53,t);
         const root = left ? -41 - 5*stretch : mix(9-1.5*n-14*stretch,29-3*n,opened);
         const height = (left ? 9 - 7*doze - 12*stretch : 17 - 8*stretch) + 3.4*n;
-        const x0 = mix(side*(46-10*front),root,close)-(left?2:45)*reading;
-        const y0 = mix(13 + n*5, height, close) + (left ? 3 : 9)*reading;
-        const dx = side * (mix(17+21*front, left ? 25 + 6*n*stretch : 27-3*n+8*stretch-6*opened, close)+(left?18:24)*reading);
-        const end = y0 + n*(5 + 2*close + 3*stretch) + (rush - stalk)*2 + close + (left ? -8 : 8)*stretch
-          - (desk ? 3.8*seaGust(desk.x,desk.time-.025*n) : 0);
+        const x0 = mix(side*(46-10*front),root,close);
+        const y0 = mix(13 + n*5, height, close);
+        const dx = side * mix(17+21*front, left ? 25 + 6*n*stretch : 27-3*n+8*stretch-6*opened, close);
+        const end = y0 + n*(5 + 2*close + 3*stretch) + (rush - stalk)*2 + close + (left ? -8 : 8)*stretch;
         const taper = 1.25 - .52*close;
-        const control = y0+n*5-3.6*close - (left ? 7 : -2)*stretch - 4*reading;
+        const control = y0+n*5-3.6*close - (left ? 7 : -2)*stretch;
         whiskers.moveTo(x0, y0);
         whiskers.quadraticCurveTo(x0+dx*.55, control-taper, x0+dx, end);
         whiskers.quadraticCurveTo(x0+dx*.55, control+taper, x0, y0+.17);
       }
       ctx.fillStyle = night ? cream : ink;
       ctx.fill(whiskers);
-      if (reading && !night) {
-        ctx.save();
-        ctx.globalAlpha *= reading;
-        ctx.fillStyle = cream;
-        ctx.fill(whiskers);
-        ctx.restore();
-      }
-      if (front || desk || (close && (side > 0 || !doze))) {
+      if (front || (close && (side > 0 || !doze))) {
         ctx.clip(new Path2D(outline));
         ctx.fillStyle = cream;
-        ctx.globalAlpha *= desk ? .96 : close + front;
+        ctx.globalAlpha *= close + front;
         ctx.fill(whiskers);
       }
       ctx.restore();
     }
     ctx.restore();
-    let kx = x + knot * sx * Math.cos(r) - knotY * sy * Math.sin(r);
-    let ky = y + knot * sx * Math.sin(r) + knotY * sy * Math.cos(r);
-    if (rest) {
-      const {knotX,knotY} = scenery.silk;
-      kx = mix(kx, (knotX*home.px-home.x)/home.r, rest);
-      ky = mix(ky, (home.bottom-home.y+(knotY-scenery.h)*home.px)/home.r, rest);
-    }
-    scarf(kx,ky,wind,t,front || reading,desk);
+    const kx = x + knot * sx * Math.cos(r) - knotY * sy * Math.sin(r);
+    const ky = y + knot * sx * Math.sin(r) + knotY * sy * Math.cos(r);
+    scarf(kx,ky,wind,t,front);
   }
 
   // Keep the same ink all the way to the tips. The wrist disappears
@@ -1205,11 +1043,10 @@
     ctx.restore();
   }
 
-  function kitten(pose, t, target, lift, desk = false) {
+  function kitten(pose, t, target, lift) {
     const [x, y, angle, sx, sy, hx, hy, fx, fy, bx, by, f2x, f2y, b2x, b2y, wind] = pose;
-    const sit = desk ? smooth(2.88, 3.46, t) : orbit(t);
-    const facing = desk ? 0 : sit;
-    const reaching = !desk && t > 3.50;
+    const sit = orbit(t);
+    const reaching = t > 3.50;
     const contact = 1 - smooth(0, 12, lift);
     if (contact) {
       ctx.save();
@@ -1226,35 +1063,24 @@
     }
     // Change the layer only once the tip has cleared the rear paw.
     const curled = t < -1.24;
-    if (!curled) tail(hx, hy, t, sit, false, desk);
+    if (!curled) tail(hx, hy, t, sit, false);
     const air = smooth(0, 32, lift);
     const close = 1 - smooth(-.55, -.28, t);
-    leg(hx, hy, b2x, b2y, true, true, sit, air, t, desk);
+    leg(hx, hy, b2x, b2y, true, true, sit, air, t);
     const rub = t < -.56;
     if (rub) foreleg(sx, sy, f2x, f2y, true, t);
-    else if (desk || t <= 3.58) leg(sx - 8 - 10*facing, sy, f2x, f2y, false, true, sit, air, t, desk);
-    body(sx, sy, hx, hy, sit, t, desk);
-    leg(hx, hy, bx, by, true, false, sit, air, t, desk);
-    if (desk && sit) {
-      // As the hock folds, the near knee rounds out in front of the flank.
-      ctx.save();
-      ctx.translate(hx,hy+5);
-      ctx.scale(.62+.38*sit,.53+.47*sit);
-      oval(-3,0,36,35,ink,-.4);
-      ctx.globalAlpha = sit*.94;
-      const rim = night?'#ffdda8':'#ffe8c0';
-      fill('M-38 9C-43-28 -13-47 18-31C-11-45 -42-25 -38 9M-38-3Q-35-31-7-35Q-32-29-38-3',rim);
-      ctx.restore();
-    }
+    else if (t <= 3.58) leg(sx - 8 - 10*sit, sy, f2x, f2y, false, true, sit, air, t);
+    body(sx, sy, hx, hy, sit, t);
+    leg(hx, hy, bx, by, true, false, sit, air, t);
     if (curled) tail(hx, hy, t, sit, true);
-    if (!rub) leg(sx+17*facing, sy, fx, fy, false, false, sit, air, t, desk);
-    if (facing > .46) {
+    if (!rub) leg(sx+17*sit, sy, fx, fy, false, false, sit, air, t);
+    if (sit > .46) {
       seated(hx,hy,sit);
       planted(fx,fy,smooth(.64,1,sit));
       const rest = 1-smooth(3.5,3.58,t);
       if (rest) planted(f2x,f2y,smooth(.65,1,sit)*rest);
     }
-    face(x, y, angle, wind, t, target, desk);
+    face(x, y, angle, wind, t, target);
     if (rub) foreleg(sx, sy, fx, fy, false, t);
     if (reaching) reach(t, sx-14, sy, f2x, f2y-10);
     if (close) {
@@ -1265,7 +1091,7 @@
       ctx.restore();
     }
     // The same three little rays as the signature on the landing page.
-    const peek = desk ? 0 : .84 * pulse(t, .135, .14) + pulse(t, 1.69, .13);
+    const peek = .84 * pulse(t, .135, .14) + pulse(t, 1.69, .13);
     if (peek > 0) {
       ctx.save();
       ctx.translate(x + 58, y - 45);
@@ -1657,19 +1483,19 @@
 
   // Sample earlier positions along the flight path for the trail.
   function trail(t, left, bottom, unit, bug, view) {
-    if (t < -1.7 || t > signature+.35 || (t>3.2 && t<signature-.56)) return;
+    if (t < -1.7 || t > 3.2) return;
     ctx.save();
     // Let the trail thin out at the paw instead of drawing a line from
     // the kitten's whiskers to the escaping butterfly.
     const dodge = smooth(2.06, 2.29, t) - smooth(2.37, 2.78, t);
-    const opacity = (1 - smooth(2.78, 3.2, t) + smooth(signature-.56,signature-.35,t) - smooth(signature+.01,signature+.35,t)) * (1 - .86 * dodge);
+    const opacity = (1 - smooth(2.78, 3.2, t)) * (1 - .86 * dodge);
     const interval = mix(night ? .011 : .018, .005, dodge);
     let last = bug;
     for (let i = 1; i <= 19; i++) {
       const u = 1 - i / 20;
       const past = t - interval * i;
       if (past < -1.7) break;
-      const p = t >= dawn ? sign(past) : insectPosition(past, left, bottom, unit, view);
+      const p = insectPosition(past, left, bottom, unit, view);
       ctx.globalAlpha = opacity * (night ? .65 * u : .84 * (1 - dodge * (1 - u)));
       if (i % 4 === 0) star(p.x + Math.cos(i * 5 + t * 3) * 15 * scale,
         p.y + Math.sin(i + t * 4) * 14 * scale, u * 8 * scale, '#fff8b2');
@@ -1739,38 +1565,75 @@
     return {...hover, pen:0, hop:0, lean:0};
   }
 
+  // The same visitor comes out of the light, alights on the laptop, then
+  // carries the keystroke all the way to the underline. Follow the moving
+  // print while perched and land on the actual lettering in either language.
   function sign(t) {
-    const {sun} = home;
-    const a = -3.05 + 2.1 * smooth(signature-.70, signature-.08, t);
-    const r = sun.r + 34 * scale;
-    const hover = {
-      x: sun.x + r * Math.cos(a),
-      y: Math.max(home.clearance, sun.y + r * Math.sin(a))
-    };
-    // Write the underline, then fold into the three little rays.
-    const [start, end] = home.pen;
-    const fly = smooth(signature-.54, signature, t);
-    const pen = smooth(signature, signature+.33, t);
-    const hop = smooth(signature+.33, signature+.52, t);
-    let point = hover;
-    if (hop > 0) {
-      const bend = {x: Math.max(end.x, home.rayX) + 14 * scale, y: (end.y + home.rayY) / 2};
-      point = curve(end, bend, {x: home.rayX, y: home.rayY}, hop);
-    } else if (fly === 1) {
-      point = {
-        x: mix(start.x, end.x, pen),
-        y: mix(start.y, end.y, pen) - Math.sin(pen * Math.PI) * 3 * scale
+    const [start,end] = home.pen;
+    const pen = smooth(signature,signature+.33,t);
+    const hop = smooth(signature+.33,signature+.52,t);
+    let point;
+    if (hop>0) {
+      const bend = {x:Math.max(end.x,home.rayX)+14*scale, y:(end.y+home.rayY)/2};
+      point = curve(end,bend,{x:home.rayX,y:home.rayY},hop);
+    } else if (t>=signature) {
+      point = {x:mix(start.x,end.x,pen), y:mix(start.y,end.y,pen)-Math.sin(pen*Math.PI)*3*scale};
+    } else {
+      const view = coastLens(t);
+      const [lx,ly] = home.lid;
+      const [dx,dy] = t<perch ? sample(home.approach,t) : [0,0];
+      const x = view.left+(lx+dx)*view.unit;
+      const y = view.top+(ly+dy-(night?8:4))*view.unit;
+      const u = smooth(keystroke+.04,signature,t);
+      const arc = Math.sin(u*tau)*Math.sin(u*Math.PI);
+      const bow = Math.sin(u*Math.PI);
+      point = home.mobile ? {
+        x:mix(x,start.x,u)-width*(.073*arc+.057*bow),
+        y:mix(y,start.y,u)
+      } : {
+        x:mix(x,start.x,u)-scale*(41*arc+70*bow),
+        y:mix(y,start.y,u)-scale*(61*arc+12*bow)
       };
-    } else if (fly > 0) {
-      const bend = {
-        x: mix(hover.x, start.x, .68) - (1 - wide) * 54 * scale,
-        y: Math.max(hover.y, start.y) + 42 * scale
-      };
-      point = curve(hover, bend, start, fly);
     }
-    return {...point, pen, hop, lean: smooth(signature-.10, signature+.02, t) * (1 - hop)};
+    const rest = smooth(perch-.18,perch+.08,t)-smooth(keystroke-.09,keystroke+.14,t);
+    return {...point,pen,hop,rest,lean:smooth(signature-.10,signature+.02,t)*(1-hop)};
   }
 
+  function leaveCoast(t) {
+    const bug = sign(t);
+    const rise = smooth(dawn-.07,dawn+.28,t);
+    const fly = smooth(keystroke,signature-.12,t);
+    const size = rise*mix(1.50*coastLens(t).unit/scale,1,fly);
+    const trail = smooth(keystroke+.09,keystroke+.51,t)-smooth(signature-.09,signature+.24,t);
+    ctx.save();
+    if (trail) {
+      // Taper a single pen stroke through the recent path. The glints are
+      // spaced in time, so they hang in the air as the wing accelerates.
+      let last = bug;
+      for (let i=1;i<=30;i++) {
+        const p = sign(Math.max(keystroke,t-.015*i));
+        const u = 1-i/31;
+        ctx.globalAlpha = u*trail;
+        ctx.beginPath();
+        ctx.moveTo(last.x,last.y);
+        ctx.lineTo(p.x,p.y);
+        ctx.lineWidth = scale*(.55+2.1*u);
+        ctx.strokeStyle = night ? '#fff1a4' : '#ffb629';
+        ctx.stroke();
+        if (i%7===1) star(p.x+8*scale*Math.cos(i),p.y+13*scale*Math.sin(i*2+t),5.6*scale*u,'#fff2a1',t);
+        last = p;
+      }
+    }
+    ctx.globalAlpha = 1;
+    if (size>0) {
+      ctx.translate(bug.x,bug.y);
+      ctx.scale(size,size);
+      if (night) firefly(t,{...bug,x:0,y:0});
+      else butterfly(t,{...bug,x:0,y:0});
+    }
+    ctx.restore();
+    return bug.pen && mix(.017,.975,bug.pen)+.025*bug.hop;
+  }
 
   // Match the free-running wing beat to the chase without a phase jump.
   function flutter(t, frequency, offset = 0) {
@@ -1808,7 +1671,7 @@
       oval(0, -7, 4.9, 6.2, '#f7a646');
       oval(0, -12, 4.2, 3.8, ink);
       oval(-1.5, -13, .95, .95, '#fffce1');
-      const beat = .5 + .5 * flutter(t, 53);
+      const beat = mix(.5 + .5 * flutter(t, 53),.96,position.rest || 0);
       for (const side of [-1, 1]) {
         ctx.save();
         ctx.scale(side, 1);
@@ -1830,19 +1693,31 @@
   }
 
   function butterfly(t, position) {
-    const size = 1 - smooth(signature+.44, signature+.62, t);
+    const size = 1 - smooth(signature+.42, duration, t);
     if (!size) return;
     ctx.save();
     ctx.translate(position.x, position.y);
-    const s = size * mix(scale, nest.unit * .68, closeUp(t)) * (1.25 + .17 * flutter(t, 11));
+    const rest = position.rest || 0;
+    const s = size * mix(scale, nest.unit * .68, closeUp(t)) * (1.25 + .17 * flutter(t, 11)*(1-rest));
     // Lean into the stroke while writing, then settle at the angle of the rays.
     const bank = .34 * pulse(t, 2.29, .13) - .25 * pulse(t, 2.43, .13);
-    ctx.rotate(-.53 + flutter(t, 8) * .35 - bank + position.lean * .5 + position.hop * 1.3);
+    ctx.rotate(-.53 + flutter(t, 8) * .35*(1-.87*rest) - bank + position.lean * .5 + position.hop * 1.3);
     ctx.scale(s, s);
-    ctx.scale(.75 + .25 * flutter(t, 35), 1);
+    ctx.scale(mix(.75+.25*flutter(t,35),.48+.18*flutter(t,8),rest),1);
     line('M0 0 C-15 -28 -26 -7 -6 -2 C-20 1 -10 13 0 0 M0 0 C-2 -30 21 -19 6 -4 C22 -9 14 11 0 0Z', '#fff7d6', 3);
     fill('M0 0 C-15 -28 -26 -7 -6 -2 C-20 1 -10 13 0 0Z', '#ff9814');
     fill('M0 0 C-2 -30 21 -19 6 -4 C22 -9 14 11 0 0Z', '#ffbf10');
+    if (t>=blackout && t<signature) {
+      // The near view shows the feelers and the veins of the wings.
+      // Lose the fine detail as the silhouette shrinks to a pen point.
+      ctx.globalAlpha = 1-smooth(keystroke+.18,signature-.46,t);
+      fill('M-1 -1Q-9 -11 -15 -12Q-9 -13 -1 -1 M1 -2Q7 -15 9 -16Q9 -12 1 -2 M-2 0Q-9 -1 -10 3Q-7 0 -2 0 M1 0Q6 -3 12 -2Q8 -4 1 0','#ffdc68');
+      line('M-.7 -2Q-4 -10 -10 -11 M-.7 -2Q-1 -9 4 -13','#86400a',.62);
+      oval(-.3,-.5,.94,4,'#954314',-.12);
+      oval(-.9,-4,1.38,1.35,'#663012');
+      oval(6.8,-14.7,1.42,.91,'#fff3a4',-.83);
+      oval(-13,-10,1.48,.88,'#ffeaae',.56);
+    }
     ctx.restore();
   }
 
@@ -1892,16 +1767,27 @@
     const bounds = coast.getBoundingClientRect();
     const ray = document.querySelector('.rays').getBoundingClientRect();
     const px = bounds.width / (mobile ? 1024 : 1983);
-    const point = (dx, dy, r) => ({
-      x: bounds.left + dx * px, y: bounds.bottom - dy * px, r: r * px
-    });
-    const anchor = mobile ? point(494, 190, 2.04) : point(1400, 121, 2);
+    // The glint just above the lid starts at the centre of the screen.
+    // Store both ends of the dolly in screen pixels, including the hero's
+    // actual bottom edge (which varies with the language and fonts).
+    const [fx,fy] = mobile ? [347,1208] : [1238,526];
+    const lid = mobile ? [280,1197] : [1174,520];
+    const tall = mobile || bounds.bottom < height*.71;
+    if (scenery && home.tall!==tall) scenery.verge = null;
+    const unit = Math.max(px, Math.min(width / (mobile ? 430 : 484), height / 461));
+    const coastZoom = unit / px;
+    const artHeight = mobile ? 1536 : 793;
     home = {
-      ...anchor,
-      bottom: bounds.bottom, px, mobile,
+      bottom: bounds.bottom, px, mobile, tall, artHeight, zoom: coastZoom,
+      left: Math.max(width*(1-coastZoom), Math.min(0,width*.5-fx*unit)),
+      base: Math.min(bounds.bottom*coastZoom,height*.5+(artHeight-fy)*unit),
+      lid, paw: mobile ? [391,1348] : [1296,672],
+      approach: [
+        [dawn,fx-lid[0],fy-lid[1]], [dawn+.32,28,-43], [dawn+.63,-18,-25],
+        [dawn+.86,-13,-34], [perch,0,0]
+      ],
       progressTop: progress.getBoundingClientRect().top,
       clearance: stage.querySelector('.audio').getBoundingClientRect().bottom + 26 * scale,
-      sun: mobile ? point(187, 632, 80) : point(1101, 550, 83),
       rayX: ray.left + ray.width / 2,
       rayY: ray.top + ray.height / 2,
       pen: underline()
@@ -2042,94 +1928,56 @@
     ctx.restore();
   }
 
-  // A single aperture. The page is already moving behind the glass, so
-  // the transparent centre looks straight through to the real coastline.
-  function pawWindow(t,focus) {
+  // The point in the paw stays still across the cut. Draw out its reflection
+  // along the waterline, then let the light resolve into the visitor's wings.
+  function pawWindow(t) {
     const light = smooth(touch+.11,blackout+.055,t);
-    const open = smooth(blackout+.06,launch-.15,t);
+    const open = smooth(blackout+.025,blackout+.88,t);
     const unit = Math.min(width,height);
-    // The first opening frames the eyes even in the tall crop.
-    const aim = smooth(.02,.39,open) * (1-smooth(.50,.98,open));
-    const x = mix(width*.5,focus?.x ?? width*.5,aim);
-    const y = mix(height*(.50+.042*open),focus?.y ?? height*.5,aim);
-    const full = fullWindow(x,y);
-    const r = open * mix(.85*unit,full,open**1.94);
-    const turn = -.32*(1-open)**2;
-    const flash = light * (1-smooth(.015,.28,open));
+    const turn = -.32*(1-smooth(blackout,dawn+.23,t));
+    const flash = light*(1-smooth(blackout+.035,dawn+.33,t));
     ctx.save();
-    ctx.translate(x,y);
+    ctx.translate(width*.5,height*.5);
     if (t >= blackout) {
+      const air = smooth(blackout,blackout+.28,t);
       ctx.save();
-      if (r > 0) {
-        const veil = new Path2D();
-        veil.rect(-x,-y,width,height);
-        veil.addPath(windowShape,new DOMMatrix().rotate(turn/rad).scale(r));
-        ctx.clip(veil,'evenodd');
-      }
-      ctx.fillStyle = '#000';
-      ctx.fillRect(-x-1,-y-1,width+2,height+2);
-      ctx.globalAlpha = smooth(blackout,blackout+.19,t);
-      const sky = ctx.createRadialGradient(0,0,0,0,0,full*.59);
-      sky.addColorStop(0,night?'#234883':'#125982');
-      sky.addColorStop(.57,'#081b3b');
-      sky.addColorStop(1,'#030919');
-      ctx.fillStyle = sky;
-      ctx.fillRect(-x-1,-y-1,width+2,height+2);
-      const lift = smooth(blackout,launch-.27,t);
-      for (let i=1;i<=74;i++) {
-        const a = i*2.40 + turn*.42;
-        const dist = (.06+.51*seed(i*.732)) * unit + lift*(.32+seed(i*.117))*unit;
-        const size = (i%7 ? .003 : .011)*unit;
-        ctx.globalAlpha = light*(.51+.4*Math.sin(8*t+i))*(1-open);
-        star(dist*Math.cos(a),dist*Math.sin(a),size,i%3?'#ffdda0':'#c2faff',a);
-      }
-      if (r>0) {
-        ctx.globalAlpha = 1;
-        ctx.rotate(turn);
-        const d = Math.min(r*.28,unit*.086)*(1-smooth(.50,.95,open));
-        if (d>.1) {
-          facet(r+2.0*d,'#fffdd5ab',unit*.0018);
-          facet(r+1.68*d,'#ffe37940');
-          facet(r+1.22*d,night?'#79e6eb':'#f3b342');
-          facet(r+1.14*d,'#fffbce');
-          facet(r+d,night?'#31759c':'#59cddd');
-          facet(r+d*.74,night?'#95ede4':'#adf5ed');
-          const band = wash(-1,2,'#ffd065','#ffbb46');
-          band.addColorStop(.42,'#fff8d2');
-          band.addColorStop(.74,'#ffe797');
-          facet(r+d*.60,band);
-          facet(r+d*.33,'#fffef5');
-        }
-      }
+      ctx.transform(width, -unit*.075, 0, height, 0, 0);
+      ctx.scale(.15+1.04*Math.sqrt(open),.009+open*.84);
+      const veil = ctx.createRadialGradient(0,0,0,0,0,1);
+      veil.addColorStop(0,'#091c3900');
+      veil.addColorStop(.33,'#08213d19');
+      veil.addColorStop(.68,'#061932ac');
+      veil.addColorStop(1,'#020a1b');
+      ctx.globalAlpha = 1-smooth(.35,1,open);
+      ctx.fillStyle = veil;
+      ctx.fillRect(-5,-69,10,138);
       ctx.restore();
-      if (r>unit*.018 && open<.94) {
-        ctx.save();
-        ctx.rotate(turn);
-        const d = Math.min(r*.28,unit*.086)*(1-smooth(.50,.95,open));
-        ctx.globalAlpha = smooth(.018,.09,r/unit) * (1-smooth(.74,.94,open));
-        gildedEdge(r+.14*d,unit,smooth(.04,.78,open));
-        for (let i=0; i<88; ++i) {
-          const v = seed(i*.618+.13*t);
-          const [dx,dy] = starEdge(v,i%4);
-          const dist = r + d * (5.1*seed(i*.459)-.48);
-          ctx.globalAlpha = (.3+.65*seed(i*.665)) * smooth(.05,.19,open) * (1-smooth(.58,.87,open));
-          const size = unit*(.003+.015*seed(i*.72));
-          if (i%3===0) star(dx*dist,dy*dist,size,'#fffde9',i+t);
-          else oval(dx*dist,dy*dist,size*1.3,size*.26,i%2?'#ffcf59':'#fffcda',Math.atan2(dy,dx));
+      ctx.fillStyle = '#000';
+      ctx.globalAlpha = 1-air;
+      ctx.fillRect(-width*.5,-height*.5,width,height);
+      // Broken strokes rather than a solid line across the picture.
+      const shimmer = smooth(0,.075,open)*(1-smooth(.15,.68,open));
+      if (shimmer) {
+        for (let i=1; i<=56; i++) {
+          const u = seed(i*.611)*2-1;
+          const x = u*width*(.14+.76*open);
+          const y = unit*((seed(i*.413)-.5)*(.046+.18*open)-.075*x/width);
+          const w = (.006+.058*seed(i*.731))*unit;
+          ctx.globalAlpha = shimmer*(1-u*u)*(.33+.55*seed(i*.276));
+          oval(x,y,w,unit*(.0006+.0018*seed(i*.198)),i%4 ? '#fff2bc' : '#83dbff',-.075);
         }
-        ctx.restore();
       }
     }
     if (flash) {
       ctx.globalAlpha = flash;
       glow(0,0,unit*.34,'#fff4daee','#56d5ff3f');
-      const size = light * unit * (.058 + .105*open);
+      const size = light * unit * .058 * (1-.87*smooth(blackout,dawn+.3,t));
       ctx.rotate(turn);
       star(0,0,size*1.52,'#ffde86');
       star(0,0,size*1.12,'#fffdf5',Math.PI/4);
       star(0,0,size*.83,'#ffb638');
       star(0,0,size*.61,'#fffef5');
-      ctx.rotate(.18);
+      ctx.rotate(.18*(1-smooth(blackout,dawn,t))-.075*open);
       const length = .42*unit*light;
       const rim = ctx.createLinearGradient(-length,0,length,0);
       rim.addColorStop(0,'#ffe49500');
@@ -2142,7 +1990,7 @@
 
   const seed = v => v - Math.floor(v);
   // The coast is one illustration, with a different crop on phones. Work
-  // in its native pixels. Only the kitten's footprint needs an underlay.
+  // in its native pixels so the paws and eyes stay registered during the dolly.
   const weather = document.createElement('canvas');
   weather.style.cssText = 'position:absolute;bottom:0;left:0;width:100%;pointer-events:none';
   const brush = weather.getContext('2d');
@@ -2152,6 +2000,7 @@
   function releaseCoast() {
     hero.style.removeProperty('transform');
     hero.style.removeProperty('transform-origin');
+    shore.style.removeProperty('opacity');
     weather.remove();
     weather.width = weather.height = 0;
     scenery = null;
@@ -2202,7 +2051,7 @@
     if (print!==scenery || time>=blackout) return;
     // Let the browser composite the first coast frame behind the opaque
     // drawing, before the aperture starts to open.
-    animatePrint(dawn,false);
+    animatePrint(dawn);
   }
 
   function sheet(w,h,draw) {
@@ -2226,7 +2075,6 @@
 
   function cutCoast() {
     const {mobile} = home;
-    const dx = mobile ? -900 : 0, dy = mobile ? 664 : 0;
     const w = coverArt.naturalWidth, h = coverArt.naturalHeight;
     const lid = new Path2D(mobile
       ? 'M152 1192Q150 1179 163 1181L291 1199Q303 1201 306 1210L369 1389Q375 1406 357 1405L229 1371Q223 1369 220 1361Z'
@@ -2239,10 +2087,15 @@
         ? 'M492 1346C492 1324 598 1323 599 1346Q599 1350 594 1354L594 1357C614 1349 633 1361 632 1381Q631 1418 591 1422C588 1447 501 1449 494 1421L493 1351Q492 1349 492 1346Z M594 1375C604 1362 620 1370 619 1383Q617 1408 593 1410Z'
         : 'M524 1346C525 1325 616 1320 620 1345L620 1358C671 1343 673 1410 619 1412L615 1425Q591 1447 531 1429Z M621 1372L620 1398C651 1395 653 1361 621 1372Z');
 
-    const x = 1168+dx, y = 238+dy;
+    return {w,h,cup,lid,sky:cutSky(),boat:cutSail()};
+  }
+
+  // A small piece of the distant ridge is exposed when the scarf lifts.
+  // Use the wide painting for the sky even in the closer portrait crop.
+  function cutRidge(mobile) {
     const horizon = mobile ? 484 : 524;
-    const patch = sheet(632,500,c => {
-      c.translate(-1168,-238);
+    return sheet(272,230,c => {
+      c.translate(-1430,-270);
       // The unobstructed left shoulder of the ridge is in the wide
       // print. Extend it between the same two contours in either crop.
       if (night) c.drawImage(panorama,240,200,630,295,1168,226,638,327);
@@ -2259,14 +2112,14 @@
         c.restore();
       }
       const layer = (draw,shape,soft) => {
-        const strip = sheet(632,500,b => {
-          b.translate(-1168,-238);
+        const strip = sheet(272,230,b => {
+          b.translate(-1430,-270);
           b.save();
           draw((...args) => b.drawImage(panorama,...args),b);
           b.restore();
           cutout(b,new Path2D(shape),soft);
         });
-        c.drawImage(strip,1168,238);
+        c.drawImage(strip,1430,270);
       };
       layer(blit => blit(1460,149,478,158,1166,179,620,199),
         'M1228 320L1452 246L1682 215L1725 293L1264 341Z',10);
@@ -2288,77 +2141,16 @@
         b.transform(1,mobile ? .059 : .014,0,1,0,0);
         blit(0,600,535,157,0,-65,638,231);
       },mobile?'M1153 487L1810 474V725H1153Z':'M1153 528L1810 484V725H1153Z',2);
-      layer((blit,b) => {
-        b.translate(1168,mobile?584:578);
-        b.transform(1,.064,0,1,0,0);
-        blit(728,616,328,100,0,-76,635,181);
-      },'M1150 634L1344 598Q1472 554 1654 569L1814 549V750H1150Z',9);
-      layer((blit,b) => {
-        b.translate(1319,605);
-        b.transform(1,.072,0,1,0,0);
-        blit(1706,495,258,127,0,-119,445,200);
-      },'M1351 632L1440 574L1528 536L1634 515L1697 566L1669 634L1396 668Z',11);
-      layer(blit => blit(1129,729,218,64,1279,612,378,126),
-        'M1320 682Q1420 638 1596 640L1628 724L1389 730Z',9);
-      // Continue the key bed under the paws, keeping the original bevel.
-      const deck = mobile
-        ? 'M1192 613L1418 674L1418 707L1252 737Z'
-        : 'M1193 624L1388 651L1388 672L1234 701Z';
-      c.fillStyle = night?'#332b27':'#2d2520';
-      c.fill(new Path2D(deck));
-      c.fillStyle = night?'#c09967':'#eddaba';
-      c.fill(new Path2D(mobile?'M1190 616L1416 676L1416 703L1250 734Z':'M1193 627L1385 653L1385 669L1234 697Z'));
-      c.save();
-      c.clip(new Path2D(mobile
-        ? 'M1193 615L1415 676L1415 691L1250 720Z'
-        : 'M1193 626L1385 654L1385 664L1234 688Z'));
-      c.translate(1240,mobile?663:657);
-      c.transform(1,-.158,.91,.34,0,0);
-      c.fillStyle = night?'#dec6a2':'#fff0d3';
-      c.fillRect(-100,-70,300,258);
-      c.fillStyle = night?'#262638':'#39312c';
-      for (let i=-3;i<9;i++) for (let j=-6;j<6;j++) c.fillRect(i*21,j*16,18,13);
-      c.restore();
-      const border = new Path2D(
-        'M1167 287Q1250 237 1332 251Q1426 283 1479 283Q1557 254 1673 299L1703 402C1781 401 1791 477 1732 495Q1690 532 1680 587Q1675 719 1522 716L1424 724L1370 701L1227 693L1219 617Q1290 592 1315 533L1188 521L1178 463L1198 412Z');
-      cutout(c,border,8);
-      // Retain the edge of the sun where it grazes the left ear.
-      c.globalCompositeOperation = 'destination-out';
-      c.beginPath();
-      c.arc(mobile?1087:1101,mobile?240:243,84,0,tau);
-      c.fill();
-      if (night) {
-        // Blend the join into the moon's halo, stopping before the
-        // painted ear, which starts just 20 px into the portrait patch.
-        const fade = c.createLinearGradient(1168,0,1188,0);
-        fade.addColorStop(0,'#000');
-        fade.addColorStop(1,'#0000');
-        c.fillStyle = fade;
-        c.fillRect(1168,238,20,308);
-      }
-      c.globalCompositeOperation = 'source-over';
-      c.save();
-      c.translate(-dx,-dy);
-      c.globalCompositeOperation = 'destination-out';
-      c.fill(lid);
-      c.fill(cup,'evenodd');
-      c.restore();
     });
-    const reeds = sheet(320,165,c => {
-      c.drawImage(panorama,1700,490,280,140,0,0,320,165);
-      cutout(c,new Path2D('M19 113L105 58L188 29L267 15L293 95L240 140L48 145Z'),10);
-    });
-    return {w,h,x,y,patch,cup,lid,reeds,horizon,sky:cutSky(),boat:cutSail()};
   }
 
+  // A light headwind and a stronger breath of air just after the key.
+  // The meadow catches it first, the two ends of the scarf a little later.
   function seaGust(x,t) {
-    // A gust crosses the hill twice. Its wake first pushes the blades
-    // flat and then lets them spring back in the opposite direction.
-    const u = t-.82*x;
-    return .53*Math.sin(7.25*u-4.5*x) + .24*Math.sin(13*u-5*x)
-      + .93*pulse(u,dawn-.17,.39) + 1.07*pulse(u,launch+.15,.38)
-      + 1.26*pulse(u,land+.26,.40) + 1.02*pulse(u,painted-.28,.40)
-      - .52*pulse(u,land+.68,.29);
+    const u = t-.58*x;
+    return .34*Math.sin(4.83*u-4.5*x) + .14*Math.sin(8*u-5*x)
+      + .53*pulse(u,dawn+.12,.5) + .92*pulse(u,keystroke-.12,.56)
+      - .32*pulse(u,keystroke+.42,.41);
   }
 
   // Outlines in a 600 x 420 detail of each print. Separate the red
@@ -2375,7 +2167,9 @@
   ];
   function cutSilk() {
     const {mobile} = home;
-    const {w,h,patch,x,y} = scenery;
+    const {w,h} = scenery;
+    const patch = cutRidge(mobile);
+    const x = mobile ? 530 : 1430, y = mobile ? 934 : 270;
     const left = mobile ? 228*w/504 : 888*w/1240;
     const top = mobile ? 440*h/756 : 160*h/496;
     const k = mobile ? w/1512 : w/3720;
@@ -2414,12 +2208,10 @@
       c.fillRect(0,0,600,420);
     });
     const cloth = sheet(under.width,under.height+112);
-    const knotX = mobile ? (night?557:565) : 1468;
-    const knotY = mobile ? (night?1098:1107) : (night?442:438);
-    return {left:Math.round(left),top:Math.round(top),rootX,ribbons,under,cloth,knotX,knotY};
+    return {left:Math.round(left),top:Math.round(top),rootX,ribbons,under,cloth};
   }
 
-  function silk(t,power,settle) {
+  function silk(t,power) {
     const {left,top,rootX,ribbons,under,cloth} = scenery.silk ??= cutSilk();
     const c = cloth.getContext('2d');
     c.clearRect(0,0,cloth.width,cloth.height);
@@ -2431,17 +2223,15 @@
         const w = Math.min(6,end-i);
         const u = clamp((i+w-.5-rootX)/length);
         const gust = seaGust(.74+.18*u,t-.09*u-.11*j);
-        const lift = power*smooth(.025,.98,u)*((32-6*j)*Math.sin(8.6*t-4.8*u-1.19*j)-26*gust);
+        const lift = power*smooth(.025,.98,u)*((18-3*j)*Math.sin(5.4*t-4.8*u-1.19*j)-21*gust);
         c.setTransform(1,(lift-previous)/w,0,1,i,56+previous);
         c.drawImage(piece,i,0,w,h,0,0,w,h);
         previous = lift;
       }
     }
     c.resetTransform();
-    if (settle>0) {
-      brush.drawImage(under,left,top);
-      brush.drawImage(cloth,left,top-56);
-    }
+    brush.drawImage(under,left,top);
+    brush.drawImage(cloth,left,top-56);
   }
 
   // The birds and the boat are printed into the paper. Lift them from
@@ -2488,7 +2278,7 @@
   function skyWind(t,power) {
     const {sky,mask,x,y,gulls,bank} = scenery.sky;
     const left = 1-smooth(dawn-.45,duration-.12,t);
-    const drift = 238*left + 44*pulse(t,land+.04,.79);
+    const drift = 147*left;
     // Hold the shoreline and sun fixed while the upper edge of the cloud
     // bank travels much faster than the haze at the horizon.
     bank.globalCompositeOperation = 'copy';
@@ -2497,6 +2287,8 @@
     bank.drawImage(sky,-drift,-14*left,sky.width+drift,sky.height+14*left);
     bank.globalCompositeOperation = 'destination-over';
     bank.drawImage(sky,0,0,226,239,0,0,226,239);
+    // Erase the stationary gulls in the feathered edge of the cloud mask.
+    brush.drawImage(sky,0,0,226,239,x,y,226,239);
     brush.drawImage(bank.canvas,x,y);
     for (const [i,[gx,gy,r,angle]] of gulls.entries()) {
       const glide = left*(1-.08*i);
@@ -2508,7 +2300,7 @@
       brush.save();
       brush.translate(cx,cy);
       brush.rotate(angle+power*(.14*Math.sin(beat*.36)+.1));
-      const k = r*(1+.27*glide+.13*pulse(t,launch+.22+.16*i,.61));
+      const k = r*(1+.27*glide+.11*pulse(t,perch+.22+.16*i,.61));
       brush.scale(k,k);
       brush.fillStyle = night ? '#fff1c7' : '#182938';
       const flap = power*(.38*Math.sin(beat)-.12*Math.cos(beat*2));
@@ -2540,17 +2332,16 @@
     });
   }
 
-  // Cast the lantern across the whole bay, including the small section
-  // of water temporarily exposed behind the jumping cat.
+  // A slow sweep past the headland as the coast comes into view.
   function lantern(t,view) {
     const [lx,ly] = home.mobile ? [923,988] : [1862,350];
-    const beam = pulse(t,launch-.12,.58)+pulse(t,land+.47,.82)+.53*pulse(t,painted+.24,.46);
+    const beam = .79*pulse(t,keystroke+.47,1.05) + .43*pulse(t,signature-.08,.52);
     if (!beam) return;
     ctx.save();
     ctx.translate(view.left+lx*view.unit,view.bottom+(ly-scenery.h)*view.unit);
     ctx.scale(view.unit,view.unit);
     ctx.globalAlpha = beam;
-    ctx.rotate(-.021+.24*Math.cos(3.41*(t-dawn)));
+    ctx.rotate(-.025+.18*Math.cos(2.37*(t-dawn)));
     if (night) {
       // Diffuse the edges once in the lamp's own coordinates. Only the
       // rotation and brightness change as the beam sweeps across the sky.
@@ -2862,50 +2653,126 @@
     }
   }
 
-  function readingBlink(t) {
-    const close = windBlink(t) + smooth(signature-.08,signature+.018,t)-smooth(signature+.09,signature+.234,t);
-    if (!close) return;
+  // Sample the unlit fur between the ears. Its flecks and black point
+  // differ between the sunny and moonlit paintings.
+  function catFur() {
+    const [x,y] = home.mobile ? [389,1021] : [1308,356];
+    const tile = sheet(64,44,c => c.drawImage(coverArt,-x,-y));
+    return ctx.createPattern(tile,'repeat');
+  }
+
+  // Keep the eye sockets in the painting. Only the pupil, a pinpoint of
+  // reflected light and the lids move. The far eye is foreshortened.
+  function readingEyes(t) {
+    const look = smooth(dawn-.12,dawn+.48,t) - smooth(perch+.03,perch+.49,t)
+      + smooth(keystroke+.08,keystroke+.69,t) - smooth(signature-.62,signature-.22,t);
+    const shut = smooth(perch+.03,perch+.14,t) - smooth(perch+.19,perch+.37,t)
+      + smooth(signature-.59,signature-.49,t) - smooth(signature-.44,signature-.27,t);
+    if (!look && !shut) return;
+    const fur = scenery.fur ??= catFur();
     const eyes = home.mobile
-      ? (night ? [[370,1118,15,20],[428,1101,20,23]] : [[369,1121,16,22],[428,1103,21,27]])
-      : (night ? [[1274,460,14,21],[1327,442,20,26]] : [[1281,451,14,22],[1338,433,20,26]]);
+      ? (night ? [[370,1118,12,21],[428,1102,20,23]] : [[369,1121,13,25],[428,1103,21,28]])
+      : (night ? [[1274,460,12,23],[1327,442,20,26]] : [[1281,451,12,24],[1338,433,20,26]]);
+    const lift = smooth(keystroke+.31,keystroke+1.17,t);
     for (const [x,y,rx,ry] of eyes) {
-      brush.save();
-      brush.translate(x,y);
-      brush.rotate(-.46);
-      brush.beginPath();
-      brush.ellipse(0,0,rx+3,ry+4,0,0,tau);
-      brush.clip();
-      // Let the corners close first and meet over the downward gaze.
-      // The painted pupil stays in place throughout the blink.
-      brush.fillStyle = ink;
-      const a = mix(rx+5,rx*.78,close);
-      const crease = ry*.18;
-      const corner = (crease+5)*close;
-      brush.beginPath();
-      brush.rect(-30,-40,60,80);
-      if (close<1) {
-        brush.moveTo(-a,corner);
-        for (const side of [-1,1]) {
-          const edge = mix(side*(ry+6),crease,close);
-          const x = side*a, y = mix(corner,edge,.56);
-          brush.bezierCurveTo(x,y,.55*x,edge,0,edge);
-          brush.bezierCurveTo(-.55*x,edge,-x,y,-x,corner);
-        }
+      const far = rx < 16;
+      ctx.save();
+      ctx.translate(x,y);
+      ctx.rotate(far ? -.55 : -.39);
+      if (look) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.ellipse(0,0,rx,ry,0,0,tau);
+        ctx.clip();
+        ctx.globalAlpha = smooth(0,.45,look);
+        const cream = wash(-ry,ry*2,night?'#ffdfae':'#ffebc9','#fff3dc');
+        oval(0,0,rx+1,ry+1,cream);
+        const dx = (far ? -.5 : -9.6) - look*(far ? 4.2 : 1.75);
+        const dy = ry*.42 - look*(6+lift*10);
+        oval(dx,dy,far?7.8:9.8,ry*.57,fur);
+        oval(dx+3,dy-ry*.28,far?1.6:2.2,far?1.8:2.4,'#fff9df');
+        oval(dx-3.7,dy-1,.75,.75,'#ffdea1');
+        ctx.restore();
       }
-      brush.fill('evenodd');
-      brush.translate(0,crease+1);
-      brush.globalAlpha = smooth(.72,.97,close);
-      brush.fillStyle = night?'#ffe7aa':'#ffefca';
-      brush.beginPath();
-      brush.moveTo(-rx*.89,3);
-      brush.quadraticCurveTo(0,-10,rx*.89,3);
-      brush.quadraticCurveTo(0,-3,-rx*.89,3);
-      brush.fill();
-      brush.restore();
+      if (shut) {
+        ctx.beginPath();
+        ctx.ellipse(0,0,rx+4,ry+4,0,0,tau);
+        ctx.clip();
+        ctx.fillStyle = fur;
+        const a = mix(rx+6,rx*.78,shut);
+        const crease = ry*.18;
+        const corner = (crease+5)*shut;
+        ctx.beginPath();
+        ctx.rect(-30,-40,60,80);
+        if (shut<1) {
+          ctx.moveTo(-a,corner);
+          for (const side of [-1,1]) {
+            const edge = mix(side*(ry+6),crease,shut);
+            const x = side*a, y = mix(corner,edge,.56);
+            ctx.bezierCurveTo(x,y,.55*x,edge,0,edge);
+            ctx.bezierCurveTo(-.55*x,edge,-x,y,-x,corner);
+          }
+        }
+        ctx.fill('evenodd');
+        ctx.translate(0,crease+1);
+        ctx.globalAlpha = smooth(.72,.97,shut);
+        ctx.scale(rx*.89,1);
+        fill('M-1 3Q0 -10 1 3Q0 -3 -1 3',night?'#ffe7aa':'#ffefca');
+      }
+      ctx.restore();
     }
   }
 
-  function animatePrint(t,settle) {
+  // Pivot the near paw at the wrist. The other three feet stay in the
+  // original print, including the far paw just behind these toes.
+  function typeKey(t) {
+    const lift = smooth(keystroke-.54,keystroke-.15,t)-smooth(keystroke-.135,keystroke,t);
+    const light = smooth(keystroke-.04,keystroke+.075,t)-smooth(keystroke+.09,keystroke+.51,t);
+    if (!lift && !light) return;
+    const [x,y] = home.paw;
+    ctx.save();
+    ctx.translate(x,y);
+    if (lift) {
+      const paw = new Path2D(home.mobile
+        ? 'M2 -9C-8 -32 10 -46 33 -51Q64 -62 84 -121L125 -105Q125 -56 90 -35C64 -24 57 -19 46 -9Q16 5 2 -9Z'
+        : 'M3 -11C-6 -29 6 -45 28 -49Q71 -57 85 -121L126 -107Q129 -55 78 -29Q60 -5 44 -2Q15 3 3 -11Z');
+      ctx.save();
+      ctx.globalAlpha = smooth(0,.18,lift);
+      const fur = scenery.fur ??= catFur();
+      fill('M-2 -20Q-2 -44 30 -50Q66 -57 88 -112L124 -75Q104 -40 79 -18L56 -4L-2 -6Z',fur);
+      // The keyboard recedes under the toes. Continue its near row and
+      // soften the contact shadow as the pads separate from the keys.
+      const deck = wash(-14,16,night?'#654129':'#34333a',night?'#e7ba70':'#b6b5b4');
+      fill('M-5 -10Q20 -16 54 -7L65 -4Q30 5 1 -5Z',deck);
+      if (!home.mobile) {
+        // Extend the same sunlit keys, one row farther from the viewer.
+        ctx.save();
+        ctx.clip(new Path2D('M-4 -9Q10 -13 31 -10L51 -5Q23 3 1 -3Z'));
+        ctx.drawImage(coverArt,x-41,y-2,44,14,-4,-13,44,14);
+        ctx.restore();
+      }
+      ctx.translate(23,-10);
+      ctx.scale(1,.28);
+      glow(0,0,48,'#120f14d1','#211b209b');
+      ctx.restore();
+      ctx.save();
+      ctx.translate(91,-107);
+      ctx.rotate(.198*lift);
+      ctx.translate(-91,107);
+      ctx.clip(paw);
+      ctx.drawImage(coverArt,-x,-y);
+      ctx.restore();
+    }
+    if (light) {
+      ctx.globalAlpha = light;
+      glow(2,-5,62,'#fff3c8d9',night?'#ffb73b85':'#ffbe4d4d');
+      glow(-71,-69,122,'#ffe39864','#ffca4826');
+      star(-6,-3,11*light,'#fff9db',.12);
+    }
+    ctx.restore();
+  }
+
+  function animatePrint(t) {
     const {w,h} = scenery;
     const top = home.mobile ? 625 : 0;
     if (weather.width!==w || weather.height!==h-top) {
@@ -2924,16 +2791,13 @@
     weather.style.opacity = 1-smooth(duration-.29,duration-.025,t);
     // The breakers have 48 poses per 1.45 s cycle. Reuse the background
     // between samples and leave one frame for the kitten on slower displays.
-    // A long gap or the handoff to the painted scarf needs an immediate refresh.
     const age = breeze-scenery.lastPaint;
-    if (settle===scenery.settled && (age<1/31 || (!scenery.reused && age<.055))) {
+    if (age<1/31 || (!scenery.reused && age<.055)) {
       scenery.reused = true;
-      if (t<painted) silk(t,power,false);
       return;
     }
     scenery.reused = false;
     scenery.lastPaint = breeze;
-    scenery.settled = settle;
     brush.clearRect(0,top,w,h-top);
     surf(t-dawn,power);
     skyWind(t,power);
@@ -2945,165 +2809,58 @@
     brush.fill(scenery.cup,'evenodd');
     brush.fill(scenery.lid);
     brush.restore();
-    silk(t,power,settle);
-    if (settle>0) readingBlink(t);
+    silk(t,power);
   }
 
-  // Stroke a ribbon with a pointed tail. Different arcs pass behind
-  // and in front of the silhouette as the camera banks.
-  function streamer(x,y,dx,dy,bow,weight,color) {
-    const band = new Path2D();
-    band.moveTo(x,y);
-    band.bezierCurveTo(x+dx*.25,y+bow,x+dx*.60,y+dy+bow,x+dx,y+dy);
-    band.bezierCurveTo(x+dx*.60,y+dy+bow+weight,x+dx*.25,y+bow+weight*.24,x,y);
-    ctx.fillStyle=color;
-    ctx.fill(band);
-  }
-
-  // The original four-point window. Both the silhouette and the lights
-  // travelling down its edges use this same cubic.
-  const windowShape = new Path2D('M0 -1C.2 -.44 .44 -.2 1 0C.44 .2 .2 .44 0 1C-.2 .44 -.44 .2 -1 0C-.44 -.2 -.2 -.44 0 -1Z');
-  function starEdge(u, quarter) {
-    const v = 1-u;
-    let x = .6*v*v*u + 1.32*v*u*u + u*u*u;
-    let y = -v*v*v - 1.32*v*v*u - .6*v*u*u;
-    if (quarter & 1) [x,y] = [-y,x];
-    return quarter < 2 ? [x,y] : [-x,-y];
-  }
-
-  function facet(r, color, lineWidth = 0) {
-    if (r <= 0) return;
-    ctx.save();
-    ctx.scale(r,r);
-    if (lineWidth) {
-      ctx.lineWidth = lineWidth/r;
-      ctx.strokeStyle = color;
-      ctx.stroke(windowShape);
-    } else {
-      ctx.fillStyle = color;
-      ctx.fill(windowShape);
-    }
-    ctx.restore();
-  }
-
-  // The narrowest part of the window is at the middle of each curve,
-  // .365 of the radius along each axis. Include all four corners even
-  // with the lens rolled or the centre off to one side in portrait.
-  function fullWindow(x,y) {
-    return 2 * Math.hypot(Math.max(x,width-x),Math.max(y,height-y));
-  }
-
-  // Needle highlights follow the four tips. Pairs of smaller lights
-  // run along the curved bevel and meet halfway between them.
-  function gildedEdge(r,unit,phase) {
-    const length = Math.min(r,unit);
-    const width = length*.003;
-    ctx.save();
-    ctx.globalAlpha *= .85;
-    facet(r,'#fffae1',width);
-    facet(r*1.035,night?'#b7efff':'#fff6bc',width*.43);
-    for (let q=0;q<4;q++) {
-      const v = .5*smooth(0,1,phase);
-      for (const side of [0,1]) {
-        const f = side ? 1-v : v;
-        const [x,y] = starEdge(f,q);
-        const glint = (.014+.011*Math.sin(Math.PI*phase))*length;
-        const ray = new Path2D();
-        for (let j=0; j<=10; ++j) {
-          const u = mix(Math.max(0,v-.17),v,j/10);
-          const [px,py] = starEdge(side?1-u:u,q);
-          ray.lineTo(px*r,py*r);
-        }
-        ctx.strokeStyle = '#fff8ce';
-        ctx.lineWidth = width*1.92;
-        ctx.stroke(ray);
-        star(x*r,y*r,glint,'#ffffef',.55*phase);
-      }
-      ctx.save();
-      ctx.rotate(q*Math.PI*.5);
-      const flare = .095*length;
-      glow(0,-r,flare,'#fffde8','#ffca624f');
-      star(0,-r,flare*.7,'#ffdc77');
-      star(0,-r,flare*.46,'#fffffe');
-      star(0,-r-flare*.89,flare*.125,'#fffad2');
-      ctx.restore();
-    }
-    ctx.restore();
-  }
-
-  // Zoom the real hero about its lower-right corner. The moving kitten
-  // uses that same projection. At rest there is no transform to undo.
+  // One uninterrupted move from a two-shot of the kitten and butterfly
+  // to the untransformed homepage. Every point on the print travels in a
+  // straight line. Neither the wrist nor the wing can kick the camera.
   function coastLens(t) {
-    const {mobile, bottom, px} = home;
-    const follow = smooth(launch-.11,land+.18,t);
-    const hang = pulse(t,launch+.37,.50);
-    const impact = pulse(t,land+.09,.16);
-    const rest = .20*smooth(land+.07,land+.64,t) + .80*smooth(land+.48,painted+.21,t);
-    const crop = mobile ? mix(971,849,follow) : Math.max(mix(1148,1055,follow),width/height*628);
-    const zoom = mix(Math.max(1,width/crop/px * (1+.022*hang-.012*impact)),1,rest);
-    const unit = px*zoom;
-    const pan = Math.min((zoom-1)*width,unit*mix(0,mobile?122:118,follow)*(1-rest));
-    const base = Math.min(bottom*zoom,height*(mobile ? .595 : .621)+unit*(mobile?358:251),height+unit*29);
-    const v = mix(Math.min(bottom*zoom,base+unit*(27*hang-10*impact)),bottom,rest);
-    if (rest<1) {
-      hero.style.transformOrigin = '100% 100%';
-      hero.style.transform = 'translate('+pan+'px,'+(v-bottom)+'px) scale('+zoom+')';
+    const rest = .37*smooth(blackout-.16,signature-.22,t) + .63*smooth(perch+.34,signature-.22,t);
+    const zoom = mix(home.zoom,1,rest);
+    const unit = home.px*zoom;
+    const left = home.left*(1-rest);
+    const bottom = mix(home.base,home.bottom,rest);
+    return {zoom,unit,left,bottom,top:bottom-home.artHeight*unit};
+  }
+
+  function crossing(t) {
+    if (!scenery && coverArt.naturalWidth===(home.mobile?1024:1983) && panorama.naturalWidth) scenery = cutCoast();
+    const view = coastLens(t);
+    if (view.zoom!==1 || view.bottom!==home.bottom) {
+      hero.style.transformOrigin = '0 100%';
+      hero.style.transform = 'translate('+view.left+'px,'+(view.bottom-home.bottom)+'px) scale('+view.zoom+')';
     } else {
       hero.style.removeProperty('transform');
     }
-    const x = width+(home.x-width)*zoom+pan;
-    const y = v+(home.y-bottom)*zoom;
-    return {x,y,r:home.r*zoom,unit,left:width-width*zoom+pan,bottom:v};
-  }
-
-  const pounceTimes = [
-    [blackout,1.66],[launch-.37,1.74],[launch-.2,1.845],[launch-.085,1.99],
-    [launch,2.05],[launch+.34,2.31],[land,2.64],[land+.13,2.765],
-    [land+.38,3.073],[keystroke,3.46],[brushPast+.17,3.72]
-  ];
-
-  // The keystroke sends one gust through the near flowers. Follow the
-  // direction of the grass, letting the last few seeds drift out of view.
-  function driftingSeeds(t,view) {
-    const age = t-land;
-    if (age<=0 || age>1.86) return;
+    if (!scenery) return;
+    shore.style.opacity = smooth(keystroke+.24,keystroke+.84,t);
+    animatePrint(t);
     ctx.save();
-    ctx.translate(view.x,view.y);
-    ctx.scale(view.r,view.r);
-    for (let i=1;i<=34;i++) {
-      const depth = seed(.38197*i), from = seed(.741*i);
-      const u = clamp((age-.40*from)/(.92+.54*depth));
-      if (!u || u===1) continue;
-      const dx = -390 + 525*from + (148+153*depth)*u;
-      const dy = 53 - 33*from - (45+92*seed(.312*i))*Math.sin(u*2.21)
-        - .16*dx + 5*Math.sin(9*u+i);
-      const r = 1.4+2.7*depth;
-      const spin = i*.45+u*(4+depth*6);
-      ctx.globalAlpha = .85*Math.sin(Math.PI*u)*(.5+.5*depth);
-      if (night) {
-        glow(dx,dy,3.7*r,'#fff2a1','#ffb93563');
-        star(dx,dy,r,'#ffe389',spin*.18);
-      } else {
-        oval(dx,dy,r,r*(.12+.34*Math.abs(Math.cos(spin))),i%3?'#fffcdf':'#ffd043',-.44+.7*Math.sin(spin));
-      }
-    }
+    ctx.translate(view.left,view.top);
+    ctx.scale(view.unit,view.unit);
+    readingEyes(t);
+    typeKey(t);
     ctx.restore();
+    lantern(t,view);
+    closeFlowers(t,view);
   }
 
   // Close flowers pass the lens faster than the hill. Their soft edge
   // comes from the same corner of this print, including on a tall screen.
   function cutForeground() {
-    if (home.mobile) {
-      return sheet(336,161,c => {
-        c.filter = 'blur(2.1px)';
-        c.drawImage(coverArt,-683,-1375);
+    if (home.tall) {
+      const w = home.mobile ? 336 : 274, h = 161;
+      return sheet(w,h,c => {
+        c.filter = 'blur(2.7px)';
+        c.drawImage(coverArt,w-scenery.w,h-scenery.h);
         c.filter = 'none';
-        const fringe = c.createLinearGradient(0,0,0,29);
+        const fringe = c.createLinearGradient(0,0,0,30);
         fringe.addColorStop(0,'#0000');
         fringe.addColorStop(1,'#000');
         c.globalCompositeOperation = 'destination-in';
         c.fillStyle = fringe;
-        c.fillRect(0,0,336,161);
+        c.fillRect(0,0,w,h);
       });
     }
     const w = 386, h = 231;
@@ -3128,312 +2885,44 @@
   }
 
   function closeFlowers(t,view) {
-    const clear = smooth(land+.53,painted-.08,t);
+    const clear = smooth(keystroke+.24,signature-.22,t);
     if (clear===1) return;
     const layer = scenery.verge ??= cutForeground();
-    const push = pulse(t,launch+.13,.60)+.72*pulse(t,land+.41,.52);
-    if (home.mobile) {
-      // Keep the near field attached to the bottom of the portrait,
-      // including during an orientation change on a very tall phone.
+    const push = .44*pulse(t,perch-.18,.86)+.69*pulse(t,keystroke+.21,.68);
+    if (home.tall) {
+      // Ease the foreground into the paper at the same time as the
+      // scalloped edge. Its top always blends into the meadow above.
       const near = Math.max(0,height-view.bottom);
-      const r = Math.max(width*1.73/layer.width,near/119);
-      const bend = .102*seaGust(.58,t-.11);
+      const r = width*1.37/layer.width;
+      const overlap = Math.min(33*r,view.unit*(home.mobile ? 94 : 62));
+      const bend = .086*seaGust(.58,t-.11);
+      const w = layer.width;
       ctx.save();
-      ctx.globalAlpha = 1-smooth(.05,.98,clear);
-      ctx.translate(width*(.52-.108*push+.133*clear),view.bottom-(32+3*push)*r);
-      ctx.transform(r,0,-bend*r,r,0,0);
-      ctx.drawImage(layer,-layer.width*.5,0);
+      ctx.globalAlpha = (1-clear)*(1-.42*smooth(.26,.6,near/height));
+      ctx.translate(width*(.526-.077*push+.066*clear),view.bottom-overlap);
+      ctx.transform(r,0,-bend,1,0,0);
+      // Fit the full feather into the strip above the edge, independently
+      // of how much extra height is needed below it on a tall viewport.
+      ctx.drawImage(layer,0,0,w,32,-w*.5,0,w,overlap+1);
+      ctx.drawImage(layer,0,32,w,layer.height-32,-w*.5,overlap,w,Math.max(r*129,near+3));
       ctx.restore();
       return;
     }
     const factor = width*.343/layer.width;
+    const rim = Math.min(height,view.bottom);
     const edge = height*(.143+.066*push-.038*seaGust(.24,t));
     for(const side of [1,-1]) {
       const sway = .11*seaGust(side<0 ? .16 : .89,t-.08);
       const near = edge*(side<0 ? .9 : 1);
       const size = factor*(side<0 ? 1.12 : 1);
-      const bottom = Math.max(height+3,height+size*layer.height*.90-near);
+      const bottom = Math.max(rim+3,rim+size*layer.height*.90-near);
       ctx.save();
-      ctx.globalAlpha = 1-smooth(.26,1,clear);
-      ctx.translate(side<0 ? 0 : width,bottom+near*clear);
+      ctx.globalAlpha = (1-clear)*smooth(height*.94,height,rim);
+      ctx.translate(side<0 ? 0 : width,bottom);
       ctx.transform(side*size,0,-sway*size,size,0,0);
       ctx.drawImage(layer,-layer.width+(.24-side*sway*.64)*layer.height,-layer.height);
       ctx.restore();
     }
-  }
-
-  const petal = new Path2D('M-1 .09Q-.18 -1.35 .89 -.58L1 -.13L.67 -.06Q.92 .15 .71 .44Q.13 .98 -1 .09Z');
-  // Carry the wind off the wave and up the slope. Work in the kitten's
-  // coordinates so that the same moving edge can occlude the switch from
-  // the moving paws to the printed paws even as the camera pulls back.
-  function windVeil(t,view) {
-    if (t<=gustStart || t>=painted) return;
-    const u = (t-gustStart)/(painted-gustStart);
-    const sweep = mix(u,smooth(0,1,u),.34);
-    const strength = smooth(0,.24,u)*(1-smooth(.72,1,u));
-    const center = -224+436*sweep;
-    const front = x => 121 - 489*sweep + .325*x -.00023*x*x
-      + 34*Math.sin(.015*x-5.6*sweep+2.86) + 8*Math.cos(.027*x-8*sweep);
-    ctx.save();
-    ctx.translate(view.x,view.y);
-    ctx.scale(view.r,view.r);
-    const start = -Math.min(730,Math.ceil(view.x/view.r)+85);
-    const end = Math.max(338,(width-view.x)/view.r+15);
-    // The nine bands and the wipe all follow the same sampled wave.
-    const spacing = 9;
-    const n = Math.ceil((end-start)/spacing);
-    const spine = new Float64Array(n+1);
-    const bend = new Float64Array(n+1);
-    const taper = new Float64Array(n+1);
-    const far = new Float64Array(n+1);
-    const erase = new Path2D();
-    erase.moveTo(start,212);
-    for(let i=0;i<=n;i++) {
-      const x = start+spacing*i;
-      spine[i] = front(x);
-      bend[i] = Math.sin(.012*x-8.2*sweep+2);
-      taper[i] = Math.sin(Math.PI*i/n);
-      if (x<=end) erase.lineTo(x,spine[i]);
-    }
-    erase.lineTo(end,212);
-    ctx.globalCompositeOperation = 'destination-out';
-    ctx.fillStyle = '#000';
-    ctx.fill(erase);
-    ctx.globalCompositeOperation = 'source-over';
-
-    // Rasterize the nine translucent ribbons together on a bounded surface.
-    // The wipe itself, the cat, petals and highlights stay at full resolution.
-    const ratio = Math.min(1,1152/Math.max(canvas.width,canvas.height));
-    const w = Math.round(canvas.width*ratio), h = Math.round(canvas.height*ratio);
-    const layer = scenery.ribbons ??= sheet(w,h);
-    if (layer.width!==w || layer.height!==h) {
-      layer.width = w;
-      layer.height = h;
-    }
-    const paint = layer.getContext('2d',{willReadFrequently:true});
-    paint.resetTransform();
-    paint.clearRect(0,0,w,h);
-    paint.setTransform(view.r*w/width,0,0,view.r*h/height,view.x*w/width,view.y*h/height);
-    paint.lineJoin = 'round';
-    const curve = (x,braid) => front(x)+braid*Math.sin(.012*x-8.2*sweep+2);
-    function stream(braid,thickness,offset,color,opacity,edge) {
-      const band = new Path2D();
-      const peak = center+47*Math.sin(braid);
-      for(let i=0;i<=n;i++) {
-        const x = start+spacing*i;
-        const y = spine[i]+braid*bend[i];
-        const bow = .19+.81*pulse(x,peak,345);
-        const twist = braid ? .12+.88*Math.abs(Math.cos(.009*x-6.3*u+.071*braid)) : 1;
-        const d = thickness*bow*twist;
-        band.lineTo(x,y+taper[i]*(offset-d));
-        far[i] = y+taper[i]*(offset+d);
-      }
-      for(let i=n;i>=0;i--) band.lineTo(start+spacing*i,far[i]);
-      band.closePath();
-      paint.globalAlpha = strength*opacity;
-      paint.fillStyle = color;
-      paint.fill(band);
-      if (edge) {
-        paint.lineWidth = 1.13;
-        paint.strokeStyle = edge;
-        paint.stroke(band);
-      }
-    }
-    const sun = night ? '#fff4b6' : '#fff8c2';
-    const gold = night ? '#ffab34' : '#ffb321';
-    const sea = night ? '#28bde7' : '#44e3ef';
-    const ribbon = paint.createLinearGradient(-328,0,247,0);
-    ribbon.addColorStop(0,'#bef9ff00');
-    ribbon.addColorStop(.2,sea);
-    ribbon.addColorStop(.51,night ? '#a5ffff' : '#e3ffef');
-    ribbon.addColorStop(.77,sea);
-    ribbon.addColorStop(1,'#67edec00');
-    const light = paint.createLinearGradient(start,0,end,0);
-    light.addColorStop(0,'#fffde500');
-    light.addColorStop(.23,sun);
-    light.addColorStop(.66,'#fffef1');
-    light.addColorStop(.87,sun);
-    light.addColorStop(1,'#ffea9200');
-    // The far blue fold banks into view before the warm foreground.
-    stream(-42,28,-28,ribbon,.88,sun);
-    stream(-41,1.1,-40,'#fff9de',.96);
-    stream(0,56,0,light,.19);
-    stream(0,31,0,light,1,sun);
-    stream(36,18,13,gold,.81,sun);
-    stream(39,8,10,light,.94);
-    stream(41,1.2,36,light,1);
-    stream(-29,1.4,-44,light,.96);
-    stream(33,.86,53,sun,.96);
-    ctx.drawImage(layer,-view.x/view.r,-view.y/view.r,width/view.r,height/view.r);
-    // Keep the glint on the actual cut, from the last key to the cheek.
-    // A separate timed flash used to peak after the eyes were visible.
-    const x = mix(center,-43,smooth(0,.28,u)*(1-smooth(.45,.63,u)));
-    const flash = pulse(front(-43),-114,104);
-    ctx.globalAlpha = strength;
-    glow(x,front(x),131+38*flash,'#fffef0',night ? '#b6f5ff96' : '#ffdf8e9c');
-    for (let i=0;i<6;i++) {
-      const f = seed(.173*i+u*1.24);
-      const x = -363+674*f;
-      const y = curve(x,i%2 ? 39 : -41)+(i%2 ? 10 : -40);
-      const r = 13*(.68+.25*Math.sin(4*i+9*u));
-      ctx.globalAlpha = strength*Math.sin(Math.PI*f);
-      glow(x,y,r*3.2,'#fffde7','#ffde8778');
-      star(x,y,r*1.6,gold,.24);
-      star(x,y,r*1.3,'#ffffff',.24);
-    }
-
-    // Near petals spin edge-on, passing in front of the streak. The fine
-    // points in its wake travel farther and do not all vanish at once.
-    for(let i=1;i<96;++i) {
-      const depth = seed(.351*i), lane = seed(i*.74913);
-      const x = center-392+676*lane+204*(u-.5)*depth;
-      const y = front(x)+(seed(.4343*i)-.5)*(95+118*depth);
-      const spin = .381*i+u*(9+5*depth);
-      ctx.globalAlpha = strength*(.61+.39*Math.sin(i+10*u));
-      const r = 1.2+depth*depth*5;
-      if(i%5===0) {
-        star(x,y,r*2.2,'#ffffed',.3*spin);
-      } else if(i%3===0) {
-        ctx.save();
-        ctx.translate(x,y);
-        ctx.rotate(spin);
-        ctx.scale(r*2.9,r*(.45+.92*Math.abs(Math.sin(spin))));
-        ctx.fillStyle = i%2 ? '#fffef4' : '#ffca3b';
-        ctx.fill(petal);
-        ctx.restore();
-      } else {
-        oval(x,y,r*.76,r*.31,i%2 ? '#fffef5' : sun,.35);
-      }
-    }
-    ctx.restore();
-  }
-
-  function crossing(t) {
-    if (!scenery && coverArt.naturalWidth===(home.mobile?1024:1983) && panorama.naturalWidth) scenery = cutCoast();
-    if (!scenery) return;
-    const view = coastLens(t);
-    animatePrint(t,t>gustStart);
-    const focus = t<painted ? pounce(t,view) : null;
-    windVeil(t,view);
-    // Keep the foreground out of the wipe. On tall phones it continues
-    // below the painting, where the mask used to leave a detached strip.
-    closeFlowers(t,view);
-    driftingSeeds(t,view);
-    if (t>=land) lantern(t,view);
-    return focus;
-  }
-
-  function pounce(t,view) {
-    const {x,y,patch,cup,lid,h,reeds,horizon} = scenery;
-    // Start higher up the slope in the night portrait. The kitten and
-    // its shadow approach the same painted keys as in the wide shot.
-    const uphill = home.mobile && night;
-    const span = uphill ? 161 : home.mobile ? 122 : 167;
-    const rise = uphill ? 29 : home.mobile ? 11 : 9;
-    const grassHeight = uphill ? rise : 10;
-    const jump = clamp((t-launch)/(land-launch));
-    const dx = span*(1-jump);
-    const size = uphill ? mix(.64,1,smooth(0,1,jump)) : mix(.87,1,smooth(0,.90,jump));
-    const lift = 4*jump*(1-jump)*(home.mobile?75:87);
-    const dy = -lift-rise*(1-jump);
-    const [poseTime] = sample(pounceTimes,t);
-    ctx.save();
-    ctx.translate(view.left,view.bottom-h*view.unit);
-    ctx.scale(view.unit,view.unit);
-    ctx.drawImage(patch,x,y);
-    ctx.save();
-    const waterline = y+horizon-238;
-    ctx.translate(x,waterline);
-    ctx.clip(new Path2D(night
-      ? 'M0 -106L610 -114V35C462 42 289 107 157 113L0 100Z'
-      : 'M0 -106L610 -114V-6L306 37L0 112Z'));
-    breaker(ctx,t-dawn+.40,1,54,24,554,-.095,1.08);
-    breaker(ctx,t-dawn-.26,.94,41,23,480,-.044,.79);
-    ctx.restore();
-    ctx.save();
-    ctx.translate(x+193,y+415);
-    const lean = seaGust(.74,t-.07)*.22;
-    ctx.transform(1,0,-lean,1-.23*lean,0,0);
-    ctx.drawImage(reeds,0,-165);
-    ctx.restore();
-    ctx.save();
-    ctx.translate(x,y);
-    grassWind(ctx,t,1,208,397,303,-.159,79,56);
-    ctx.restore();
-    ctx.restore();
-    // The lighthouse is across the bay, behind the passing tail.
-    if (t<land) lantern(t,view);
-    ctx.save();
-    ctx.translate(view.x,view.y);
-    ctx.scale(view.r,view.r);
-    ctx.save();
-    const shadow = uphill ? size : 1;
-    ctx.translate(dx+21*shadow,2-grassHeight*(1-jump));
-    ctx.scale(shadow,.145*shadow);
-    ctx.globalAlpha = .85*(1-.90*smooth(0,80,lift));
-    const shade = ctx.createRadialGradient(0,0,15,0,0,83);
-    shade.addColorStop(0,night?'#020c1c':'#44471f');
-    shade.addColorStop(1,'#071e3300');
-    oval(0,0,83,83,shade);
-    ctx.restore();
-
-    if (jump>0 && jump<1) {
-      ctx.save();
-      ctx.globalAlpha = Math.sin(Math.PI*jump)**.84;
-      for (let i=0;i<22;i++) {
-        const a=seed(i*.618), v=seed(i*.4591);
-        const q=jump*(1.31-.43*v);
-        const px=span+68*a-30+q*(146*v-106);
-        const py=-grassHeight-8-(18+78*a)*Math.sin(q*2.38);
-        oval(px,py,1.6+2*v,.94,i%2?'#ffdf51':'#fff5d8',q*5+i);
-      }
-      streamer(dx+20,dy-24,243*jump,54*jump,-56*jump,4.4,'#fffbdc9c');
-      streamer(dx+37,dy-36,246*jump,33*jump,-56*jump,1.6,'#fffde6');
-      ctx.restore();
-    }
-    ctx.translate(dx,dy);
-    ctx.scale(size,size);
-    const rest = smooth(3.31,3.59,poseTime);
-    const wind = {time:t, x:(view.x+view.r*dx)/width,rest};
-    const pose = sample(landing,poseTime);
-    // The portrait lid leans farther across the keyboard. Shift the
-    // neck over the near paw without moving either point of contact.
-    if (home.mobile) {
-      const lean = smooth(2.34,2.68,poseTime) - smooth(2.80,3.25,poseTime);
-      pose[0] += 9*lean;
-      pose[3] += 5*lean;
-    }
-    if (rest) {
-      pose[0] += rest*(home.mobile?1:night?-3.5:1);
-      pose[1] += rest*(home.mobile?(night?-2.3:.6):(night?6:2.5));
-    }
-    const monitor = smooth(2.74,2.83,poseTime) - smooth(3.12,3.26,poseTime);
-    kitten(pose,poseTime,{x:-80-dx-42*monitor,y:-12-dy-71*monitor},lift,wind);
-    ctx.restore();
-
-    // The paws drop behind the lid, and the cup stays in front of the
-    // landing. Both cutouts are pixels of the same original painting.
-    ctx.save();
-    ctx.translate(view.left,view.bottom-h*view.unit);
-    ctx.scale(view.unit,view.unit);
-    for (const p of [lid,cup]) {
-      ctx.save();
-      ctx.clip(p,'evenodd');
-      ctx.drawImage(coverArt,0,0);
-      ctx.restore();
-    }
-    ctx.restore();
-    const light = pulse(t,launch-.29,.16) + pulse(t,land+.12,.19);
-    if (light) {
-      ctx.save();
-      ctx.translate(view.x,view.y);
-      ctx.scale(view.r,view.r);
-      ctx.globalAlpha = .75*light;
-      glow(-75,-17,65,'#fff8dcdb',night?'#ffc64783':'#ffda683a');
-      star(-69,-9,13*light,'#fff8d9');
-      ctx.restore();
-    }
-    return {x:view.x+view.r*(dx+size*pose[0]),y:view.y+view.r*(dy+size*pose[1])};
   }
 
   const taps = [];
@@ -3532,7 +3021,6 @@
   function draw(t) {
     ink = pigment(false, t >= blackout);
     ctx.clearRect(0, 0, width, height);
-    let focus;
     if (t < blackout) {
       ascent(t);
       ctx.save();
@@ -3541,37 +3029,24 @@
       ctx.fillRect(0, 0, width, height);
       ctx.restore();
     } else {
-      focus = crossing(t);
+      crossing(t);
     }
-    if (t > touch+.11 && t < launch-.15) pawWindow(t,focus);
+    if (t > touch+.11 && t < blackout+.88) pawWindow(t);
     if (!wakeButton.hidden) return;
-    let lineIn = 0;
+    const lineIn = t>dawn-.07 ? leaveCoast(t) : 0;
+    revealPage(t < blackout ? 1 : smooth(signature-.22,duration-.09,t));
     if (t > signature-.59) {
-      const bug = sign(t);
-      trail(t, 0, 0, scale, bug);
-      ctx.save();
-      const size = smooth(signature-.59, signature-.42, t);
-      ctx.translate(bug.x, bug.y);
-      ctx.scale(size, size);
-      ctx.translate(-bug.x, -bug.y);
-      if (night) firefly(t, bug);
-      else butterfly(t, bug);
-      ctx.restore();
-      lineIn = bug.pen && mix(.017, .975, bug.pen) + .025 * bug.hop;
-    }
-    revealPage(t < blackout ? 1 : smooth(signature-.16, duration-.06, t));
-    if (t > signature-.59) {
-      hero.style.setProperty('--title-in', smooth(signature-.39, signature-.03, t));
+      hero.style.setProperty('--title-in', smooth(signature-.59,signature-.05,t));
       hero.style.setProperty('--line-in', lineIn);
-      const scale = smooth(signature+.45, duration, t);
-      for (const ray of rays) ray.style.setProperty('--rays-in', scale);
+      const raysIn = smooth(signature+.40,duration,t);
+      for (const ray of rays) ray.style.setProperty('--rays-in', raysIn);
     }
     if (progress.value < 1) {
       progress.value = clamp((t - sleeping) / (2.69 - sleeping));
       progress.style.opacity = 1 - smooth(2.33, 2.69, t);
     }
     stage.style.setProperty('--control-opacity', 1 - smooth(3.88,4.17,t)
-      + smooth(launch-.10, launch+.12, t) - smooth(land+.24, land+.57, t));
+      + smooth(dawn+.44,dawn+.75,t) - smooth(keystroke+.22,keystroke+.65,t));
     if (t > signature-.16 && page.dataset.opening !== 'exiting') page.dataset.opening = 'exiting';
   }
 
@@ -3582,22 +3057,19 @@
     [1.49, [55, 79], .18], [1.80, [76]], [2.06, [69, 74, 76], .58],
     [2.64, [50, 57, 66], .22], [2.86, [], .78], [3.22, [74]], [3.51, [81]],
     [touch, [69], .22], [dawn+.045, [86], .50], [dawn+.24, [81, 88]],
-    [launch, [57, 69, 76], .57], [launch+.31, [81]], [land, [50, 57, 66, 74], .17],
-    [gustStart, [69, 81], .86], [keystroke, [76, 86, 88]],
-    [painted, [55, 62, 71, 79]],
+    [perch, [57, 69, 76], .57], [perch+.40, [81]], [keystroke, [50, 57, 66, 74], .17],
+    [keystroke+.49, [69, 81], .86], [keystroke+.735, [76, 86, 88]],
+    [signature-.38, [55, 62, 71, 79]],
     [signature, [62, 69, 74], .44], [signature+.46, [81, 86]]
   ];
   // Across the Floating Steps (ms) -> drawing time. The woodwind run
-  // leads into the star, then the leap and landing take one beat each.
+  // leads into the star. From dawn on, a second of drawing is one of music.
   const timing = [
     [0,sleeping], [114,-2.26], [380,-2.07], [690,-1.82], [1830,-.78],
     [2140,-.57], [2510,-.35], [2910,-.10], [3130,.10], [3360,.305],
     [3650,.56], [4080,.98], [4590,1.49], [5330,2.05], [6070,2.64],
     [6190,2.76], [6750,3.32], [6970,3.51], [7260,3.82], [7425,touch],
-    [7730,blackout], [7920,dawn], [8090,4.68], [8610,4.99],
-    [9090,launch], [10090,land], [10290,land+.20], [10580,gustStart],
-    [10825,keystroke], [10965,brushPast], [11095,brushPast+.10],
-    [11440,painted], [11820,signature], [12095,signature+.28],
+    [7730,blackout], [7920,dawn], [9090,perch], [10090,keystroke], [11820,signature],
     [12420,duration], [12520,duration+.10]
   ];
   let frame, started, lastFrame, controls, resized, time;
