@@ -6,7 +6,7 @@
 }
 @font-face {
   font-family: Noto;
-  src: url("assets/fonts/noto.woff2?v=5") format("woff2");
+  src: url("assets/fonts/noto.woff2?v=6") format("woff2");
   font-weight: 100 900;
   font-display: swap;
 }
@@ -1046,7 +1046,7 @@ dialog .actions { margin-top: 15px; }
 /* Controls give a little under the finger: quick to press, slower to spring back. */
 @media (prefers-reduced-motion: no-preference) {
   :is(.primary, .tools button, .view button, .close, figcaption button, .hint, .retry, .see-diagram, .board-back:enabled, .souvenir, .skip-intro, .opening .audio):active,
-  .replay:active > span, .fruit button:enabled:active {
+  .replay:active > span, .choices button:enabled:active {
     scale: .96;
     transition-duration: .08s;
   }
