@@ -30,6 +30,7 @@
   };
   let width, height, scale, stride, rise, wide, home, night, ink, paper, grain;
   const sleeping = -2.34;
+  const napDuration = 6000;
   let nest, breeze, pet, petAt, skyHover;
   function fill(d, color) {
     ctx.fillStyle = color;
@@ -1820,8 +1821,7 @@
     ctx.restore();
   }
 
-  function measure() {
-    hero.style.removeProperty('transform');
+  function selectCoast() {
     night = page.hasAttribute('data-night');
     const landscape = coastArtwork(night);
     if (panorama.getAttribute('src') !== landscape) panorama.src = landscape;
@@ -1831,6 +1831,12 @@
       coverArt.decoding = 'async';
       coverArt.src = scene;
     }
+    return scene;
+  }
+
+  function measure() {
+    hero.style.removeProperty('transform');
+    const scene = selectCoast();
     if (!scenery) prepareCoast(scene);
     paper = getComputedStyle(stage).getPropertyValue('--sheet').trim();
     width = canvas.clientWidth;
@@ -2103,12 +2109,17 @@
   let scenery;
   let preparing;
 
-  function releaseCoast() {
+  function releaseCoast(keepPrint = false) {
+    pauseHome();
+    idle = null;
     hero.style.removeProperty('transform');
     hero.style.removeProperty('transform-origin');
-    weather.remove();
-    weather.width = weather.height = 0;
-    scenery = null;
+    weather.style.opacity = 0;
+    if (!keepPrint) {
+      weather.remove();
+      weather.width = weather.height = 0;
+      scenery = null;
+    }
     preparing = null;
   }
 
@@ -2124,23 +2135,26 @@
   async function prepareCoast(scene) {
     if (preparing===scene) return;
     preparing = scene;
-    const session = controls.signal;
+    const session = controls?.signal;
+    const images = Promise.all([coverArt.decode(),panorama.decode()]);
+    if (session && !wakeButton.hidden) waitForCover(images);
     try {
-      await Promise.all([coverArt.decode(),panorama.decode()]);
+      await images;
     } catch (error) {
-      if (!session.aborted && preparing===scene) {
+      if (!session?.aborted && preparing===scene) {
         preparing = null;
         console.warn('Cover detail unavailable',error);
       }
       return;
     }
     await betweenFrames();
-    if (session.aborted || scenery || preparing!==scene) return;
+    if (session?.aborted || scenery || preparing!==scene) return;
     const print = scenery = cutCoast();
+    if (!session) return syncHome();
     // Avoid a single burst of decoding, mask work and rasterization on
     // the first paint. A late download can still use the on-demand path.
     await betweenFrames();
-    if (print!==scenery || time>=blackout) return;
+    if (session.aborted || print!==scenery || time>=blackout) return;
     if (night) print.cone = cutBeam();
     pigment(false,true);
     // Warm a few small wave frames at a time. Keep the same cache if a
@@ -2148,11 +2162,11 @@
     const foam = print.foam = cutBreaker();
     for (let i=0; i<48; i+=4) {
       await betweenFrames();
-      if (print!==scenery || time>=blackout) return;
+      if (session.aborted || print!==scenery || time>=blackout) return;
       for (let j=i; j<i+4; j++) foam(j);
     }
     await betweenFrames();
-    if (print!==scenery || time>=blackout) return;
+    if (session.aborted || print!==scenery || time>=blackout) return;
     // Let the browser composite the first coast frame behind the opaque
     // drawing, before the aperture starts to open.
     animatePrint(dawn);
@@ -2770,10 +2784,10 @@
 
   // Keep the eye sockets in the painting. Only the pupil, a pinpoint of
   // reflected light and the lids move. The far eye is foreshortened.
-  function readingEyes(t) {
-    const look = smooth(dawn-.12,dawn+.48,t) - smooth(perch+.03,perch+.49,t)
+  function readingEyes(t, resting) {
+    const look = resting ? resting.look : smooth(dawn-.12,dawn+.48,t) - smooth(perch+.03,perch+.49,t)
       + smooth(keystroke+.08,keystroke+.69,t) - smooth(signature-.62,signature-.22,t);
-    const shut = smooth(perch+.03,perch+.14,t) - smooth(perch+.19,perch+.37,t)
+    const shut = resting ? resting.shut : smooth(perch+.03,perch+.14,t) - smooth(perch+.19,perch+.37,t)
       + smooth(signature-.59,signature-.49,t) - smooth(signature-.44,signature-.27,t);
     if (!look && !shut) return;
     const fur = scenery.fur ??= catFur();
@@ -2792,7 +2806,8 @@
       const far = rx < 16;
       c.save();
       c.translate(x,y);
-      c.rotate(far ? -.55 : -.39);
+      const tilt = far ? -.55 : -.39;
+      c.rotate(tilt);
       if (look) {
         c.save();
         c.beginPath();
@@ -2801,8 +2816,16 @@
         c.globalAlpha = smooth(0,.45,look);
         c.fillStyle = wash(-ry,ry*2,night?'#ffdfae':'#ffe9c6','#fff1d6');
         c.fillRect(-rx,-ry,rx*2,ry*2);
-        const dx = (far ? -.5 : -9.6) - look*(far ? 4.2 : 1.75);
-        const dy = ry*.44 - look*(5+lift*10);
+        let dx = far ? -.5 : -9.6, dy = ry*.44;
+        if (resting) {
+          // Resolve the cursor direction in the tilted eye sockets.
+          const cos = Math.cos(tilt), sin = Math.sin(tilt);
+          dx = mix(dx, (far ? 0 : -2) + (far ? 4.5 : 8)*(cos*resting.x + sin*resting.y), look);
+          dy = mix(dy, 2 + 9*(cos*resting.y - sin*resting.x), look);
+        } else {
+          dx -= look*(far ? 4.2 : 1.75);
+          dy -= look*(5+lift*10);
+        }
         c.fillStyle = fur;
         c.beginPath();
         c.ellipse(dx,dy,far?7.8:9.8,ry*.57,0,0,tau);
@@ -2841,7 +2864,7 @@
       }
       c.restore();
     }
-    ctx.drawImage(c.canvas,left,top);
+    (resting ? brush : ctx).drawImage(c.canvas,left,top);
   }
 
   // Pivot the near paw at the wrist. The other three feet stay in the
@@ -2893,7 +2916,7 @@
     ctx.restore();
   }
 
-  function animatePrint(t) {
+  function animatePrint(t, resting) {
     const {w,h} = scenery;
     const top = home.mobile ? 625 : 0;
     if (weather.width!==w || weather.height!==h-top) {
@@ -2901,19 +2924,14 @@
       weather.height = h-top;
       brush.setTransform(1,0,0,1,0,-top);
     }
-    const power = 1-smooth(signature+.12,duration-.025,t);
-    if (!power) {
-      // Release the masked canvas before the last frame so the browser
-      // samples the print exactly as it does on the unadorned page.
-      weather.remove();
-      return;
-    }
+    const power = resting ? .3 : 1-smooth(signature+.12,duration-.025,t);
     if (!weather.isConnected) coast.append(weather);
-    weather.style.opacity = 1-smooth(duration-.29,duration-.025,t);
+    weather.style.opacity = resting ? smooth(0,1.5,resting.age) : 1-smooth(duration-.29,duration-.025,t);
+    if (!power) return;
     // The breakers have 48 poses per 1.45 s cycle. Reuse the background
     // between samples and leave one frame for the kitten on slower displays.
     const age = breeze-scenery.lastPaint;
-    if (age<1/31 || (!scenery.reused && age<.055)) {
+    if (!resting && (age<1/31 || (!scenery.reused && age<.055))) {
       scenery.reused = true;
       return;
     }
@@ -2931,7 +2949,64 @@
     brush.fill(scenery.lid);
     brush.restore();
     silk(t,power);
+    if (resting) readingEyes(t,resting);
   }
+
+  // Reuse the painted coast at a slower pace, without running the opening
+  // camera, cues or full-window canvas. Only visible frames advance this clock.
+  let homeVisible = false, homeFrame, idle;
+  const blinkDelay = () => 4 + Math.random()*4;
+  function pauseHome() {
+    cancelAnimationFrame(homeFrame);
+    homeFrame = undefined;
+    if (idle) {
+      idle.last = null;
+      idle.target = null;
+    }
+  }
+
+  function syncHome() {
+    if (controls || !ctx || !brush || typeof switchTheme !== 'function') return;
+    if (reduced.matches) return releaseCoast();
+    const mobile = portraitCoast.matches;
+    if (night !== page.hasAttribute('data-night') || home?.mobile !== mobile) releaseCoast();
+    if (!homeVisible || document.hidden || document.querySelector('dialog[open]')) return pauseHome();
+    const scene = selectCoast();
+    home = {mobile};
+    if (!scenery) return prepareCoast(scene);
+    idle ??= {age: 0, last: null, blink: blinkDelay(), look: 0, x: 0, y: 0};
+    homeFrame ??= requestAnimationFrame(animateHome);
+  }
+
+  function animateHome(now) {
+    if (idle.last === null || now-idle.last >= 1000/15-1) {
+      const dt = idle.last === null ? 0 : Math.min(.15, (now-idle.last)/1000);
+      idle.last = now;
+      idle.age += dt;
+      const blink = idle.age-idle.blink;
+      idle.shut = smooth(0,.12,blink) - smooth(.19,.37,blink);
+      if (blink > .37) idle.blink += blinkDelay();
+      const ease = 1-Math.exp(-dt*9);
+      idle.look = mix(idle.look, idle.target ? 1 : 0, ease);
+      if (idle.target) {
+        idle.x = mix(idle.x, idle.target.x, ease);
+        idle.y = mix(idle.y, idle.target.y, ease);
+      } else if (idle.look < .01) idle.look = 0;
+      animatePrint(duration + idle.age*.42, idle);
+    }
+    homeFrame = requestAnimationFrame(animateHome);
+  }
+
+  hero.addEventListener('pointermove', event => {
+    if (!homeFrame || event.pointerType !== 'mouse') return;
+    const bounds = coast.getBoundingClientRect();
+    const unit = bounds.width/scenery.w;
+    const x = event.clientX - bounds.left - (home.mobile ? 399 : 1310)*unit;
+    const y = event.clientY - bounds.bottom + (home.mobile ? 424 : 351)*unit;
+    const distance = Math.hypot(x, y, 96*unit);
+    idle.target = {x: x/distance, y: y/distance};
+  });
+  hero.addEventListener('pointerleave', () => { if (idle) idle.target = null; });
 
   // One uninterrupted move from a two-shot of the kitten and butterfly
   // to the untransformed homepage. Every point on the print travels in a
@@ -3112,7 +3187,7 @@
     [7730,blackout], [7920,dawn], [9090,perch], [10090,keystroke], [11820,signature],
     [12420,duration], [12520,duration+.10]
   ];
-  let frame, started, lastFrame, controls, resized, time;
+  let frame, started, nap, lastFrame, controls, resized, time;
   function cue(t) {
     if (music?.hasIntro) {
       time = t;
@@ -3126,12 +3201,43 @@
     time = t;
   }
 
+  function clearWake() {
+    clearTimeout(nap?.timer);
+    nap = null;
+  }
+
+  // Preserve the unspent part of the six visible seconds in a background tab.
+  function scheduleWake(reset = false) {
+    if (!nap) return;
+    clearTimeout(nap.timer);
+    const now = performance.now();
+    if (reset) nap.remaining = napDuration;
+    else if (nap.timer) nap.remaining = Math.max(0, nap.until - now);
+    nap.timer = null;
+    if (!nap.ready || document.hidden) return;
+    nap.until = now + nap.remaining;
+    nap.timer = setTimeout(wake, nap.remaining);
+  }
+
+  async function waitForCover(images) {
+    clearWake();
+    const current = nap = {remaining: napDuration};
+    // Failed artwork must not strand the visitor on the opening screen.
+    await Promise.allSettled([images, document.fonts.ready]);
+    requestAnimationFrame(() => {
+      if (nap !== current) return;
+      nap.ready = true;
+      scheduleWake();
+    });
+  }
+
   function finish(cause) {
+    clearWake();
     music?.stopIntro(cause);
     controls?.abort();
     cancelAnimationFrame(frame);
     delete page.dataset.opening;
-    releaseCoast();
+    releaseCoast(true);
     skyButton.hidden = wakeButton.hidden = true;
     taps.length = 0;
     progress.style.removeProperty('opacity');
@@ -3142,6 +3248,7 @@
     for (const ray of rays) ray.style.removeProperty('--rays-in');
     canvas.width = canvas.height = 0;
     controls = started = lastFrame = undefined;
+    syncHome();
   }
 
   function animate(now) {
@@ -3185,6 +3292,7 @@
 
   function wake() {
     if (wakeButton.hidden) return;
+    clearWake();
     skyButton.hidden = wakeButton.hidden = true;
     page.dataset.opening = 'playing';
     lastFrame = undefined;
@@ -3196,7 +3304,10 @@
   function play(event) {
     if (controls) return;
     music?.prepareIntro();
-    if (event && scrollY > 1) window.scrollTo({ top: 0, behavior: 'instant' });
+    // Some reloads restore the old scroll offset after the first paint,
+    // even with manual restoration. A visitor's own scroll still skips.
+    let restoring = !event && navigationType === 'reload';
+    if (scrollY > 1) window.scrollTo({ top: 0, behavior: 'instant' });
     page.dataset.opening = 'sleeping';
     revealPage(1);
     releaseCoast();
@@ -3210,13 +3321,23 @@
     const options = { signal: controls.signal };
     const requestMeasure = () => { resized = true; };
     window.addEventListener('resize', requestMeasure, options);
+    document.addEventListener('visibilitychange', () => scheduleWake(), options);
+    stage.querySelector('.audio').addEventListener('click', () => scheduleWake(true), options);
     window.addEventListener('pagehide', finish, options);
     window.addEventListener('hashchange', finish, options);
+    window.addEventListener('wheel', () => { restoring = false; }, {...options, passive: true});
     window.addEventListener('pointerdown', () => {
+      restoring = false;
       if (page.dataset.opening === 'exiting') finish();
     }, options);
-    window.addEventListener('scroll', () => { if (scrollY > 1) finish(); }, options);
+    window.addEventListener('scroll', () => {
+      if (scrollY <= 1) return;
+      if (!restoring) return finish();
+      window.scrollTo({top: 0, behavior: 'instant'});
+      requestMeasure();
+    }, options);
     window.addEventListener('keydown', event => {
+      restoring = false;
       if (event.key === 'Escape' || (!stage.contains(event.target) && ['Enter', ' '].includes(event.key))) {
         event.preventDefault();
         if (event.key === 'Escape') finish();
@@ -3231,6 +3352,7 @@
     skip.addEventListener('click', finish, options);
     wakeButton.addEventListener('click', wake, options);
     function stroke(event) {
+      scheduleWake(true);
       if (nest && event.clientY < nest.y && Math.abs(event.clientX - nest.x) < 104 * nest.unit) {
         petAt = performance.now();
         if (event.type === 'pointerdown') pet = 1;
@@ -3238,7 +3360,10 @@
     }
     wakeButton.addEventListener('pointermove', stroke, options);
     wakeButton.addEventListener('pointerdown', stroke, options);
-    skyButton.addEventListener('click', switchTheme, options);
+    skyButton.addEventListener('click', event => {
+      scheduleWake(true);
+      switchTheme(event);
+    }, options);
     canvas.addEventListener('click', event => {
       if (!wakeButton.hidden) return wake();
       if (time > 2.9) return;
@@ -3253,10 +3378,30 @@
   }
 
   if (!ctx || typeof switchTheme !== 'function') return finish();
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(([entry]) => {
+      homeVisible = entry.isIntersecting;
+      syncHome();
+    }).observe(hero);
+  } else {
+    const checkView = () => {
+      homeVisible = hero.getBoundingClientRect().bottom > 0;
+      syncHome();
+    };
+    window.addEventListener('scroll', checkView, {passive: true});
+    homeVisible = hero.getBoundingClientRect().bottom > 0;
+  }
+  new MutationObserver(syncHome).observe(page, {
+    subtree: true, attributes: true, attributeFilter: ['open', 'data-night']
+  });
+  portraitCoast.addEventListener('change', syncHome);
+  reduced.addEventListener('change', syncHome);
+  document.addEventListener('visibilitychange', syncHome);
+  window.addEventListener('pageshow', syncHome);
   replay.hidden = false;
   replay.addEventListener('click', play);
   if (page.dataset.opening === 'pending') {
     if (reduced.matches || (location.hash && location.hash !== '#home')) finish();
     else play();
-  }
+  } else syncHome();
 })();

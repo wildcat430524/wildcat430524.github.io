@@ -259,67 +259,50 @@ for (const article of projects.children) {
 const preview = dialog.querySelector('.preview');
 const zoom = viewer.querySelector('.zoom');
 const sheet = dialog.querySelector('.sheet');
+const content = sheet.querySelector('.project-content');
 const charm = dialog.querySelector('.charm');
-const effects = dialog.querySelector('.fx');
 const postage = dialog.querySelector('.postage');
 const links = [...projects.querySelectorAll('h3 a')];
-// When the flying stamp reaches the bow. The CSS delays on the dialog follow this.
-const landing = 480;
 let gallery = [];
 let current = 0;
 let drawn = null;
-let timers = [];
-let printing = [];
 
-// Print each screenshot like the opening painting: three colour plates slide into register.
-function printImage(image, delay) {
-  for (const animation of printing) animation.cancel();
-  printing = [];
-  preview.querySelector('.plates')?.remove();
-  preview.classList.remove('printing');
-  if (still.matches) return;
-  const plates = document.createElement('span');
-  plates.className = 'plates';
-  plates.setAttribute('aria-hidden', 'true');
-  for (const name of root.hasAttribute('data-night') ? ['r', 'g', 'b'] : ['y', 'm', 'c']) {
-    const plate = new Image();
-    plate.alt = '';
-    plate.src = image.src;
-    plate.style.filter = 'url(#plate-' + name + ')';
-    plates.append(plate);
+// Reserve the tallest text rows at the current width, including translated
+// captions. Only measure when the paper opens or resizes, never on paging.
+function sizeProjectText() {
+  if (!dialog.open) return;
+  const samples = document.createElement('div');
+  samples.className = 'text-measure';
+  samples.inert = true;
+  for (const link of links) {
+    const details = link.closest('article').querySelector('template').content;
+    const title = document.createElement('h2');
+    title.textContent = link.textContent;
+    const description = document.createElement('div');
+    description.className = 'description';
+    description.append(details.querySelector('p').cloneNode(true));
+    translate(description, root.lang === 'en');
+    samples.append(title, description);
+    for (const image of details.querySelectorAll('img')) {
+      const caption = content.querySelector('figcaption').cloneNode(true);
+      caption.style.removeProperty('min-height');
+      caption.querySelector('.caption').textContent = root.lang === 'en' ? image.dataset.enAlt : image.alt;
+      samples.append(caption);
+    }
   }
-  preview.prepend(plates);
-  preview.classList.add('printing');
-  const start = performance.now() + delay;
-  const finish = () => {
-    if (!plates.isConnected) return;
-    plates.remove();
-    preview.classList.remove('printing');
-  };
-  image.decode().catch(() => {}).then(() => {
-    if (!plates.isConnected) return;
-    const wait = start - performance.now();
-    // A slow download is shown as soon as it arrives instead of being printed late.
-    if (wait < -700) return finish();
-    const unit = Math.min(1, preview.clientWidth / 600);
-    const offsets = [[-7, 3], [6, -4], [1, 6]];
-    // The plates ink up together, so a dark screenshot never flashes one colour;
-    // only their registration settles one pass after another.
-    printing = [...plates.children].map((plate, i) => {
-      const [x, y] = offsets[i].map(value => value * unit);
-      return plate.animate([
-        {opacity: 0, transform: `translate(${x * 1.6}px, ${y * 1.6}px)`},
-        {opacity: 1, transform: `translate(${x}px, ${y}px)`, offset: .26},
-        {opacity: 1, transform: `translate(${-x * .16}px, ${-y * .16}px)`, offset: .5 + i * .12},
-        {opacity: 1, transform: 'none'}
-      ], {duration: 680, delay: Math.max(0, wait), easing: 'cubic-bezier(.3,.55,.35,1)', fill: 'backwards'});
-    });
-    Promise.all(printing.map(animation => animation.finished)).then(finish, () => {});
-  });
+  content.append(samples);
+  for (const selector of ['h2', '.description', 'figcaption']) {
+    const heights = [...samples.querySelectorAll(selector)].map(row => row.offsetHeight);
+    content.querySelector(selector).style.minHeight = Math.max(...heights) + 1 + 'px';
+  }
+  samples.remove();
 }
+if ('ResizeObserver' in window) new ResizeObserver(sizeProjectText).observe(sheet);
+else window.addEventListener('resize', sizeProjectText);
+document.fonts.ready.then(sizeProjectText);
 
-function showImage(index, delay = 0) {
-  if (index !== current && !delay) score.play([index > current ? 81 : 76], .06, .19);
+function showImage(index) {
+  if (index !== current) score.play([index > current ? 81 : 76], .06, .19);
   const step = Math.sign(index - current);
   current = (index + gallery.length) % gallery.length;
   const image = gallery[current];
@@ -337,11 +320,10 @@ function showImage(index, delay = 0) {
         {duration: 360, easing: 'cubic-bezier(.2,.7,.2,1)'});
     }
   }
-  printImage(image, delay);
 }
 
 // The chosen card's art flies up to the bow, shrinking into the stamp that hangs from the thread.
-function fly(art, returning = false) {
+function fly(art) {
   const from = art.getBoundingClientRect();
   if (!from.width || from.bottom < 0 || from.top > innerHeight) return;
   const box = dialog.getBoundingClientRect();
@@ -370,71 +352,32 @@ function fly(art, returning = false) {
     // Rise first, then swing in sideways, like a slip pulled up on its thread.
     const x = 2 * u * t * dx * .45 + t * t * dx;
     const y = 2 * u * t * dy * .85 + t * t * dy;
-    const tilt = swing * (14 * Math.sin(Math.PI * t) * u - 13 * t * t);
+    const tilt = swing * (14 * Math.sin(Math.PI * t) * u - 7 * t * t);
     frames.push({transform: `translate(${x}px, ${y}px) scale(${end ** t}) rotate(${tilt}deg)`});
   }
   dialog.style.setProperty('--swing', swing);
   dialog.append(ghost);
   dialog.classList.add('flying');
   const animation = ghost.animate(frames, {
-    duration: returning ? 340 : landing, direction: returning ? 'reverse' : 'normal',
+    duration: 480,
     easing: 'cubic-bezier(.5,0,.3,1)', fill: 'both'
   });
   animation.finished.then(() => {
-    if (returning || !ghost.isConnected) return;
+    if (!ghost.isConnected) return;
     ghost.remove();
     dialog.classList.remove('flying');
   }, () => ghost.remove());
 }
 
-// When the stamp lands, a ring of mist and paper flecks bursts from the bow.
-function burst() {
-  const night = root.hasAttribute('data-night');
-  const accent = getComputedStyle(dialog).getPropertyValue('--accent').trim();
-  const colors = night ? [accent, '#ffc315', '#fff3d6'] : [accent, '#ffc315', '#e63a0e'];
-  const add = (className, frames, options) => {
-    const element = document.createElement('i');
-    element.className = className;
-    effects.append(element);
-    const remove = () => element.remove();
-    element.animate(frames, options).finished.then(remove, remove);
-    return element;
-  };
-  add('mist', [
-    {opacity: 0, transform: 'scale(.3) rotate(0deg)'},
-    {opacity: night ? .9 : .75, transform: 'scale(.7) rotate(30deg)', offset: .3},
-    {opacity: 0, transform: 'scale(1.35) rotate(75deg)'}
-  ], {duration: 820, easing: 'cubic-bezier(.2,.6,.35,1)'});
-  add('ripple', [
-    {opacity: .95, transform: 'scale(.25)'},
-    {opacity: 0, transform: 'scale(1.8)'}
-  ], {duration: 560, easing: 'cubic-bezier(.15,.6,.3,1)'});
-  const narrow = innerWidth < 600;
-  const count = narrow ? 12 : 18;
-  for (let i = 0; i < count; i++) {
-    const angle = (i + Math.random() * .8) / count * Math.PI * 2;
-    const reach = (narrow ? 50 : 70) + Math.random() * 110;
-    const x = Math.cos(angle) * reach, y = Math.sin(angle) * reach * .75;
-    const fall = 50 + Math.random() * 90;
-    const spin = (Math.random() < .5 ? -1 : 1) * (200 + Math.random() * 320);
-    const fleck = add(i % 4 === 3 ? 'fleck star' : 'fleck', [
-      {opacity: 0, transform: 'translate(0, 0) rotate(0deg) rotateY(0deg) scale(.4)'},
-      {opacity: 1, transform: `translate(${x * .55}px, ${y * .55}px) rotate(${spin * .2}deg) rotateY(90deg) scale(1)`, offset: .14},
-      {opacity: 1, transform: `translate(${x}px, ${y + fall * .25}px) rotate(${spin * .55}deg) rotateY(300deg) scale(1)`, offset: .5},
-      {opacity: 0, transform: `translate(${x * 1.12}px, ${y + fall}px) rotate(${spin}deg) rotateY(560deg) scale(.8)`}
-    ], {duration: 1150 + Math.random() * 550, easing: 'cubic-bezier(.22,.65,.4,1)'});
-    fleck.style.setProperty('--color', colors[i % colors.length]);
-  }
+function clearFlight() {
+  dialog.querySelector('.flight')?.remove();
+  dialog.classList.remove('flying');
 }
 
 function closeProject() {
-  if (!dialog.open || dialog.classList.contains('leaving')) return;
-  clearFlight();
+  if (!dialog.open) return;
   score.play([74, 69], .07, .27);
-  if (still.matches) return dialog.close();
-  fly(drawn.querySelector('.art'), true);
-  dialog.classList.add('leaving');
-  timers.push(setTimeout(() => dialog.close(), 340));
+  dialog.close();
 }
 
 dialog.querySelector('.previous').addEventListener('click', () => showImage(current - 1));
@@ -536,20 +479,11 @@ zoom.addEventListener('click', event => {
   viewer.scrollTop = image.offsetTop + image.offsetHeight * y - viewer.clientHeight / 2;
 });
 
-function clearFlight() {
-  for (const timer of timers) clearTimeout(timer);
-  timers = [];
-  dialog.querySelector('.flight')?.remove();
-  dialog.classList.remove('flying');
-  effects.replaceChildren();
-}
-
 function selectProject(link) {
   const article = link.closest('article');
-  if (drawn === article || dialog.classList.contains('leaving')) return;
+  if (drawn === article) return;
   const switching = dialog.open;
   const index = links.indexOf(link);
-  const direction = drawn && links.indexOf(drawn.querySelector('h3 a')) > index ? -1 : 1;
   clearFlight();
   if (drawn) postmark(drawn);
   drawn?.classList.remove('drawn');
@@ -560,30 +494,29 @@ function selectProject(link) {
   gallery = [...details.querySelectorAll('img')];
   dialog.dataset.project = article.id;
   for (const tab of postage.children) tab.setAttribute('aria-pressed', String(tab.dataset.project === article.id));
-  showImage(0, switching ? 120 : landing + 40);
+  current = 0;
+  showImage(0);
   dialog.querySelector('.description').replaceChildren(details.querySelector('p'));
   dialog.querySelector('.title').textContent = link.textContent;
   dialog.querySelector('.source').href = link.href;
   dialog.querySelector('.release').href = link.href + '/releases';
-  if (!switching) dialog.showModal();
+  if (!switching) {
+    dialog.showModal();
+    sizeProjectText();
+  }
   sheet.scrollTop = 0;
   score.play([[62,69], [66,74], [67,76], [69,81]][index], .065, .36);
   if (still.matches) return;
   if (switching) {
-    // Turn just the paper. Keep the four stamps in place for rapid comparison.
-    sheet.animate([
-      {transform: `perspective(950px) translateX(${direction * Math.min(24, innerWidth * .02)}px) rotateY(${direction * 16}deg)`, opacity: .48},
-      {transform: 'perspective(950px) translateX(0) rotateY(0)', opacity: 1}
-    ], {duration: 470, easing: 'cubic-bezier(.13,.76,.23,1)'});
-    charm.animate([{transform: `rotate(${direction * 27}deg)`}, {transform:'rotate(0)'}],
-      {duration: 650, easing: 'cubic-bezier(.2,1.72,.34,1)'});
-    burst();
+    for (const motion of dialog.querySelector('.hang').getAnimations()) motion.finish();
+    for (const motion of content.getAnimations()) motion.cancel();
+    content.animate({opacity: [0, 1]}, {duration: 180, easing: 'ease-out'});
+    for (const motion of charm.getAnimations()) {
+      if (motion.animationName === 'swing') motion.currentTime = 480;
+      if (motion.animationName === 'sway') motion.currentTime = 0;
+    }
   } else {
     fly(article.querySelector('.art'));
-    timers.push(setTimeout(() => {
-      burst();
-      score.play([74, 81, 86], .058, .12);
-    }, landing));
   }
 }
 
@@ -645,7 +578,6 @@ function postmark(article) {
 }
 dialog.addEventListener('close', () => {
   clearFlight();
-  dialog.classList.remove('leaving');
   if (drawn) postmark(drawn);
   drawn?.classList.remove('drawn');
   drawn = null;
@@ -751,16 +683,31 @@ setupFerrisWheel();
 // Sections come in as they scroll into view. Without this script everything is simply visible.
 if ('IntersectionObserver' in window && !still.matches) {
   const reveal = new IntersectionObserver(entries => {
-    let order = 0;
+    let order = 0, stamp = 0;
     for (const entry of entries) {
       if (!entry.isIntersecting) continue;
-      entry.target.style.setProperty('--delay', order++ * .09 + 's');
+      const delay = entry.target.matches('.projects article') ? stamp++ * .15 : order++ * .09;
+      entry.target.style.setProperty('--delay', delay + 's');
       entry.target.classList.add('shown');
       reveal.unobserve(entry.target);
     }
   }, {rootMargin: '0px 0px -8% 0px'});
-  for (const item of document.querySelectorAll('section h2, .projects article, .books, .bio, .sketch, .story, #lesson .container')) reveal.observe(item);
   root.dataset.reveal = '';
+  // The fixed opening covers the page without changing intersections.
+  // Start measuring only when the stamps can actually be seen.
+  function startReveals() {
+    if (root.hasAttribute('data-opening')) return;
+    opening.disconnect();
+    for (const item of document.querySelectorAll('section h2, .projects article, .books, .bio, .sketch, .story, #lesson .container')) reveal.observe(item);
+  }
+  const opening = new MutationObserver(startReveals);
+  opening.observe(root, {attributes: true, attributeFilter: ['data-opening']});
+  startReveals();
+  still.addEventListener('change', () => {
+    opening.disconnect();
+    reveal.disconnect();
+    delete root.dataset.reveal;
+  }, {once: true});
 }
 
 const navigation = document.querySelectorAll('nav a');

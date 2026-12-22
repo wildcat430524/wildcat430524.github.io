@@ -4,13 +4,17 @@ const score = (() => {
   const Audio = window.AudioContext || window.webkitAudioContext;
   const effectsVolume = .7;
   let context, master, strings, wind, enabled = true;
+  try {
+    enabled = localStorage.getItem('lsj-sound') !== 'false';
+  } catch { /* Sound still works when storage is disabled. */ }
   const track = document.createElement('audio');
-  let introStart = null, blocked = false, loading = false;
+  let introStart = null, blocked = false, loading = false, needsGesture = false;
 
   function stopIntro(cause) {
     // Only a full play leaves the last harp chord ringing over the homepage.
     if (cause === 'complete' && !track.paused) return;
     introStart = null;
+    needsGesture = false;
     track.pause();
   }
 
@@ -53,11 +57,28 @@ const score = (() => {
     if (offset >= track.duration) return stopIntro();
     if (blocked || track.error || loading) return;
     if (Math.abs(track.currentTime - offset) > .02) track.currentTime = offset;
+    needsGesture = false;
     track.play().catch(error => {
       if (error.name === 'AbortError' || start !== introStart) return;
+      // An automatic wake can precede permission to play audio. Keep the
+      // animation running and join its current beat on the next gesture.
+      if (error.name === 'NotAllowedError') {
+        needsGesture = true;
+        return;
+      }
       unavailable(error);
     });
   }
+
+  function resumeIntro(event) {
+    if (!needsGesture || !enabled) return;
+    // Skip and mute inputs already have their own playback decisions.
+    if (event.type === 'keydown' && ['Escape', 'Enter', ' '].includes(event.key)) return;
+    if (event.type === 'click' && event.target.closest?.('.audio, .skip-intro')) return;
+    syncIntro();
+  }
+  document.addEventListener('click', resumeIntro);
+  document.addEventListener('keydown', resumeIntro);
 
   function startIntro(start) {
     introStart = start;
@@ -196,6 +217,9 @@ const score = (() => {
 
   function toggle() {
     enabled = !enabled;
+    try {
+      localStorage.setItem('lsj-sound', String(enabled));
+    } catch { /* Keep the current choice for this visit. */ }
     if (master) master.gain.setTargetAtTime(enabled ? effectsVolume : 0, context.currentTime, .015);
     for (const control of controls) control.setAttribute('aria-pressed', String(enabled));
     syncIntro();
@@ -205,6 +229,7 @@ const score = (() => {
   }
 
   for (const control of controls) {
+    control.setAttribute('aria-pressed', String(enabled));
     control.hidden = false;
     control.addEventListener('click', toggle);
   }
