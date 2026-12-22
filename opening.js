@@ -1564,6 +1564,20 @@
     return {...hover, pen:0, hop:0, lean:0};
   }
 
+  // A quick lift off the lid, a long glide, then a smaller climb into
+  // the first stroke. The offsets are relative to the flight, not the page.
+  const takeoff = keystroke+.04;
+  const flight = [
+    // Seconds aloft, distance along the route, sideways drift, lift
+    [0,    0,    0,    0],
+    [.23, .11, -.69,  .82],
+    [.47, .28, -.80, 1],
+    [.86, .55,  .32,  .34],
+    [1.09,.72,  .23, -.22],
+    [1.37,.89, -.17, -.24],
+    [signature-takeoff,1,0,0]
+  ];
+
   // The same visitor comes out of the light, alights on the laptop, then
   // carries the keystroke all the way to the underline. Follow the moving
   // print while perched and land on the actual lettering in either language.
@@ -1578,23 +1592,38 @@
     } else if (t>=signature) {
       point = {x:mix(start.x,end.x,pen), y:mix(start.y,end.y,pen)-Math.sin(pen*Math.PI)*3*scale};
     } else {
-      const view = coastLens(t);
+      // Carry the camera's velocity for just the first wing beat. Once
+      // airborne, the butterfly no longer follows the receding computer.
+      const air = night ? 0 : Math.max(0,t-takeoff);
+      const view = coastLens(air ? takeoff+.055*(1-Math.exp(-air/.055)) : t);
       const [lx,ly] = home.lid;
       const [dx,dy] = t<perch ? sample(home.approach,t) : [0,0];
       const x = view.left+(lx+dx)*view.unit;
       const y = view.top+(ly+dy-(night?8:4))*view.unit;
-      const u = smooth(keystroke+.04,signature,t);
-      const arc = Math.sin(u*tau)*Math.sin(u*Math.PI);
-      const bow = Math.sin(u*Math.PI);
-      point = home.mobile ? {
-        x:mix(x,start.x,u)-width*(.073*arc+.057*bow),
-        y:mix(y,start.y,u)
-      } : {
-        x:mix(x,start.x,u)-scale*(41*arc+70*bow),
-        y:mix(y,start.y,u)-scale*(61*arc+12*bow)
-      };
+      if (air) {
+        const [u,sway,lift] = sample(flight,air);
+        // Leave room around the kitten's ear on the tall print.
+        const span = home.mobile ? width*.145 : Math.min(46*scale,.15*Math.abs(x-start.x));
+        point = {
+          x:mix(x,start.x,u) + span*sway,
+          y:mix(y,start.y,u) - Math.min(34*scale,.14*Math.abs(y-start.y))*lift
+        };
+      } else if (night) {
+        const u = smooth(takeoff,signature,t);
+        const arc = Math.sin(u*tau)*Math.sin(u*Math.PI);
+        const bow = Math.sin(u*Math.PI);
+        point = home.mobile ? {
+          x:mix(x,start.x,u)-width*(.073*arc+.057*bow),
+          y:mix(y,start.y,u)
+        } : {
+          x:mix(x,start.x,u)-scale*(41*arc+70*bow),
+          y:mix(y,start.y,u)-scale*(61*arc+12*bow)
+        };
+      } else point = {x,y};
     }
-    const rest = smooth(perch-.18,perch+.08,t)-smooth(keystroke-.09,keystroke+.14,t);
+    const rest = night
+      ? smooth(perch-.18,perch+.08,t)-smooth(keystroke-.09,keystroke+.14,t)
+      : smooth(perch-.22,perch,t)-smooth(keystroke+.02,keystroke+.26,t);
     return {...point,pen,hop,rest,lean:smooth(signature-.10,signature+.02,t)*(1-hop)};
   }
 
@@ -1610,7 +1639,9 @@
       // spaced in time, so they hang in the air as the wing accelerates.
       let last = bug;
       for (let i=1;i<=30;i++) {
-        const p = sign(Math.max(keystroke,t-.015*i));
+        const past = t-.015*i;
+        if (!night && past<takeoff) break;
+        const p = sign(Math.max(keystroke,past));
         const u = 1-i/31;
         ctx.globalAlpha = u*trail;
         ctx.beginPath();
@@ -1691,31 +1722,100 @@
     ctx.restore();
   }
 
+  // Print each wing once, at the scale of the original illustration.
+  // Take the orange and the gold, grain included, from the mug and sun.
+  function paintedWing(gold) {
+    return sheet(40,56,c => {
+      c.setTransform(2,0,0,2,3,38);
+      const shape = new Path2D('M0 0C.6-6 6-16 13.4-16.8Q16.6-17 15.8-12.9Q15.6-11 14.7-10Q14.4-6.9 9-4C13-4 15.2-1.3 13.4 1.8Q13.1 3.7 11.4 4.1Q9.7 6.4 7 5.5Q3 5.3 0 0Z');
+      c.save();
+      c.clip(shape);
+      if (gold) c.drawImage(panorama,1070,176,42,50,-1,-18,19,25);
+      else c.drawImage(panorama,1400,676,41,44,-1,-18,19,25);
+      const shade = c.createLinearGradient(0,2,12,-14);
+      shade.addColorStop(0,'#a3390cbd');
+      shade.addColorStop(.5,gold?'#ff96104d':'#ffc01442');
+      shade.addColorStop(1,gold?'#ffbc1400':'#ffce36a6');
+      c.fillStyle = shade;
+      c.fillRect(-1,-18,19,25);
+      c.fillStyle = '#60311dd9';
+      c.fill(new Path2D('M8-15Q16-18 12-11Q15-12 13-8L15-10L18-18Z M4 4Q10 6 14 0L14 6H4Z'));
+      c.fillStyle = '#773816ab';
+      c.fill(new Path2D('M0 0Q3-10 11-14Q5-10 0 0M.6-.6Q5-6 13-10Q5-5 1 0M0 0Q5-5 10-4Q5-4 0 0M1 0Q7-2 13-1Q7-1 1 0M2 1L10 4L3 2Z'));
+      c.fillStyle = '#fff0ab';
+      c.fill(new Path2D('M2-4Q6-13 11-14Q6-11 2-4M3 .3Q8-1 12-.6Q8-.3 3 .3M6 4Q10 5 12 2Q11 5 6 4'));
+      for (const [x,y,r] of [[13.8,-14.6,1],[14.6,-12.4,.58],[11,-12,.73],[12.1,-7.8,.52],[11,2.2,.8]]) {
+        c.beginPath();
+        c.ellipse(x,y,r,r*.69,-.74,0,tau);
+        c.fill();
+      }
+      c.restore();
+      c.lineWidth = .66;
+      c.strokeStyle = '#56321c';
+      c.stroke(shape);
+    });
+  }
+
   function butterfly(t, position) {
     const size = 1 - smooth(signature+.42, duration, t);
     if (!size) return;
     ctx.save();
     ctx.translate(position.x, position.y);
     const rest = position.rest || 0;
-    const s = size * mix(scale, nest.unit * .68, closeUp(t)) * (1.25 + .17 * flutter(t, 11)*(1-rest));
+    const detail = t>=blackout && scenery ? 1-smooth(keystroke+.48,signature-.82,t) : 0;
+    const s = size * mix(scale, nest.unit * .68, closeUp(t)) * (1.25 + mix(.17,.04,detail) * flutter(t, 11)*(1-rest));
     // Lean into the stroke while writing, then settle at the angle of the rays.
     const bank = .34 * pulse(t, 2.29, .13) - .25 * pulse(t, 2.43, .13);
-    ctx.rotate(-.53 + flutter(t, 8) * .35*(1-.87*rest) - bank + position.lean * .5 + position.hop * 1.3);
+    const lift = flutter(t,8);
+    let tilt = -.53 + lift * .35 - bank + position.lean * .5 + position.hop * 1.3;
+    if (t>=dawn && t<signature && rest<1) {
+      // Bank a little ahead of the turn, without pitching headfirst on descent.
+      const a = sign(t-.06), b = sign(Math.min(signature,t+.14));
+      const heading = (b.x-a.x)/Math.hypot(b.x-a.x,b.y-a.y,9*scale);
+      tilt = mix(.75*heading+.09*lift,tilt,smooth(signature-.29,signature,t));
+    }
+    const beat = .75+.25*flutter(t,35);
+    ctx.rotate(mix(tilt,-1.44,rest));
     ctx.scale(s, s);
-    ctx.scale(mix(.75+.25*flutter(t,35),.48+.18*flutter(t,8),rest),1);
-    line('M0 0 C-15 -28 -26 -7 -6 -2 C-20 1 -10 13 0 0 M0 0 C-2 -30 21 -19 6 -4 C22 -9 14 11 0 0Z', '#fff7d6', 3);
-    fill('M0 0 C-15 -28 -26 -7 -6 -2 C-20 1 -10 13 0 0Z', '#ff9814');
-    fill('M0 0 C-2 -30 21 -19 6 -4 C22 -9 14 11 0 0Z', '#ffbf10');
-    if (t>=blackout && t<signature) {
-      // The near view shows the feelers and the veins of the wings.
-      // Lose the fine detail as the silhouette shrinks to a pen point.
-      ctx.globalAlpha = 1-smooth(keystroke+.18,signature-.46,t);
-      fill('M-1 -1Q-9 -11 -15 -12Q-9 -13 -1 -1 M1 -2Q7 -15 9 -16Q9 -12 1 -2 M-2 0Q-9 -1 -10 3Q-7 0 -2 0 M1 0Q6 -3 12 -2Q8 -4 1 0','#ffdc68');
-      line('M-.7 -2Q-4 -10 -10 -11 M-.7 -2Q-1 -9 4 -13','#86400a',.62);
-      oval(-.3,-.5,.94,4,'#954314',-.12);
-      oval(-.9,-4,1.38,1.35,'#663012');
-      oval(6.8,-14.7,1.42,.91,'#fff3a4',-.83);
-      oval(-13,-10,1.48,.88,'#ffeaae',.56);
+    // As the painting recedes, return to the little mark that signs the page.
+    if (detail<1) {
+      ctx.save();
+      ctx.globalAlpha = 1-detail;
+      ctx.scale(beat,1);
+      line('M0 0 C-15 -28 -26 -7 -6 -2 C-20 1 -10 13 0 0 M0 0 C-2 -30 21 -19 6 -4 C22 -9 14 11 0 0Z', '#fff7d6', 3);
+      fill('M0 0 C-15 -28 -26 -7 -6 -2 C-20 1 -10 13 0 0Z', '#ff9814');
+      fill('M0 0 C-2 -30 21 -19 6 -4 C22 -9 14 11 0 0Z', '#ffbf10');
+      ctx.restore();
+    }
+    if (detail) {
+      // The feet stay on the sloping lid while the two wings fold upright.
+      const [far,near] = scenery.wings ??= [paintedWing(true),paintedWing(false)];
+      if (rest) {
+        ctx.globalAlpha = rest;
+        oval(-3.4,.7,.67,5.9,'#68330946');
+        line('M-.3-2L-1.3-3.6L-3.4-4.4M0-1L-3.4-.4M0 0L-1.5 2L-3.4 3.8','#39261b',.44);
+      }
+      ctx.globalAlpha = smooth(0,.8,detail);
+      ctx.imageSmoothingQuality = 'medium';
+      ctx.save();
+      ctx.scale(mix(beat,1,rest),1);
+      ctx.rotate(mix(-.30,.16+.06*lift,rest));
+      ctx.scale(.94,.94);
+      ctx.drawImage(far,-1.5,-19,20,28);
+      ctx.restore();
+      // Tuck the near wing against the far one as it turns edge-on.
+      const span = mix(-.94,.98,rest);
+      ctx.save();
+      ctx.globalAlpha *= smooth(.025,.22,Math.abs(span));
+      ctx.scale(mix(beat,1,rest),1);
+      ctx.rotate(mix(-.14,.74+.15*lift,smooth(0,.58,rest)));
+      ctx.scale(span,mix(.92,1,rest));
+      ctx.drawImage(near,-1.5,-19,20,28);
+      ctx.restore();
+      line(`M0-3Q-1-8 ${-6+7*rest} ${-10-3*rest}M0-3Q1-9 5-11`,'#3b2519',.49);
+      fill('M0-4Q2.4-2 .3 5Q-.4 6-1-1Q-1.4-3 0-4','#402416');
+      oval(0,-3.6,1.15,1.23,'#33221a');
+      oval(.42,-4,.44,.29,'#ffe198');
     }
     ctx.restore();
   }
@@ -1780,9 +1880,12 @@
     home = {
       bottom: bounds.bottom, px, mobile, artHeight, zoom: coastZoom, left, base: startBottom,
       lid: mobile ? [280,1197] : [1174,520], paw: mobile ? [391,1348] : [1296,672],
-      approach: [
+      approach: night ? [
         [dawn,25,-68], [dawn+.32,-39,-96], [dawn+.68,-79,-48],
         [dawn+.89,-56,-39], [perch,0,0]
+      ] : [
+        [dawn,25,-68], [dawn+.25,-26,-97], [dawn+.46,-66,-73],
+        [dawn+.66,-41,-48], [dawn+.90,8,-33], [perch,0,0]
       ],
       progressTop: progress.getBoundingClientRect().top,
       clearance: stage.querySelector('.audio').getBoundingClientRect().bottom + 26 * scale,
