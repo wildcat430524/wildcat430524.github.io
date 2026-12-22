@@ -678,25 +678,7 @@ dialog::backdrop { background: #03152d80; backdrop-filter: blur(8px); }
   padding: clamp(24px, 3vw, 36px);
 }
 /* Leave room above the sheet so the stamp and its thread stay on screen. */
-#project .sheet {
-  height: min(88dvh, 860px, 416px + 60vw);
-  max-height: calc(100dvh - var(--charm) - 12px);
-  padding-top: calc(var(--charm) / 2 + 12px);
-}
-.project-content {
-  position: relative;
-  min-height: 100%;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto auto 1fr auto;
-}
-.text-measure { position: absolute; inset: 0; visibility: hidden; overflow: hidden; }
-.project-content figure {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(min(43vw, 220px), 1fr) auto;
-}
-.project-content .description { display: flow-root; }
+#project .sheet { max-height: min(92dvh, 100dvh - var(--charm) - 12px); padding-top: calc(var(--charm) / 2 + 12px); }
 .cord {
   position: absolute;
   z-index: 2;
@@ -734,6 +716,36 @@ dialog::backdrop { background: #03152d80; backdrop-filter: blur(8px); }
 .knot .fold { fill: #a92a0a; }
 .knot rect { fill: #c4300b; }
 .knot .tail { fill: #cf350d; transform-box: fill-box; transform-origin: 50% 0; }
+.fx { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+@media (max-width: 580px) {
+  :root:not([data-night]) .fx { overflow-x: clip; overflow-clip-margin: 9px; }
+  /* Clip the night burst as a group. Per-axis overflow with screen-blended
+     flecks stalls painting in Chrome. Leave room for the full arc above. */
+  [data-night] .fx { clip-path: inset(-300px -9px); }
+}
+.fx i { position: absolute; left: 50%; top: 0; }
+.mist {
+  --size: 300px;
+  width: var(--size);
+  height: var(--size);
+  margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2);
+  border-radius: 50%;
+  background: conic-gradient(from 30deg, #0000, var(--accent) 9%, #0000 21%, var(--accent) 34%, #0000 47%, var(--accent) 60%, #0000 72%, var(--accent) 86%, #0000);
+  -webkit-mask: radial-gradient(closest-side, #0000 48%, #000 66%, #000 76%, #0000);
+  mask: radial-gradient(closest-side, #0000 48%, #000 66%, #000 76%, #0000);
+  filter: blur(6px);
+  opacity: 0;
+}
+.ripple { width: 110px; height: 110px; margin: -55px 0 0 -55px; border: 2px solid var(--sun); border-radius: 50%; opacity: 0; }
+.fleck { width: 6px; height: 10px; margin: -5px 0 0 -3px; border-radius: 2px 5px; background: var(--color); opacity: 0; }
+.fleck.star {
+  width: 10px;
+  height: 14px;
+  margin: -7px 0 0 -5px;
+  border-radius: 0;
+  clip-path: polygon(50% 0,61% 40%,100% 50%,61% 59%,50% 100%,39% 59%,0 50%,39% 40%);
+}
+[data-night] .mist, [data-night] .ripple, [data-night] .fleck { mix-blend-mode: screen; }
 .flight {
   position: absolute;
   z-index: 4;
@@ -761,17 +773,32 @@ figure { margin: 0; }
   border-radius: 10px;
   transition: scale .25s var(--settle), background .25s;
 }
-.preview img {
+.preview img { width: 100%; height: auto; max-height: 44dvh; object-fit: contain; background: #78829212; border-radius: 12px; border: 1px solid var(--line); }
+/* Each screenshot is printed in three plates that slide into register. */
+.preview.printing > img { opacity: 0; }
+.plates {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #78829212;
+  pointer-events: none;
+}
+.preview .plates img {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: contain;
-  background: #78829212;
-  border-radius: 12px;
-  border: 1px solid var(--line);
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  opacity: 0;
 }
-.preview .icon { z-index: 1; }
+.plates img + img { mix-blend-mode: multiply; }
+[data-night] .plates img + img { mix-blend-mode: screen; }
 figcaption { margin-top: 8px; min-height: 44px; color: var(--muted); font-size: 13px; font-weight: 550; gap: 6px; }
 .caption { margin-right: auto; }
 figcaption button { flex-shrink: 0; width: 38px; height: 38px; background: var(--tint); }
@@ -875,6 +902,7 @@ dialog .actions { margin-top: 15px; }
 }
 #project[open] .seascape { animation: unfold .69s ease-out both; }
 #project[open] .billows { animation: swell .94s cubic-bezier(.19,.7,.25,1) both; }
+#project[open] .postage { animation: unfold .55s .16s ease-out both; }
 #project.leaving :is(.seascape,.postage) { animation: undip .3s ease-in both; }
 @keyframes swell { from { transform: translateY(100%); } }
 @keyframes unfold { from { opacity: 0; } }
@@ -901,10 +929,26 @@ dialog .actions { margin-top: 15px; }
   .postage button { --size: min(14dvh, 47px); }
 }
 
-/* The paper drops once. Its contents change in place under the stamp. */
+/* Opening a project: the screen dips, the sheet drops on its thread and the stamp swings in. */
+#project[open]::backdrop { animation: dip .9s ease-out both; }
 #project[open] .hang { animation: hang-in 1s both; }
 #project[open] .charm {
   animation: swing 1.7s .48s cubic-bezier(.45,0,.55,1) both, sway 6s 2.18s ease-in-out infinite;
+}
+#project[open] .tail { animation: flutter 2.6s ease-in-out infinite alternate; }
+#project[open] .tail + .tail { animation-delay: -1.3s; }
+#project[open] .close { animation: rise .5s .2s both; }
+#project[open] .title { animation: write .62s .2s cubic-bezier(.45,.05,.3,1) both; }
+#project[open] h2 .stroke { animation: underline .45s .72s cubic-bezier(.6,0,.3,1) both; }
+#project[open] .description { animation: rise .7s .26s cubic-bezier(.2,.7,.2,1) both; }
+#project[open] figure { animation: rise .7s .32s cubic-bezier(.2,.7,.2,1) both; }
+#project[open] .actions { animation: rise .7s .44s cubic-bezier(.2,.7,.2,1) both; }
+#project.leaving::backdrop { animation: undip .3s ease-in both; }
+#project.leaving .hang { animation: hang-out .3s cubic-bezier(.5,0,.75,0) both; }
+@keyframes dip {
+  0% { opacity: 0; background-color: #03152dd4; }
+  45% { opacity: 1; background-color: #03152dcc; }
+  100% { opacity: 1; background-color: #03152d80; }
 }
 @keyframes undip { to { opacity: 0; } }
 @keyframes hang-in {
@@ -916,15 +960,28 @@ dialog .actions { margin-top: 15px; }
   78% { translate: 0 .4px; rotate: .1deg; }
   100% { opacity: 1; translate: 0 0; rotate: 0deg; }
 }
+@keyframes hang-out { to { opacity: 0; translate: 0 -48px; rotate: .5deg; } }
 @keyframes swing {
-  0% { rotate: calc(var(--swing, 1) * -7deg); }
-  19% { rotate: calc(var(--swing, 1) * 4.5deg); }
-  39% { rotate: calc(var(--swing, 1) * -2.6deg); }
-  59% { rotate: calc(var(--swing, 1) * 1.4deg); }
-  79% { rotate: calc(var(--swing, 1) * -.6deg); }
+  0% { rotate: calc(var(--swing, 1) * -13deg); }
+  17% { rotate: calc(var(--swing, 1) * 8deg); }
+  35% { rotate: calc(var(--swing, 1) * -4.6deg); }
+  53% { rotate: calc(var(--swing, 1) * 2.4deg); }
+  70% { rotate: calc(var(--swing, 1) * -1.1deg); }
+  86% { rotate: calc(var(--swing, 1) * .4deg); }
   100% { rotate: 0deg; }
 }
 @keyframes sway { 0%, 100% { rotate: 0deg; } 30% { rotate: .9deg; } 75% { rotate: -.7deg; } }
+@keyframes flutter { from { rotate: -5deg; } to { rotate: 6deg; } }
+@keyframes write {
+  from {
+    -webkit-mask: linear-gradient(100deg, #000 45%, #0000 55%) 100% 0 / 250% 100% no-repeat;
+    mask: linear-gradient(100deg, #000 45%, #0000 55%) 100% 0 / 250% 100% no-repeat;
+  }
+  to {
+    -webkit-mask: linear-gradient(100deg, #000 45%, #0000 55%) 0 0 / 250% 100% no-repeat;
+    mask: linear-gradient(100deg, #000 45%, #0000 55%) 0 0 / 250% 100% no-repeat;
+  }
+}
 @keyframes underline { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 @keyframes rise { from { opacity: 0; translate: 0 12px; } }
 
@@ -1110,8 +1167,8 @@ dialog .actions { margin-top: 15px; }
   footer { padding-block: 16px; font-size: 14px; }
   .close { width: 36px; height: 36px; right: 12px; top: 12px; }
   #project { --charm: 52px; }
-  .description p { font-size: 15px; line-height: 1.7; }
-  :lang(en) .description p { line-height: 1.55; }
+  .mist { --size: 230px; }
+  .description p { font-size: 15px; }
   dialog .actions { justify-content: flex-start; flex-wrap: wrap; gap: 10px 20px; }
   .caption { font-size: 12px; }
 }
@@ -1153,6 +1210,7 @@ dialog .actions { margin-top: 15px; }
 }
 @media (min-width: 600px) and (max-height: 880px) {
   .sheet { padding: 22px 32px; }
+  .preview img { max-height: 42dvh; }
   .description p { margin: 12px 0 16px; line-height: 1.7; }
   dialog .actions { margin-top: 12px; }
 }
