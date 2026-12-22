@@ -106,6 +106,19 @@
     report.querySelector('a').href = 'data:text/markdown;charset=utf-8,' + encodeURIComponent(lines.join('\n'));
   }
 
+  // The postcard quotes the finished answers.
+  window.classResults = () => problems.map((problem, i) => {
+    const history = attempts[i] ?? [];
+    const right = history.at(-1)?.join() === problem.answer.join();
+    return {
+      subject: local(...problem.subject),
+      shown: problem.show.join(''),
+      answer: right ? named(problem, problem.answer) : '',
+      first: right && history.length === 1,
+      status: history.length > 1 ? local('已订正', 'Revised') : local('一次答对', 'First try')
+    };
+  });
+
   // Rebuild controls only on a page turn. Hints and language changes keep focus and selections.
   function buildChoices() {
     const problem = problems[step];

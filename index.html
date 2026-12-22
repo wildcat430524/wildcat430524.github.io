@@ -56,12 +56,13 @@
       document.addEventListener('DOMContentLoaded', cancelPending, {once: true});
     }
   </script>
-  <link rel="stylesheet" href="style.css?v=34">
-  <link rel="stylesheet" href="journal.css?v=8">
+  <link rel="stylesheet" href="style.css?v=35">
+  <link rel="stylesheet" href="journal.css?v=9">
   <script src="sound.js?v=7" defer fetchpriority="high"></script>
-  <script src="site.js?v=18" defer fetchpriority="high"></script>
+  <script src="site.js?v=19" defer fetchpriority="high"></script>
   <script src="opening.js?v=46" defer fetchpriority="high"></script>
-  <script src="lesson.js?v=4" defer></script>
+  <script src="lesson.js?v=5" defer></script>
+  <script src="postcard.js?v=1" defer></script>
 </head>
 <body id="home">
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -71,9 +72,6 @@
     <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
     <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></symbol>
     <symbol id="save" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4q0 2 2 2h12q2 0 2-2v-4"/></symbol>
-    <symbol id="wave-edge" viewBox="0 0 1440 40" preserveAspectRatio="none">
-      <path fill="currentColor" d="M0 17C172 35 305 6 496 14S754 41 986 20 1264 4 1440 16V41H0Z"/>
-    </symbol>
     <symbol id="sunburst" viewBox="0 0 48 50" stroke="none">
       <path fill="currentColor" d="M3 20C3 15 6-2 10 1s1 13-4 20q-3 3-3-1ZM16 26C18 21 32 5 35 9s-10 15-17 19q-4 1-2-2ZM24 37c6-3 24-8 23-2s-17 6-23 5q-3-1 0-3Z"/>
     </symbol>
@@ -110,6 +108,11 @@
   </svg>
   <div class="opening" role="group" aria-label="小猫的海边来信" data-en-label="A letter from the coast">
     <canvas aria-hidden="true"></canvas>
+    <!-- The hint is already the label of the button below. -->
+    <div class="cover" aria-hidden="true">
+      <p class="cover-name">wildcat<svg><use href="#underline"/></svg></p>
+      <p class="cover-hint" data-en="Wake the kitten">点一下，叫醒小猫</p>
+    </div>
     <button class="wake-kitten" type="button" aria-label="叫醒小猫" data-en-label="Wake the kitten" hidden></button>
     <button class="dream-sky" type="button" aria-label="切换昼夜" data-en-label="Switch day and night" hidden></button>
     <button class="skip-intro" type="button"><span data-en="Skip">跳过</span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m5 6 6 6-6 6m8-12 6 6-6 6"/></svg></button>
@@ -162,9 +165,7 @@
       <button class="replay" type="button" aria-label="重播小猫开场动画" data-en-label="Replay the kitten animation" hidden>
         <span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2.4 7M3 4v7h7"/></svg><span data-en="Replay">重播开场</span></span>
       </button>
-      <svg aria-hidden="true" class="shore" viewBox="0 0 1440 40" preserveAspectRatio="none">
-        <use href="#wave-edge"/>
-      </svg>
+      <i class="shore" aria-hidden="true"></i>
     </section>
 
     <section id="works" class="container" aria-labelledby="works-title">
@@ -238,7 +239,7 @@
 
     <section id="lesson" aria-labelledby="lesson-title" hidden>
       <img class="study-window" data-scene="classroom" width="1983" height="793" alt="" loading="lazy" decoding="async">
-      <svg class="shore upper" aria-hidden="true"><use href="#wave-edge"/></svg>
+      <i class="shore upper" aria-hidden="true"></i>
       <div class="container">
         <div class="exercise">
           <div class="exercise-head">
@@ -409,7 +410,7 @@
           </div>
         </div>
       </dialog>
-      <svg class="shore" aria-hidden="true"><use href="#wave-edge"/></svg>
+      <i class="shore" aria-hidden="true"></i>
     </section>
 
     <section id="notes" class="container" aria-labelledby="notes-title">
@@ -596,12 +597,13 @@
     </section>
   </main>
   <div class="homeward">
-    <svg class="shore upper" aria-hidden="true"><use href="#wave-edge"/></svg>
     <div class="evening" aria-hidden="true">
       <img data-scene="homeward" src="assets/homeward.webp" width="2172" height="724" alt="" loading="lazy" decoding="async">
       <i></i><i></i><i></i><i></i><i></i>
       <span class="beacon"></span>
+      <span class="shore"></span>
     </div>
+    <i class="shore upper" aria-hidden="true"></i>
     <a class="souvenir" download href="assets/homeward.webp"><svg class="icon" aria-hidden="true"><use href="#save"/></svg><span data-en="Save postcard">保存明信片</span></a>
   </div>
   <footer class="container">
@@ -609,39 +611,7 @@
     <a href="#home"><span data-en="Back to top">回到顶部</span><svg class="icon up" aria-hidden="true"><use href="#arrow"/></svg></a>
   </footer>
   <dialog id="project" aria-labelledby="project-title">
-    <div class="seascape" aria-hidden="true">
-      <svg class="orbit" viewBox="0 0 240 240" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-        <g class="brass">
-          <circle cx="120" cy="120" r="104" stroke-dasharray="1 5.8"/>
-          <circle cx="120" cy="120" r="92"/>
-          <circle cx="120" cy="120" r="83" stroke-dasharray="21 11 1 11" opacity=".6"/>
-          <path fill="currentColor" d="M120 4q3 22 14 24-11 1-14 20-3-19-14-20 11-2 14-24ZM120 193l6 18-6 18-6-18ZM10 120l18-6 18 6-18 6ZM192 120l19-6 19 6-19 6Z"/>
-        </g>
-        <g stroke-width="3">
-          <g class="motif desk">
-            <path d="M77 72h84q11 0 10 11v58q-1 9-11 9H77q-8 0-8-9V83q0-11 8-11Zm12 12h62q8 0 8 9v28q0 7-8 7H89q-8 0-8-7V92q0-8 8-8ZM103 98v6m34-6v6m-28 8q11 9 22 0M142 139h16M93 150l-11 15h77l-10-15"/>
-          </g>
-          <g class="motif steps">
-            <path d="M65 92l111-18-50 95-24-37-18 13 9-36Z M93 109l83-35-74 58M84 145l92-71M103 132l73-58"/>
-            <path stroke-dasharray="4 6" d="M48 129q-3 49 41 37 26-7 14-18-6-7-19 8"/>
-          </g>
-          <g class="motif workbench">
-            <path d="M92 91h56l-28-22ZM120 61v8M92 113h56m-46 0V91m12 0v22m12 0V91m12 0v22m-29 0-12 47m34-47 12 47m-37-34 26-7m-30 23 34-10M76 104l14-3m-21-12 20 5m75 10-14-3m21-12-20 5M69 160q12-10 24 0t24 0 24 0 24 0m-80 10q12-7 24 0t24 0 24 0"/>
-          </g>
-          <g class="motif skill">
-            <path d="M97 122q18-48 68-48 0 48-48 68ZM102 110l-24 6-10 22 26-8 16 15-8 26 22-10 6-24M89 145l-15 16m24-11-9 12m-7-24-10 9M123 84l31 31"/>
-            <circle cx="121" cy="116" r="9"/>
-          </g>
-        </g>
-      </svg>
-      <svg class="billows" viewBox="0 0 1440 320" preserveAspectRatio="none">
-        <path fill="currentColor" opacity=".3" d="M0 8C96 224 263 71 422 115S648 282 898 214 1161 320 1440 0V330H0Z"/>
-        <path fill="currentColor" opacity=".56" d="M0 58C139 230 259 -18 482 215Q277 99 149 242C378 104 622 297 888 212S1268 39 1351 77Q1296 78 1277 108Q1384 105 1440 49V330H0Z"/>
-        <path fill="#061f43" opacity=".8" d="M0 142Q50 230 196 181T508 218Q417 196 339 221C713 195 829 373 1211 149C1302 93 1388 157 1440 120V330H0Z"/>
-        <path fill="none" stroke="#ffdd8d" stroke-width="2" d="M0 61C130 237 250 0 455 188M-30 165C55 278 251 64 403 197M827 307C1077 360 1208 73 1320 141S1436 101 1478 85M1150 257Q1289 124 1365 163T1470 122"/>
-        <path fill="#fff6d1" d="M0 24Q51 115 162 86Q103 110 78 103C114 120 254 53 333 104C140 66 82 231 0 98ZM1440 29Q1406 123 1291 89Q1331 106 1352 107C1282 120 1221 66 1148 143C1283 72 1378 219 1440 109Z"/>
-      </svg>
-    </div>
+    <div class="seascape" aria-hidden="true"></div>
     <div class="postage" role="group" aria-label="切换作品" data-en-label="Switch projects"></div>
     <div class="hang">
       <i class="cord" aria-hidden="true"></i>
@@ -678,6 +648,11 @@
         </svg>
       </span>
     </div>
+  </dialog>
+  <dialog id="postcard" aria-label="明信片" data-en-label="Postcard">
+    <button class="close" type="button" aria-label="关闭" data-en-label="Close" autofocus><svg class="icon" aria-hidden="true"><use href="#cross"/></svg></button>
+    <div class="cards" role="img"><canvas></canvas><canvas></canvas></div>
+    <a class="primary" download="wildcat-postcard.jpg"><svg class="icon" aria-hidden="true"><use href="#save"/></svg><span data-en="Save postcard">保存明信片</span></a>
   </dialog>
   <dialog id="lightbox" aria-label="查看大图" data-en-label="Image viewer">
     <button class="close" type="button" aria-label="关闭大图" data-en-label="Close image" autofocus><svg class="icon" aria-hidden="true"><use href="#cross"/></svg></button>

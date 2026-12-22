@@ -4,7 +4,6 @@
   position: relative;
   isolation: isolate;
   overflow: clip;
-  background: var(--tint);
   margin-top: clamp(58px, 6vw, 120px);
   padding-block: clamp(78px, 6.9vw, 136px);
   min-height: 43vw;
@@ -294,6 +293,12 @@ code, .expression { font-family: Consolas, "SFMono-Regular", monospace; font-wei
 @media (max-width: 730px) {
   #lesson { padding: 70vw 0 66px; scroll-margin-top: -10px; }
   .study-window { object-position: left bottom; height: 78vw; }
+  /* The picture ends under the card here and drifts a little, so plain paper follows the brushwork. */
+  #lesson .shore:not(.upper) {
+    inset: calc(78vw - 46px) 0 auto;
+    height: 74px;
+    background: var(--edge-brush) 50% 0 / auto 46px repeat-x, linear-gradient(var(--paper) 0 0) 0 44px / 100% 100% no-repeat;
+  }
   .exercise { width: 100%; --inset: clamp(20px, 5.4vw, 32px); padding-top: 30px; }
   .exercise h2 { font-size: clamp(21px, 6.2vw, 27px); }
   .exercise p { font-size: 14px; }
@@ -1110,6 +1115,36 @@ code, .expression { font-family: Consolas, "SFMono-Regular", monospace; font-wei
   .homeward { aspect-ratio: 1.68; }
   .evening { right: auto; left: -23%; width: 178.57%; }
   .souvenir { height: 37px; font-size: 12px; padding-inline: 13px; right: 14px; }
+}
+
+/* The souvenir: both sides of a postcard on a plain desk. */
+#postcard {
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  padding: max(18px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom));
+  border-radius: 0;
+  background: url("assets/grain.webp") var(--ground, #efe7d8);
+  overflow: hidden;
+}
+#postcard[open] { display: grid; grid-template-rows: minmax(0, 1fr) auto; place-items: center; gap: 14px; }
+#postcard::backdrop { background: none; backdrop-filter: none; }
+#postcard .close { position: fixed; }
+#postcard .primary[hidden] { display: none; }
+.cards { position: relative; width: min(100%, 1500px, (100dvh - 118px) * var(--ratio)); aspect-ratio: var(--ratio); }
+.cards canvas {
+  position: absolute;
+  height: auto;
+  border-radius: 4px;
+  box-shadow: 0 2px 3px #1c140a33, 0 1.4vw 3vw #1c140a40;
+}
+
+/* In a short window the button moves beside the cards. */
+@media (max-height: 490px) {
+  #postcard[open] { grid-template-rows: minmax(0, 1fr); place-items: center start; padding-left: max(34px, env(safe-area-inset-left)); }
+  #postcard .primary { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom)); }
+  .cards { width: min(100% - 180px, (100dvh - 38px) * var(--ratio)); }
 }
 
 /* Each note's words arrive just after its sketch. */

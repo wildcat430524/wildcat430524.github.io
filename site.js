@@ -111,13 +111,18 @@ async function switchTheme(event) {
   const origin = event.currentTarget;
   const night = !root.hasAttribute('data-night');
   const mobile = portraitCoast.matches;
-  const inView = [...scenes].filter(scene => {
-    const rect = scene.getBoundingClientRect();
+  const visible = part => {
+    const rect = part.getBoundingClientRect();
     return rect.top < innerHeight && rect.bottom > 0;
-  });
-  const sources = inView.map(scene => artwork(scene.dataset.scene, night));
-  if (document.querySelector('.hero').getBoundingClientRect().bottom > 0) {
-    sources.push(coastArtwork(night, mobile));
+  };
+  const sources = [...scenes].filter(visible).map(scene => artwork(scene.dataset.scene, night));
+  if (visible(document.querySelector('.hero'))) sources.push(coastArtwork(night, mobile));
+  // Stamps and brushwork change with the paper, so have the other set ready too.
+  for (const [part, name] of [
+    ['.hero', mobile ? 'edge-hero-mobile' : 'edge-hero'], ['.projects', 'prints'],
+    ['#lesson', 'edge-brush'], ['.homeward', 'edge-brush'], ['.homeward', 'edge-homeward']
+  ]) {
+    if (visible(document.querySelector(part))) sources.push(artwork(name, night));
   }
   themeButton.setAttribute('aria-busy', 'true');
   const apply = () => {
@@ -374,10 +379,29 @@ function clearFlight() {
   dialog.classList.remove('flying');
 }
 
+// The way out runs backwards: the thread lifts the paper, the picture folds
+// back into its stamp, and then the paw print lands on it.
+let folding = [];
+
 function closeProject() {
-  if (!dialog.open) return;
+  if (!dialog.open || folding.length) return;
   score.play([74, 69], .07, .27);
-  dialog.close();
+  const box = drawn.querySelector('.art').getBoundingClientRect();
+  if (still.matches || !box.width || box.bottom < 0 || box.top > innerHeight) {
+    dialog.close();
+    return;
+  }
+  const hang = dialog.querySelector('.hang');
+  const leave = (layer, frames, duration, easing) => {
+    if (layer) folding.push(layer.animate(frames, {duration, easing, fill: 'forwards'}));
+  };
+  clearFlight();
+  drawn.classList.remove('drawn');
+  leave(hang, {translate: `0 ${-20 - hang.getBoundingClientRect().bottom}px`}, 320, 'cubic-bezier(.55,-.12,.9,.6)');
+  for (const layer of [postage, dialog.querySelector(':scope > .paw')]) leave(layer, {opacity: 0}, 130, 'ease-out');
+  leave(seascape.lastElementChild, {opacity: 0}, 280, 'ease-in');
+  leave(seascape, {clipPath: ['inset(0px 0px 0px 0px round 0px)', around(box)], opacity: [1, 1, 1, 0]}, 460, 'cubic-bezier(.55,.05,.25,1)');
+  folding.at(-1).finished.then(() => dialog.close(), () => {});
 }
 
 dialog.querySelector('.previous').addEventListener('click', () => showImage(current - 1));
@@ -479,6 +503,73 @@ zoom.addEventListener('click', event => {
   viewer.scrollTop = image.offsetTop + image.offsetHeight * y - viewer.clientHeight / 2;
 });
 
+// Each project opens inside its own stamp. The sky is a flat colour; the painted foreground
+// and the one figure that comes out from behind the paper are fetched when they are needed.
+const seascape = dialog.querySelector('.seascape');
+const roomy = window.matchMedia('(min-width: 1041px) and (min-height: 491px)');
+const scenery = new Map();
+let staging = 0;
+
+function loadScene(id) {
+  const night = root.hasAttribute('data-night');
+  const layers = !roomy.matches ? ['scene'] : id === 'desk' ? ['actor', 'scene', 'paw'] : ['actor', 'scene'];
+  const key = [id, night, ...layers].join();
+  if (!scenery.has(key)) {
+    const images = layers.map(layer => {
+      const image = new Image();
+      image.className = layer;
+      image.alt = '';
+      image.src = artwork(layer + '-' + id, night);
+      return image;
+    });
+    scenery.set(key, {images, ready: Promise.all(images.map(image => image.decode().catch(() => {})))});
+  }
+  return scenery.get(key);
+}
+
+function setScene(article, switching) {
+  const {images, ready} = loadScene(article.id);
+  const asked = performance.now();
+  const turn = ++staging;
+  dialog.querySelector(':scope > .paw')?.remove();
+  ready.then(() => {
+    if (turn !== staging) return;
+    const past = [...seascape.children];
+    const stage = document.createElement('div');
+    stage.className = 'stage ' + article.id;
+    stage.style.setProperty('--wait', switching ? '.12s' : '.38s');
+    for (const image of images) {
+      image.style.setProperty('--wait', switching ? '.12s' : '.38s');
+      (image.className === 'paw' ? dialog : stage).append(image);
+    }
+    seascape.append(stage);
+    const settle = () => { for (const layer of past) layer.remove(); };
+    // Only a scene that replaces another, or arrives late, has to fade in.
+    if (still.matches || !past.length && performance.now() - asked < 90) return settle();
+    stage.animate({opacity: [0, 1]}, {duration: 420, easing: 'ease-out'}).finished.then(settle, settle);
+  });
+  if (switching || still.matches) return;
+  // The picture on the stamp widens until it fills the window.
+  const box = article.querySelector('.art').getBoundingClientRect();
+  if (box.width && box.bottom > 0 && box.top < innerHeight) {
+    seascape.animate({clipPath: [around(box), 'inset(0px 0px 0px 0px round 0px)']}, {duration: 620, easing: 'cubic-bezier(.55,.05,.2,1)'});
+  } else {
+    seascape.animate({opacity: [0, 1]}, {duration: 420, easing: 'ease-out'});
+  }
+}
+
+// The part of the window that a stamp covers.
+function around(box) {
+  const sides = [box.top, seascape.clientWidth - box.right, seascape.clientHeight - box.bottom, box.left];
+  return `inset(${sides.map(side => Math.max(0, side) + 'px').join(' ')} round 3px)`;
+}
+for (const link of links) {
+  const article = link.closest('article');
+  article.addEventListener('pointerenter', () => loadScene(article.id), {passive: true});
+  link.addEventListener('focus', () => loadScene(article.id));
+}
+roomy.addEventListener('change', () => { if (dialog.open) setScene(drawn, true); });
+
 function selectProject(link) {
   const article = link.closest('article');
   if (drawn === article) return;
@@ -493,6 +584,7 @@ function selectProject(link) {
   translate(details, root.lang === 'en');
   gallery = [...details.querySelectorAll('img')];
   dialog.dataset.project = article.id;
+  setScene(article, switching);
   for (const tab of postage.children) tab.setAttribute('aria-pressed', String(tab.dataset.project === article.id));
   current = 0;
   showImage(0);
@@ -540,6 +632,7 @@ for (const link of links) {
   tab.setAttribute('aria-label', link.textContent);
   tab.title = link.textContent;
   tab.addEventListener('click', () => selectProject(link));
+  tab.addEventListener('pointerenter', () => loadScene(tab.dataset.project), {passive: true});
   postage.append(tab);
   link.setAttribute('aria-haspopup', 'dialog');
   link.addEventListener('click', event => {
@@ -577,6 +670,11 @@ function postmark(article) {
   article.querySelector('.art').append(impression);
 }
 dialog.addEventListener('close', () => {
+  staging++;
+  for (const motion of folding) motion.cancel();
+  folding = [];
+  seascape.replaceChildren();
+  dialog.querySelector(':scope > .paw')?.remove();
   clearFlight();
   if (drawn) postmark(drawn);
   drawn?.classList.remove('drawn');

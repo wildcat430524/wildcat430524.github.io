@@ -20,6 +20,12 @@
   --ocean: #0562c9;
   --sun: #ffc315;
   --line: #dedbd366;
+  --prints: url("assets/prints.webp");
+  --stamp: #fffdf4;
+  --edge-hero: url("assets/edge-hero.webp");
+  --edge-hero-mobile: url("assets/edge-hero-mobile.webp");
+  --edge-brush: url("assets/edge-brush.webp");
+  --edge-homeward: url("assets/edge-homeward.webp");
   --gutter: clamp(24px, 7.8vw, 170px);
   /* Motion: things travel and arrive on --settle; small confirmations --pop. */
   --settle: cubic-bezier(.2, .7, .2, 1);
@@ -67,6 +73,12 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ocean); outline
   --muted: #c0d1e5;
   --ocean: #7ecbff;
   --line: #aec4dd35;
+  --prints: url("assets/prints-night.webp");
+  --stamp: #a9b9d8;
+  --edge-hero: url("assets/edge-hero-night.webp");
+  --edge-hero-mobile: url("assets/edge-hero-mobile-night.webp");
+  --edge-brush: url("assets/edge-brush-night.webp");
+  --edge-homeward: url("assets/edge-homeward-night.webp");
 }
 [data-night] .brand img { filter: invert(1); }
 [data-night] .moon, :root:not([data-night]) .sun { display: none; }
@@ -141,14 +153,19 @@ nav.inked a::after { content: none; }
 .hero {
   position: relative;
   isolation: isolate;
-  background: var(--sky);
+  --foot: linear-gradient(to top, var(--paper) 4px, transparent 4px);
+  background: var(--foot), var(--sky);
   overflow: clip;
   padding-block: max(13vw, 120px) max(14vw, 130px);
   min-height: 45vw;
 }
 @media (min-width: 731px), (min-width: 480px) and (orientation: landscape) {
   :root:not([data-night]) .hero {
-    background: linear-gradient(90deg, var(--sky) 55%, #c7e5f0 65%, #69c0ec 75%, #179bdf 86%, #078dd1);
+    /* The painting's own top row, so the same sky carries on behind the header. */
+    background: var(--foot), url("assets/grain.webp"), linear-gradient(90deg, #faf2e5 56%, #f7f2e7 59%, #e0ecef 62%, #bae2f2 65%, #68cdf8 70%, #2cbbf8 75%, #18aff3 81%, #04a2ed 86%, #018fe4 91%, #0094e6);
+  }
+  [data-night] .hero {
+    background: var(--foot), #01163c;
   }
 }
 .coast {
@@ -157,7 +174,8 @@ nav.inked a::after { content: none; }
   z-index: -1;
   aspect-ratio: 2.5;
   background: url("assets/work-day.webp") center bottom / 100% 100% no-repeat;
-  mask-image: linear-gradient(transparent, black 8%);
+  /* Stop short of the last rows, so no colour can show below the paper while the scene is moving. */
+  mask-image: linear-gradient(transparent, black 2.4%, black calc(100% - 3px), transparent calc(100% - 3px));
 }
 [data-night] .coast { background-image: url("assets/work-night-v2.webp"); }
 .evening i {
@@ -172,8 +190,31 @@ nav.inked a::after { content: none; }
   0%, 45%, 100% { opacity: 0; transform: scale(.25); }
   22% { opacity: .95; transform: scale(1); }
 }
-.shore { width: 100%; height: clamp(23px, 2.3vw, 52px); color: var(--paper); position: absolute; left: 0; bottom: -1px; pointer-events: none; }
-.shore.upper { top: -1px; bottom: auto; transform: rotate(180deg); }
+/* The paintings end in dry brushwork: bare paper is pulled over their edges. The strips are
+   pictures in the colour of the paper, because a page opened from disk may not use them as masks. */
+.shore {
+  position: absolute;
+  z-index: -1;
+  inset: auto 0 -1px;
+  height: clamp(46px, 5vw, 104px);
+  background: var(--edge-brush) 50% 100% / auto 100% repeat-x;
+  pointer-events: none;
+}
+.shore.upper { inset: -1px 0 auto; transform: rotate(180deg); }
+.homeward > .shore { background-position-x: 18%; }
+.hero .shore {
+  inset: auto 0 0;
+  height: auto;
+  aspect-ratio: 1983 / 150;
+  background: var(--edge-hero) 0 0 / 100% 100% no-repeat;
+}
+.evening .shore {
+  z-index: auto;
+  inset: auto 0 0;
+  height: auto;
+  aspect-ratio: 2172 / 104;
+  background: var(--edge-homeward) 0 0 / 100% 100% no-repeat;
+}
 h1 {
   font-size: clamp(37px, 4.15vw, 76px);
   font-weight: 840;
@@ -245,6 +286,54 @@ footer a:is(:hover, :focus-visible) .up { translate: 0 -3px; }
 [data-opening="pending"] .opening, [data-opening="sleeping"] .opening { background: var(--sheet); }
 [data-opening="exiting"] .opening { pointer-events: none; }
 .opening canvas { display: block; width: 100%; height: 100%; }
+/* While the kitten sleeps, the name and a hint stand below it. --u is one unit of the drawing (see measure() in
+   opening.js), --air the height a tall window has to spare on either side of it. */
+.cover {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity .3s, visibility .3s;
+}
+[data-opening="sleeping"] .cover { opacity: 1; visibility: visible; }
+.cover p {
+  --u: min(100cqw / 358, 100cqh / 398, 3.6px);
+  --air: calc(50cqh - 199 * var(--u));
+  position: absolute;
+  white-space: nowrap;
+}
+.cover-name {
+  left: 50%;
+  top: calc(50% + 145 * var(--u) + min(.2 * var(--air), 18 * var(--u)));
+  translate: -50% 0;
+  transform: rotate(-4deg) skew(-6deg);
+  color: var(--ocean);
+  font-size: max(25px, min(36 * var(--u), 20.3 * var(--u) + .1 * var(--air)));
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -.058em;
+}
+.cover-name svg { position: absolute; z-index: -1; left: -3%; bottom: -.12em; width: 110%; height: .21em; color: var(--sun); }
+.cover-hint {
+  left: 50%;
+  top: calc(50% + 178.5 * var(--u) + min(.4 * var(--air), 40 * var(--u)));
+  translate: -50% 0;
+  color: var(--muted);
+  font-size: max(13px, 7.1 * var(--u) + .04 * var(--air));
+  font-weight: 600;
+  line-height: 1.3;
+  opacity: 0;
+  transition: opacity .12s;
+}
+/* Leave first: the progress bar appears in the same place. */
+[data-opening="sleeping"] .cover-hint { opacity: 1; }
+[data-opening="sleeping"] .cover-name { animation: cover-in .8s .25s var(--settle) backwards; }
+[data-opening="sleeping"] .cover-name svg { animation: cover-line .55s .65s cubic-bezier(.5,0,.2,1) backwards; }
+[data-opening="sleeping"] .cover-hint { animation: cover-in .8s 1.1s var(--settle) backwards; }
+@keyframes cover-in { from { opacity: 0; margin-top: .3em; } }
+@keyframes cover-line { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 .opening :is(.skip-intro, .audio):not([hidden]) {
   position: absolute;
   top: max(16px, env(safe-area-inset-top));
@@ -363,7 +452,6 @@ footer a:is(:hover, :focus-visible) .up { translate: 0 -3px; }
 @media (hover: hover) {
   .sundial:hover svg { opacity: 1; scale: 1.1; }
 }
-@keyframes dial { to { rotate: 360deg; } }
 [data-night] .beacon {
   left: 93.85%;
   bottom: 21.9vw;
@@ -475,7 +563,7 @@ article { display: grid; position: relative; grid-template-columns: 1fr auto; gr
   content: "";
   position: absolute;
   inset: -1%;
-  background: url("assets/prints.webp") var(--spot) / 200% 200% no-repeat;
+  background: var(--prints) var(--spot) / 200% 200% no-repeat;
   transition: transform .45s cubic-bezier(.2,.65,.25,1), opacity .35s;
 }
 /* A single illustrated stamp can leave its sheet and hang from the ribbon. */
@@ -485,7 +573,8 @@ article { display: grid; position: relative; grid-template-columns: 1fr auto; gr
   background: none;
   border-radius: 0;
   overflow: visible;
-  filter: drop-shadow(0 2px 1px #12325221) drop-shadow(0 6px 9px #04365b14);
+  /* The first, tight shadow traces the perforations on paper of the same colour. */
+  filter: drop-shadow(0 0 .8px #5d4b2f80) drop-shadow(0 2px 1.5px #5d4b2f2b) drop-shadow(0 8px 11px #04365b1a);
   rotate: var(--tilt);
   transition: translate .4s, rotate .4s;
 }
@@ -496,7 +585,7 @@ article { display: grid; position: relative; grid-template-columns: 1fr auto; gr
   -webkit-mask: var(--perforations);
   mask: var(--perforations);
   padding: var(--rim);
-  background: url("assets/prints.webp") var(--spot) / 200% 200% no-repeat content-box, #fffdf4;
+  background: var(--prints) var(--spot) / 200% 200% no-repeat content-box, var(--stamp);
 }
 [data-layout="grid"] article:is(:hover, :focus-within) .art { rotate: 0deg; translate: 0 -5px; }
 [data-layout="grid"] article:is(:hover, :focus-within) .art::before {
@@ -534,6 +623,8 @@ article { display: grid; position: relative; grid-template-columns: 1fr auto; gr
   filter: drop-shadow(0 0 2px #fffef1) drop-shadow(0 0 2px #fffef1);
   animation: stamp .32s cubic-bezier(.26,.81,.33,1.4) both;
 }
+[data-night] .art { filter: drop-shadow(0 2px 1px #00061866) drop-shadow(0 9px 14px #00061866); }
+[data-night] .postmark { color: #eef4ff !important; filter: drop-shadow(0 0 2px #10244a) drop-shadow(0 0 2px #10244a) !important; }
 @keyframes stamp {
   from { scale: 1.65; opacity: 0; }
   60% { scale: .91; opacity: 1; }
@@ -645,7 +736,7 @@ article p {
 @container (max-width: 400px) {
   .traits li { grid-template-columns: 20px 1fr; column-gap: 10px; padding-block: 15px 6px; }
 }
-footer { border-top: 1px solid var(--line); padding-block: 26px; font-size: 15px; font-weight: 600; }
+footer { padding-block: 26px; font-size: 15px; font-weight: 600; }
 footer a { gap: 8px; min-height: 44px; }
 footer .icon { width: 18px; }
 
@@ -729,7 +820,7 @@ dialog::backdrop { background: #03152d80; backdrop-filter: blur(8px); }
   position: absolute;
   inset: 0;
   padding: 5px;
-  background: url("assets/prints.webp") var(--spot) / 200% 200% no-repeat content-box, #fffaf0;
+  background: var(--prints) var(--spot) / 200% 200% no-repeat content-box, var(--stamp);
   -webkit-mask: var(--holes);
   mask: var(--holes);
 }
@@ -740,7 +831,7 @@ dialog::backdrop { background: #03152d80; backdrop-filter: blur(8px); }
 .flight {
   position: absolute;
   z-index: 4;
-  background: url("assets/prints.webp") var(--spot) / 200% 200% no-repeat;
+  background: var(--prints) var(--spot) / 200% 200% no-repeat;
   box-shadow: 0 14px 30px #03152d47;
   pointer-events: none;
   will-change: transform;
@@ -783,49 +874,55 @@ figcaption .icon { width: 18px; }
 .page { min-width: 38px; text-align: center; white-space: nowrap; }
 dialog .actions { margin-top: 15px; }
 
-/* The stationery stays still while the scene behind it changes with each stamp. */
-.seascape {
-  position: fixed;
-  inset: 0;
-  overflow: hidden;
+/* Each project opens inside its own stamp: a flat sky, a painted foreground and one
+   figure that comes out from behind the paper. All layers share one 2560 x 1180 picture,
+   standing on the lower edge of the window. */
+.seascape, .paw { --tall: max(min(1180px, 164dvh), 100dvh, 46.1vw); }
+#project::backdrop { background: none; backdrop-filter: none; }
+#project[data-project="desk"], .stage.desk { --wall: #9dd9ef; }
+#project[data-project="steps"], .stage.steps { --wall: #fddc7e; }
+#project[data-project="workbench"], .stage.workbench { --wall: #b3e2c6; }
+#project[data-project="skill"], .stage.skill { --wall: #fcbca9; }
+[data-night] #project[data-project="desk"], [data-night] .stage.desk { --wall: #123a6b; }
+[data-night] #project[data-project="steps"], [data-night] .stage.steps { --wall: #1c2f6b; }
+[data-night] #project[data-project="workbench"], [data-night] .stage.workbench { --wall: #0f4254; }
+[data-night] #project[data-project="skill"], [data-night] .stage.skill { --wall: #2f2659; }
+.seascape { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+.stage { position: absolute; inset: 0; }
+.seascape, .stage { background: url("assets/grain.webp"), var(--wall); }
+[data-night] :is(.seascape, .stage) {
+  background: url("assets/grain.webp"), linear-gradient(color-mix(in srgb, var(--wall) 74%, #020a1c), var(--wall) 82%);
+}
+.stage img, .paw {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: auto;
+  max-width: none;
+  height: var(--tall);
+  translate: calc(-50% + var(--edge, 0px));
   pointer-events: none;
-  color: var(--accent);
-  transition: color .55s;
-  background: radial-gradient(ellipse at 72% 114%, currentColor, #063461a8 62%, #081b3ce8);
 }
-.seascape::before, .seascape::after {
-  content: "";
-  position: absolute;
-  inset: -40px;
-  background:
-    radial-gradient(circle at 12% 17%, #fffae0 1px, transparent 2px) 0 0 / 245px 217px,
-    radial-gradient(circle at 46% 54%, currentColor 1px, transparent 2px) 0 0 / 195px 167px,
-    radial-gradient(circle at 27% 33%, #fff9be 1.5px, transparent 3px) 0 0 / 337px 407px;
-  animation: sprinkle 8s ease-in-out infinite alternate;
+.paw { position: fixed; z-index: 2; }
+/* The kitten holds on to the paper, so it follows the edge of the sheet at every size. */
+.stage.desk .actor, .paw { --edge: calc(400px - var(--tall) * .339); }
+.stage.workbench .actor { z-index: 1; }
+/* A narrow window sees the middle of the picture, so it gets the headland instead. */
+@media (max-width: 1040px), (max-height: 490px), (max-aspect-ratio: 1/1) {
+  .stage.workbench img { --edge: calc(50vw - var(--tall) * .16); }
 }
-.seascape::after { rotate: 180deg; animation-delay: -6s; }
-@keyframes sprinkle {
-  from { opacity: .28; translate: 0 14px; }
-  to { opacity: .94; translate: 12px -18px; }
-}
-.orbit {
-  position: absolute;
-  width: min(19vw, (100vw - 840px) * .48);
-  right: max(5px, (100vw - 800px) * .25);
-  translate: 50% -50%;
-  top: 44%;
-  color: #ffdd93;
-  filter: drop-shadow(0 0 12px #ffd56970);
-}
-.brass { transform-origin: center; animation: dial 42s linear infinite reverse; }
-.motif { transform-origin: center; opacity: 0; scale: .6; rotate: -15deg; transition: .4s; }
-[data-project="desk"] .motif.desk, [data-project="steps"] .motif.steps,
-[data-project="workbench"] .motif.workbench, [data-project="skill"] .motif.skill {
-  opacity: 1;
-  scale: 1;
-  rotate: 0deg;
-}
-.billows { position: absolute; bottom: -2px; width: 100%; height: 33%; }
+.stage.desk .actor { animation: peek .9s var(--wait, .1s) cubic-bezier(.2,.9,.3,1.04) backwards; }
+.paw { animation: hold .34s calc(var(--wait, .1s) + .55s) cubic-bezier(.3,.7,.3,1.2) backwards; }
+.stage.steps .actor { animation: glide 1.5s var(--wait, .1s) cubic-bezier(.12,.72,.2,1) backwards; }
+.stage.workbench .actor { animation: sail 4s var(--wait, .1s) cubic-bezier(.2,.6,.3,1) backwards; }
+.stage.skill .actor { animation: launch 1.5s var(--wait, .1s) cubic-bezier(.1,.7,.2,1) backwards; }
+/* The row of stamps arrives once the picture has opened far enough to carry it. */
+#project[open] .postage { animation: unfold .3s .26s ease-out backwards; }
+@keyframes peek { from { transform: translateX(calc(var(--tall) * -.15)); } }
+@keyframes hold { from { opacity: 0; transform: translate(calc(var(--tall) * .026), calc(var(--tall) * .012)); } }
+@keyframes glide { from { transform: translate(calc(var(--tall) * -.27), calc(var(--tall) * .15)); } }
+@keyframes sail { from { transform: translateX(calc(var(--tall) * .07)); } }
+@keyframes launch { from { transform: translate(calc(var(--tall) * -.31), calc(var(--tall) * .25)); } }
 .postage {
   position: absolute;
   top: 50%;
@@ -844,7 +941,6 @@ dialog .actions { margin-top: 15px; }
   height: var(--size);
   filter: drop-shadow(0 3px 6px #06133155);
   rotate: -4deg;
-  opacity: .78;
 }
 .postage button:nth-child(even) { rotate: 4deg; }
 .postage button::before {
@@ -852,7 +948,7 @@ dialog .actions { margin-top: 15px; }
   position: absolute;
   inset: 0;
   padding: 6px;
-  background: url("assets/prints.webp") var(--spot) / 200% 200% no-repeat content-box, #fffaf0;
+  background: var(--prints) var(--spot) / 200% 200% no-repeat content-box, var(--stamp);
   --edge: radial-gradient(circle 2px, #0000 95%, #000) -4px -4px / 8px 8px round,
     linear-gradient(#000 0 0) 4px 4px / calc(100% - 8px) calc(100% - 8px) no-repeat;
   -webkit-mask: var(--edge);
@@ -863,24 +959,20 @@ dialog .actions { margin-top: 15px; }
   position: absolute;
   inset: -5px;
   border-radius: 7px;
-  border: 2px solid #ffdd80;
+  border: 2.5px solid var(--ocean);
   opacity: 0;
 }
-.postage button:is(:focus-visible, :hover, [aria-pressed="true"]) { opacity: 1; }
+.postage button[aria-pressed="true"] { rotate: 0deg; scale: 1.08; }
 .postage button[aria-pressed="true"]::after { opacity: 1; }
-.postage button:focus-visible { outline-color: #fff; outline-offset: 7px; }
+.postage button:focus-visible { outline-color: var(--ink); outline-offset: 7px; }
 #project .sheet {
-  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
-  box-shadow: 0 24px 84px #06153246;
-  background: linear-gradient(color-mix(in srgb, var(--accent) 13%, var(--paper)), var(--paper) 130px);
+  border: 1px solid #1822391a;
+  box-shadow: 0 1px 2px #1b2b4030, 0 18px 44px #1b2b403b;
 }
-#project[open] .seascape { animation: unfold .69s ease-out both; }
-#project[open] .billows { animation: swell .94s cubic-bezier(.19,.7,.25,1) both; }
-#project.leaving :is(.seascape,.postage) { animation: undip .3s ease-in both; }
-@keyframes swell { from { transform: translateY(100%); } }
 @keyframes unfold { from { opacity: 0; } }
 @media (max-width: 1040px), (max-height: 490px) {
-  .orbit { display: none; }
+  .seascape { --tall: max(1000px, 100dvh); }
+  .actor, .paw { display: none; }
   #project { margin: auto; padding-bottom: 76px; }
   #project .sheet { max-height: calc(100dvh - var(--charm) - 102px); }
   .postage {
@@ -907,7 +999,6 @@ dialog .actions { margin-top: 15px; }
 #project[open] .charm {
   animation: swing 1.7s .48s cubic-bezier(.45,0,.55,1) both, sway 6s 2.18s ease-in-out infinite;
 }
-@keyframes undip { to { opacity: 0; } }
 @keyframes hang-in {
   0% { opacity: 0; translate: 0 -40px; animation-timing-function: cubic-bezier(.25,.6,.45,1); }
   36% { opacity: 1; }
@@ -1067,9 +1158,13 @@ dialog .actions { margin-top: 15px; }
     background-size: 100% auto;
     aspect-ratio: auto;
     height: 120vw;
-    mask-image: linear-gradient(transparent, black 20%);
+    mask-image: linear-gradient(transparent, black 20%, black calc(100% - 3px), transparent calc(100% - 3px));
   }
   [data-night] .coast { background-image: url("assets/work-night-mobile-v2.webp"); }
+  .hero .shore {
+    aspect-ratio: 1024 / 150;
+    background-image: var(--edge-hero-mobile);
+  }
   .replay { left: 31%; bottom: 14vw; width: 57%; height: 46vw; }
   .replay > span { right: -7vw; bottom: -7vw; padding: 0 10px; height: 33px; font-size: 12px; }
   .sundial { left: 18.26%; bottom: 61.72vw; width: 21.3vw; }
