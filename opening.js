@@ -6,6 +6,7 @@
   const canvas = stage.querySelector('canvas');
   const ctx = canvas.getContext('2d');
   const skip = stage.querySelector('.skip-intro');
+  const played = skip.querySelector('.stroke');
   const wakeButton = stage.querySelector('.wake-kitten');
   const skyButton = stage.querySelector('.dream-sky');
   const music = typeof score === 'undefined' ? null : score;
@@ -14,6 +15,9 @@
   const coast = document.querySelector('.coast');
   const hero = coast.closest('.hero');
   const pageSections = document.querySelectorAll('header, main > :not(.hero), footer');
+  const fades = hero.querySelectorAll('.intro :is(p, .actions), .replay, .sundial');
+  const title = hero.querySelector('h1');
+  const inkline = title.querySelector('.name .stroke');
   const rays = document.querySelectorAll('.rays');
   const touch = 3.98, blackout = 4.30, dawn = 4.50;
   const perch = 5.67, keystroke = 6.67, signature = 8.40, duration = 9.00;
@@ -31,15 +35,25 @@
   let width, height, scale, stride, rise, wide, home, night, ink, paper, grain;
   const sleeping = -2.34;
   const napDuration = 6000;
-  let nest, breeze, pet, petAt, skyHover;
+  let nest, breeze, tick, pet, petAt, skyHover;
+  // Most shapes are the same from one frame to the next: read those once.
+  const shapes = new Map();
+  function shape(d) {
+    let path = shapes.get(d);
+    if (!path) {
+      if (shapes.size > 600) shapes.clear();
+      shapes.set(d, path = new Path2D(d));
+    }
+    return path;
+  }
   function fill(d, color) {
     ctx.fillStyle = color;
-    ctx.fill(new Path2D(d));
+    ctx.fill(shape(d));
   }
   function line(d, color, size) {
     ctx.strokeStyle = color;
     ctx.lineWidth = size;
-    ctx.stroke(new Path2D(d));
+    ctx.stroke(shape(d));
   }
   function oval(x, y, rx, ry, color, angle = 0) {
     ctx.beginPath();
@@ -48,18 +62,27 @@
     ctx.fill();
   }
 
-  // A fixed tile keeps the paper still while the ink moves over it.
+  // A fixed tile keeps the paper still while the ink moves over it. Lay it out
+  // once for the whole window: repeating a tile in every frame is slow.
+  function layGrain() {
+    grain = sheet(canvas.width, canvas.height, c => {
+      c.setTransform(ctx.getTransform());
+      c.fillStyle = flecks ??= paperGrain();
+      c.fillRect(0, 0, width, height);
+    });
+  }
+  let flecks;
   function paperGrain() {
     const tile = document.createElement('canvas');
     tile.width = tile.height = 192;
     const brush = tile.getContext('2d');
-    const flecks = brush.createImageData(tile.width, tile.height);
-    for (let i = 0; i < flecks.data.length; i += 4) {
+    const pixels = brush.createImageData(tile.width, tile.height);
+    for (let i = 0; i < pixels.data.length; i += 4) {
       const light = Math.random() > .6;
-      flecks.data.fill(light ? 255 : 24, i, i + 3);
-      flecks.data[i + 3] = Math.random() ** 3 * (light ? 17 : 9);
+      pixels.data.fill(light ? 255 : 24, i, i + 3);
+      pixels.data[i + 3] = Math.random() ** 3 * (light ? 17 : 9);
     }
-    brush.putImageData(flecks, 0, 0);
+    brush.putImageData(pixels, 0, 0);
     return ctx.createPattern(tile, 'repeat');
   }
 
@@ -736,12 +759,22 @@
     ctx.rotate(r);
     ctx.scale(sx, sy);
     let [lx, ly, rx, ry] = sample(ears, t);
+    // The butterfly as the tilted head sees it.
+    const tx = (target.x - x) * Math.cos(r) + (target.y - y) * Math.sin(r);
+    const ty = (target.y - y) * Math.cos(r) - (target.x - x) * Math.sin(r);
     if (doze) {
       const twitch = doze * (pulse(breeze % 4.7, 3.5, .16) + pet * .7);
       lx -= 6 * twitch;
       ly += 11 * twitch;
       rx += 7 * doze * pulse(breeze % 4.7, 3.77, .13);
       ry -= 8 * doze * pet;
+      // Even asleep, the ears turn to whoever comes close.
+      const away = Math.hypot(tx, ty, 1);
+      const heed = doze * guest.near * (1 - smooth(80, 330, away));
+      lx += 9 * heed * tx / away;
+      ly += 6 * heed * ty / away;
+      rx += 11 * heed * tx / away;
+      ry += 7 * heed * ty / away;
     }
     // The crown is a continuous curve under both ears. Sink each ear into
     // the cheek so its base stays round even at the extremes of a flick.
@@ -846,9 +879,13 @@
         + blink(t, 3.10, 3.119, .061) + blink(t, 4.034, 4.123, .095);
       const op = 1 - shut;
       const sleepy = smooth(-1.98,-1.82,t) - smooth(-1.60,-1.45,t);
+      // Face to face, both eyes converge on the visitor.
+      const ax = tx - cx, ay = ty - cy, away = Math.hypot(ax, ay, 54);
+      const meet = front * guest.near;
       const dx = (Math.cos(gaze)*watch + sleepy*1.17) * width*.305
-        + front * (farSide ? 1 : -1) * 1.16;
-      const dy = (Math.sin(gaze)*watch + sleepy*1.31) * height*.28 + front;
+        + front * (farSide ? 1 : -1) * 1.16 + meet * width*.29 * ax/away;
+      const dy = (Math.sin(gaze)*watch + sleepy*1.31) * height*.28 + front
+        + meet * height*.27 * ay/away;
       ctx.save();
       ctx.translate(cx, cy);
       if (!farSide && rubbing) ctx.globalAlpha *= 1-smooth(-1.92,-1.81,t)+smooth(-1.51,-1.4,t);
@@ -953,7 +990,7 @@
       [3.82, .57, .98,-.32], [3.91,.86,1,-.22], [touch,1.1,1,pressAngle],
       [blackout,1.1,1,pressAngle]
     ], t);
-    const elbow = mix(shoulder+5, x+20, flip);
+    const elbow = mix(shoulder+5, x+20-.72*guest.reach, flip);
     const bend = mix(-34, Math.min(-32,y+31), flip);
     ctx.save();
     const arm = new Path2D();
@@ -974,14 +1011,16 @@
     oval(shoulder+4,sy+13,13,14,ink);
     ctx.translate(x,y);
     ctx.rotate(turn);
-    // Find the screen centre in paw coordinates. The pad travels up
-    // and in, accelerating as the distance to the camera closes.
+    // Find the point of contact in paw coordinates. The pad travels
+    // towards it, accelerating as the distance to the camera closes.
     const cover = clamp((t - touch + .048) / (blackout - touch + .048));
     let shade = 0;
     if (cover) {
       const lens = ctx.getTransform();
-      const center = lens.inverse().transformPoint({x: canvas.width / 2, y: canvas.height / 2});
-      const radius = Math.hypot(canvas.width, canvas.height) / Math.hypot(lens.a, lens.b) / 42;
+      const center = lens.inverse().transformPoint({x: canvas.width * contact.x, y: canvas.height * contact.y});
+      // Large enough to hide the corner furthest from the visitor.
+      const radius = Math.hypot(canvas.width * Math.max(contact.x, 1 - contact.x),
+        canvas.height * Math.max(contact.y, 1 - contact.y)) / Math.hypot(lens.a, lens.b) / 21;
       const move = smooth(.01, .86, cover);
       ctx.translate(center.x * move, center.y * move - 5 * Math.sin(move * Math.PI));
       ctx.rotate(.16 * move);
@@ -994,7 +1033,7 @@
     ctx.lineWidth = 1.5 - 1.3 * shade;
     ctx.strokeStyle = rim;
     ctx.globalAlpha = lift*(.35+.46*flip)*(1-shade);
-    ctx.stroke(new Path2D('M-22 16Q-35-19-17-23Q-11-35 4-30Q9-29 12-25C25-25 31-10 26 6Q24 15 18 19'));
+    ctx.stroke(shape('M-22 16Q-35-19-17-23Q-11-35 4-30Q9-29 12-25C25-25 31-10 26 6Q24 15 18 19'));
     ctx.globalAlpha = lift;
     ctx.fillStyle = ink;
     ctx.fill(paw);
@@ -1043,6 +1082,7 @@
     ctx.restore();
   }
 
+  const glints = 'M0 0Q4 -22 8 -23T3 0Z M10 4Q25 -15 27 -10T11 7Z M16 13Q35 8 34 13T15 16Z';
   function kitten(pose, t, target, lift) {
     const [x, y, angle, sx, sy, hx, hy, fx, fy, bx, by, f2x, f2y, b2x, b2y, wind] = pose;
     const sit = orbit(t);
@@ -1096,7 +1136,16 @@
       ctx.save();
       ctx.translate(x + 58, y - 45);
       ctx.scale(peek, peek);
-      fill('M0 0Q4 -22 8 -23T3 0Z M10 4Q25 -15 27 -10T11 7Z M16 13Q35 8 34 13T15 16Z', '#ffb918');
+      fill(glints, '#ffb918');
+      ctx.restore();
+    }
+    // They ask for a high five as well, while nobody is near enough to meet.
+    const offer = pulse(t, 3.80, .19) * (1 - guest.near);
+    if (reaching && offer > 0) {
+      ctx.save();
+      ctx.translate(f2x - 17, f2y - 30);
+      ctx.scale(-.62 * offer, .62 * offer);
+      fill(glints, '#ffb918');
       ctx.restore();
     }
   }
@@ -1111,9 +1160,11 @@
   // The stair is one solid silhouette. Derive every cap and riser from its
   // corners so there are no gaps, even with fractional scale factors.
   const depth = 54, lip = 18;
-  // Sea, flight, beacon and rocket.
+  // Four steps for the four tools, from the top down. Each seal repeats the
+  // picture on that project's stamp: computer, paper plane, beacon and rocket.
+  const tools = [...document.querySelectorAll('.projects h3 a')].map(link => link.textContent);
   const seals = [
-    'M-18 1Q-13 6-9 1Q-4-4 1 1T11 1Q14-3 18 1M-17 10Q-12 15-8 10Q-4 6 1 10T11 10Q14 7 17 10M-9-6A9 9 0 0 1 9-6M-14-8H-17M14-8H17M0-18V-21',
+    'M-11-15H11Q14-15 14-12V3Q14 6 11 6H-11Q-14 6-14 3V-12Q-14-15-11-15ZM-4.5-9V-7M4.5-9V-7M-5-2.5Q0 1.5 5-2.5M-13 11H13L16 16H-16Z',
     'M-20 -6L20 -16L7 17L-3 7L-10 14L-11 0ZM-11 0L20 -16L-3 7M-10 14L-3 7',
     'M-10 17L-6 -3H6L10 17M-10 -3H10M-6 -3V-12H6V-3M-10 -12L0 -19L10 -12M-15 17H15M-7 6L7 2M-17 -9L-12 -8M17 -9L12 -8',
     'M-10 4Q-4 -16 16 -17Q16 2 -4 10ZM-8 0L-15 1L-18 9L-10 7M0 9L-1 16L-9 19L-7 11M-12 11L-16 15M2 -7a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0 -6.8 0'
@@ -1124,6 +1175,17 @@
     const flash = pulse(t, impact + .1, .24);
     ctx.save();
     ctx.translate(step.l + .5 * step.w, step.y + 37 - 14 * closeUp(t));
+    // Each landing writes the tool's name beside its seal and keeps the pair
+    // centred. The last riser turns away with the camera, so it starts early.
+    const named = tools[i] && (i ? smooth(impact + .02, impact + .32, t) : smooth(impact - .24, impact + .04, t));
+    let room;
+    if (named) {
+      ctx.font = '700 17px Jakarta, sans-serif';
+      ctx.textBaseline = 'middle';
+      room = ctx.measureText(tools[i]).width + 9;
+      ctx.translate(-.5 * room * named, 0);
+    }
+    ctx.save();
     const s = (.76 + .12 * lit + flash * .09 - .18 * closeUp(t)) * step.size;
     ctx.scale(s, s);
     const gold = night ? '#ffe49b' : '#fff6d4';
@@ -1139,6 +1201,14 @@
     ctx.lineWidth = 2.6;
     ctx.strokeStyle = lit ? '#c06716' : lineColor;
     ctx.stroke(seals[i]);
+    ctx.restore();
+    if (named) {
+      ctx.beginPath();
+      ctx.rect(27, -16, room * named, 32);
+      ctx.clip();
+      ctx.fillStyle = night ? '#ffecc0' : '#1a5a94';
+      ctx.fillText(tools[i], 33, 1);
+    }
     ctx.restore();
   }
   // Each new tread grows from the preceding corner. The sleeping kitten
@@ -1349,15 +1419,6 @@
       ctx.restore();
     }
     ctx.restore();
-
-    // The edge is in page coordinates only while the whole stair is visible.
-    if (t < 1.74) {
-      ctx.globalAlpha = 1 - smooth(1.43, 1.74, t);
-      const edge = home.progressTop - 24;
-      ctx.fillStyle = wash(edge - 24 * scale, 24 * scale, paper + '00', paper);
-      ctx.fillRect(0, edge - 24 * scale, width, height);
-      ctx.globalAlpha = 1;
-    }
   }
 
   const sparkle = new Path2D('M0-1Q.08-.08.72 0Q.08.08 0 1Q-.08.08-.72 0Q-.08-.08 0-1');
@@ -1393,7 +1454,7 @@
     ctx.save();
     ctx.translate(nest.sunX, nest.sunY);
     const active = skyButton.matches(':hover, :focus-visible') ? 1 : 0;
-    skyHover = mix(skyHover, active, .17);
+    skyHover = mix(skyHover, active, 1 - Math.exp(-6 * tick));
     const r = 33 + 2 * skyHover + Math.sin(2 * breeze) * .68;
     const halo = ctx.createRadialGradient(0,0,r * .6,0,0,r * 2.25);
     halo.addColorStop(0, night ? '#72b7e84f' : '#ffda6555');
@@ -1481,6 +1542,67 @@
     }
   }
 
+  // The butterfly is the visitor. It drifts to the pointer, and the kitten
+  // follows it: with an ear in its sleep, then with its eyes, then its paw.
+  const guest = {trail: []};
+  // Where the paw meets the glass, as a fraction of the window.
+  let contact;
+  function greet() {
+    Object.assign(guest, {x: 0, y: 0, until: 0, near: 0, dx: 0, dy: 0, vx: 0, vy: 0, reach: 0, swept: 0, met: false});
+    guest.trail.length = 0;
+    contact = {x: .5, y: .5};
+  }
+
+  // Keep every appointment in the drawing. The leash closes at both swats,
+  // on the lid and at the pen, wherever the pointer happens to be.
+  const takeoff = keystroke+.04;
+  const hold = [
+    [sleeping,1], [-2.24,1], [-1.70,.32], [-.40,.32], [0,.5], [.17,0], [.38,0], [.62,1],
+    [1.90,1], [2.10,0], [2.50,0], [2.95,1], [touch,1], [blackout,0], [dawn+.12,0],
+    [dawn+.45,1], [perch-.24,0], [takeoff+.08,0], [takeoff+.42,1], [signature-.22,0]
+  ];
+  const leash = t => sample(hold, t)[0];
+
+  // A light spring carries the butterfly, so it overshoots a little and settles.
+  function steer(t, path) {
+    const near = guest.near = mix(guest.near, breeze * 1000 < guest.until ? 1 : 0, 1 - Math.exp(-6 * tick));
+    // Hover beside the pointer, never underneath it.
+    const s = mix(scale, nest.unit * .68, closeUp(t));
+    const x = guest.x + (6 * Math.sin(2 * breeze) - 10) * s;
+    let y = guest.y + (7 * Math.cos(2.7 * breeze) - 13) * s;
+    if (t < -2) {
+      // Leave the fur to the hand that strokes it, and circle above the ears.
+      const across = (x - nest.x) / nest.unit / 122;
+      const crown = nest.y - nest.unit * (48 + 86 * Math.sqrt(Math.max(0, 1 - across * across)));
+      if (Math.abs(across) < 1 && y < nest.y + 22 * nest.unit) y = Math.min(y, crown);
+    }
+    const far = Math.hypot(x - path.x, y - path.y) || 1;
+    // Over the steps and the sea it only leans towards the pointer. Beside
+    // the sleeping kitten, and face to face, it comes all the way.
+    const free = 1 - smooth(-2.24, -1.7, t) + smooth(2.62, 3, t) - smooth(touch, blackout, t);
+    const reach = 92 * scale;
+    const pull = near * mix(reach * Math.tanh(far / reach) / far, 1, free);
+    guest.vx += (40 * (pull * (x - path.x) - guest.dx) - 9 * guest.vx) * tick;
+    guest.vy += (40 * (pull * (y - path.y) - guest.dy) - 9 * guest.vy) * tick;
+    guest.dx += guest.vx * tick;
+    guest.dy += guest.vy * tick;
+    const {trail} = guest;
+    if (trail.at(-1)?.t === t) trail.pop();
+    trail.push({t, x: guest.dx, y: guest.dy});
+    while (trail[1]?.t < t - .5) trail.shift();
+  }
+
+  // The path it really flew, for the trail of light behind it.
+  function stray(t) {
+    const {trail} = guest;
+    if (!trail.length) return {x: 0, y: 0};
+    const i = trail.findIndex(p => p.t >= t);
+    const b = trail.at(i), a = trail[i - 1] || b;
+    const u = b.t > a.t ? clamp((t - a.t) / (b.t - a.t)) : 1;
+    const free = leash(t);
+    return {x: free * mix(a.x, b.x, u), y: free * mix(a.y, b.y, u)};
+  }
+
   // Sample earlier positions along the flight path for the trail.
   function trail(t, left, bottom, unit, bug, view) {
     if (t < -1.7 || t > 3.2) return;
@@ -1516,29 +1638,46 @@
   });
 
   function insectPosition(t, left, bottom, unit, view) {
+    const path = chase(t, left, bottom, unit, view);
+    const {x, y} = stray(t);
+    return {...path, x: path.x + x, y: path.y + y, sway: .55 * leash(t) * Math.tanh(guest.vx / (520 * scale))};
+  }
+
+  // Where the butterfly is: around the kitten's head as it wakes, over the
+  // steps, then beside the face.
+  const waking = [
+    [sleeping, -141, -52], [-2.15,-139,-54], [-1.88,-133,-97],
+    [-1.53,-96,-140], [-1.31,-127,-155], [-1.01,-143,-103],
+    [-.73,-125,-73], [-.60,-116,-78], [-.47,-124,-109],
+    [-.32,-123,-132], [-.23,-131,-135]
+  ];
+  const climb = [
+    [0, .75, 103], [.18, .55, 84], [.29, .584, 39], [.32, .617, 54], [.43, .84, 104],
+    [.66, 1.14, 161], [.94, 1.61, 117], [1.20, 1.95, 142],
+    [1.44, 2.64, 104], [1.68, 2.51, 85], [1.82, 2.59, 69],
+    // Dip, bank past the open toes, then climb on the next wing beat.
+    [2.05, 2.81, 136], [2.18, 2.93, 136], [2.27, 2.995, 115],
+    [2.31, 3.07, 109], [2.347, 3.174, 115], [2.43, 3.46, 166], [2.52, 3.54, 185],
+    [2.68, 3.60, 95]
+  ];
+  const cheek = [
+    [2.64,-142,-160],[2.86,-125,-99],[3.06,-139,-133],
+    [3.28,-122,-164],[3.58,-117,-146],[3.87,-124,-126],
+    [4.18,-125,-135],[4.42,-132,-106],[4.62,-125,-125],[4.99,-136,-176]
+  ];
+
+  function chase(t, left, bottom, unit, view) {
     if (t < 0) {
       const idle = 1 - smooth(-2.26, -1.84, t);
-      const [x, y] = sample([
-        [sleeping, -141, -52], [-2.15,-139,-54], [-1.88,-133,-97],
-        [-1.53,-96,-140], [-1.31,-127,-155], [-1.01,-143,-103],
-        [-.73,-125,-73], [-.60,-116,-78], [-.47,-124,-109],
-        [-.32,-123,-132], [-.23,-131,-135], [0, -stride*.75, -rise*.75 - (night ? 117 : 103)]
-      ], t);
+      waking[11] = [0, -stride*.75, -rise*.75 - (night ? 117 : 103)];
+      const [x, y] = sample(waking, t);
       return {
         x: left + (3 * stride + x + idle * (9 * Math.sin(2 * breeze) - pet * 5)) * unit,
         y: bottom + (3 * rise + y + idle * (12 * Math.cos(2.7 * breeze) - 18 * pet)) * unit,
         hop: 0, lean: 0, pen: 0
       };
     }
-    const [ahead, up] = sample([
-      [0, .75, 103], [.18, .55, 84], [.29, .584, 39], [.32, .617, 54], [.43, .84, 104],
-      [.66, 1.14, 161], [.94, 1.61, 117], [1.20, 1.95, 142],
-      [1.44, 2.64, 104], [1.68, 2.51, 85], [1.82, 2.59, 69],
-      // Dip, bank past the open toes, then climb on the next wing beat.
-      [2.05, 2.81, 136], [2.18, 2.93, 136], [2.27, 2.995, 115],
-      [2.31, 3.07, 109], [2.347, 3.174, 115], [2.43, 3.46, 166], [2.52, 3.54, 185],
-      [2.68, 3.60, 95]
-    ], t);
+    const [ahead, up] = sample(climb, t);
     // Keep the same sliver of paper between the wing and paw on short stairs.
     const pass = smooth(1.96, 2.25, t) - smooth(2.38, 2.66, t);
     const narrow = (1 - wide) * pass;
@@ -1551,11 +1690,7 @@
       // The wing banks round the far ear and comes to rest just beyond
       // the cheek. Leave a clear line between the eyes and the viewer.
       const p = onPaper(view, (hover.x - left) / unit, (hover.y - bottom) / unit);
-      const [px,py] = sample([
-        [2.64,-142,-160],[2.86,-125,-99],[3.06,-139,-133],
-        [3.28,-122,-164],[3.58,-117,-146],[3.87,-124,-126],
-        [4.18,-125,-135],[4.42,-132,-106],[4.62,-125,-125],[4.99,-136,-176]
-      ], t);
+      const [px,py] = sample(cheek, t);
       const q = onPaper(view,px,py);
       const turn = smooth(2.64,2.84,t);
       const margin = Math.min(width*.083,40*scale);
@@ -1567,7 +1702,6 @@
 
   // A quick lift off the lid, a long glide, then a smaller climb into
   // the first stroke. The offsets are relative to the flight, not the page.
-  const takeoff = keystroke+.04;
   const flight = [
     // Seconds aloft, distance along the route, sideways drift, lift
     [0,    0,    0,    0],
@@ -1583,6 +1717,12 @@
   // carries the keystroke all the way to the underline. Follow the moving
   // print while perched and land on the actual lettering in either language.
   function sign(t) {
+    const path = route(t);
+    const {x, y} = stray(t);
+    return {...path, x: path.x + x, y: path.y + y};
+  }
+
+  function route(t) {
     const [start,end] = home.pen;
     const pen = smooth(signature,signature+.33,t);
     const hop = smooth(signature+.33,signature+.52,t);
@@ -1629,6 +1769,7 @@
   }
 
   function leaveCoast(t) {
+    steer(t, route(t));
     const bug = sign(t);
     const rise = smooth(dawn,dawn+.29,t);
     const fly = smooth(keystroke,signature-.12,t);
@@ -1726,7 +1867,7 @@
   // Print each wing once, at the scale of the original illustration.
   // Take the orange and the gold, grain included, from the mug and sun.
   function paintedWing(gold) {
-    return sheet(40,56,c => {
+    return still(40,56,c => {
       c.setTransform(2,0,0,2,3,38);
       const shape = new Path2D('M0 0C.6-6 6-16 13.4-16.8Q16.6-17 15.8-12.9Q15.6-11 14.7-10Q14.4-6.9 9-4C13-4 15.2-1.3 13.4 1.8Q13.1 3.7 11.4 4.1Q9.7 6.4 7 5.5Q3 5.3 0 0Z');
       c.save();
@@ -1768,7 +1909,7 @@
     // Lean into the stroke while writing, then settle at the angle of the rays.
     const bank = .34 * pulse(t, 2.29, .13) - .25 * pulse(t, 2.43, .13);
     const lift = flutter(t,8);
-    let tilt = -.53 + lift * .35 - bank + position.lean * .5 + position.hop * 1.3;
+    let tilt = -.53 + lift * .35 - bank + position.lean * .5 + position.hop * 1.3 + (position.sway || 0);
     if (t>=dawn && t<signature && rest<1) {
       // Bank a little ahead of the turn, without pitching headfirst on descent.
       const a = sign(t-.06), b = sign(Math.min(signature,t+.14));
@@ -1893,7 +2034,6 @@
         [dawn,25,-68], [dawn+.25,-26,-97], [dawn+.46,-66,-73],
         [dawn+.66,-41,-48], [dawn+.90,8,-33], [perch,0,0]
       ],
-      progressTop: progress.getBoundingClientRect().top,
       clearance: stage.querySelector('.audio').getBoundingClientRect().bottom + 26 * scale,
       rayX: ray.left + ray.width / 2,
       rayY: ray.top + ray.height / 2,
@@ -1958,19 +2098,47 @@
     };
   }
 
-  function glow(x, y, r, center, edge) {
-    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  function glow(x, y, r, center, edge, c = ctx) {
+    const g = c.createRadialGradient(x, y, 0, x, y, r);
     g.addColorStop(0, center);
     g.addColorStop(.37, edge);
     g.addColorStop(1, edge.slice(0, 7) + '00');
-    ctx.fillStyle = g;
-    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    c.fillStyle = g;
+    c.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+
+  // Everything behind the drawing. Eleven washes as large as the window make
+  // up the sky, and none of them has a hard edge. While it brightens, paint it
+  // at half size. Once it holds still, paint it once and keep the picture.
+  const backdrop = document.createElement('canvas');
+  const air = backdrop.getContext('2d', {alpha: false});
+  let hung;
+  function background(t) {
+    if (t <= 1.83) {
+      ctx.fillStyle = paper;
+      ctx.fillRect(0, 0, width, height);
+      return;
+    }
+    const settled = t >= 3.24, k = settled ? 1 : 2;
+    const w = Math.ceil(canvas.width / k), h = Math.ceil(canvas.height / k);
+    const picture = settled && [w, h, night].join();
+    if (!settled || hung !== picture) {
+      if (backdrop.width !== w || backdrop.height !== h) {
+        backdrop.width = w;
+        backdrop.height = h;
+      }
+      air.setTransform(canvas.width / k / width, 0, 0, canvas.height / k / height, 0, 0);
+      light(air, t);
+      hung = picture;
+    }
+    ctx.drawImage(backdrop, 0, 0, w * k * width / canvas.width, h * k * height / canvas.height);
   }
 
   // The open sky picks up colour in the direction of flight. The light
   // stays further back than the treads as the camera swings round.
-  function light(t) {
-    if (t <= 1.83) return;
+  function light(ctx, t) {
+    ctx.fillStyle = paper;
+    ctx.fillRect(0, 0, width, height);
     const u = smooth(1.83, 3.24, t);
     const d = Math.max(width, height);
     const x = width * (.12 + .27 * u), y = height * (.1 + .25 * u);
@@ -1978,8 +2146,8 @@
     ctx.globalAlpha = u;
     ctx.fillStyle = night ? wash(0,height,'#061a3a','#225983') : wash(0, height, '#6ec6ec', '#fff4ca');
     ctx.fillRect(0, 0, width, height);
-    if (night) glow(x,y,d*.57,'#5483a6','#2f699c');
-    else glow(x, y, d * .68, '#fffef6', '#fff4c8');
+    if (night) glow(x, y, d * .57, '#5483a6', '#2f699c', ctx);
+    else glow(x, y, d * .68, '#fffef6', '#fff4c8', ctx);
     ctx.translate(x, y);
     ctx.rotate(-.39 + .16 * u);
     ctx.scale(d, d);
@@ -2047,19 +2215,23 @@
     // Open the waterline around the glint as it settles onto the wing.
     const wing = t>=blackout ? sign(t) : null;
     const drift = smooth(blackout,dawn+.17,t);
-    const x = wing ? mix(width*.5,wing.x,drift) : width*.5;
-    const y = wing ? mix(height*.5,wing.y,drift) : height*.5;
+    const x = wing ? mix(width*contact.x,wing.x,drift) : width*contact.x;
+    const y = wing ? mix(height*contact.y,wing.y,drift) : height*contact.y;
     ctx.translate(x,y);
     if (t >= blackout) {
       const air = smooth(blackout,blackout+.28,t);
       ctx.save();
       ctx.transform(width, -unit*.075, 0, height, 0, 0);
       ctx.scale(.15+1.04*Math.sqrt(open),.009+open*.84);
+      // By day the dark turns to the blue of the sea as it lifts. Plain
+      // navy would leave a grey cast on the cream paper.
+      const day = night ? 0 : smooth(.16,.7,open);
+      const dusk = (r,g,b,a) => `rgba(${mix(r,24,day)},${mix(g,132,day)},${mix(b,214,day)},${a})`;
       const veil = ctx.createRadialGradient(0,0,0,0,0,1);
-      veil.addColorStop(0,'#091c3900');
-      veil.addColorStop(.33,'#08213d19');
-      veil.addColorStop(.68,'#061932ac');
-      veil.addColorStop(1,'#020a1b');
+      veil.addColorStop(0,dusk(9,28,57,0));
+      veil.addColorStop(.33,dusk(8,33,61,.1));
+      veil.addColorStop(.68,dusk(6,25,50,.67));
+      veil.addColorStop(1,dusk(2,10,27,1));
       ctx.globalAlpha = 1-smooth(.35,1,open);
       ctx.fillStyle = veil;
       ctx.fillRect(-5,-69,10,138);
@@ -2083,6 +2255,22 @@
     if (flash) {
       ctx.globalAlpha = flash;
       glow(0,0,unit*.34,'#fff4daee','#56d5ff3f');
+      if (guest.met) {
+        // A high five throws a ring of rays off the glint.
+        const out = smooth(touch+.11,blackout+.22,t);
+        ctx.save();
+        ctx.globalAlpha = flash*(1-smooth(.62,1,out));
+        for (let i=0;i<12;i++) {
+          ctx.rotate(tau/12);
+          ctx.save();
+          ctx.translate(unit*(.055+.15*out),0);
+          const k = unit*.0024*(i%2 ? 1 : .66)*(1.15-.6*out);
+          ctx.scale(k,k);
+          fill('M0 0Q13-4.4 30 0Q13 4.4 0 0Z',i%2 ? '#ffc52b' : '#fff3c9');
+          ctx.restore();
+        }
+        ctx.restore();
+      }
       const size = light * unit * .058 * (1-.87*smooth(blackout,dawn+.3,t));
       ctx.rotate(turn);
       star(0,0,size*1.52,'#ffde86');
@@ -2180,6 +2368,15 @@
     return tile;
   }
 
+  // A finished picture draws faster than a canvas that could still change.
+  function still(w,h,draw) {
+    const tile = window.OffscreenCanvas && new OffscreenCanvas(w,h);
+    const c = tile?.getContext('2d');
+    if (!c) return sheet(w,h,draw);
+    draw(c);
+    return tile.transferToImageBitmap();
+  }
+
   // Leave a softly feathered edge on the patches of paper that slip
   // behind the fur. No pixel readback, including on a file:// preview.
   function cutout(c,path,blur) {
@@ -2271,7 +2468,24 @@
     const u = t-.58*x;
     return .34*Math.sin(4.83*u-4.5*x) + .14*Math.sin(8*u-5*x)
       + .53*pulse(u,dawn+.12,.5) + .92*pulse(u,keystroke-.12,.56)
-      - .32*pulse(u,keystroke+.42,.41);
+      - .32*pulse(u,keystroke+.42,.41) + 1.5*draft.bend*pulse(x,draft.x,.36);
+  }
+
+  // A pointer crossing the coast is a gust of its own. The grass and the
+  // scarf lean after it, swing back past upright and come to rest.
+  const draft = {x: .5, bend: 0, speed: 0, seen: 0, at: 0};
+  function stir(clientX) {
+    const {left, width} = coast.getBoundingClientRect();
+    const x = (clientX-left)/width, now = performance.now();
+    if (now-draft.seen < 180) draft.speed = Math.max(-8,Math.min(8,draft.speed+36*(x-draft.x)));
+    draft.x = x;
+    draft.seen = now;
+  }
+  function calm() {
+    const now = performance.now(), dt = Math.min(.07,(now-draft.at)/1000);
+    draft.at = now;
+    draft.speed -= (46*draft.bend+3.6*draft.speed)*dt;
+    draft.bend += draft.speed*dt;
   }
 
   // Outlines in a 600 x 420 detail of each print. Separate the red
@@ -2299,7 +2513,7 @@
     const width = Math.round(k*600), height = Math.round(k*420);
     const rootX = root*k;
     const ribbons = patterns.map((shape,j) => {
-      const piece = sheet(width,height,c => {
+      const piece = still(width,height,c => {
         c.scale(k,k);
         c.clip(shape);
         c.drawImage(coverArt,-left/k,-top/k,w/k,h/k);
@@ -2311,7 +2525,7 @@
       const stripHeight = Math.ceil((j ? 384 : 348)*k);
       return {piece,start,end,length,h:stripHeight};
     });
-    const under = sheet(width,height,c => {
+    const under = still(width,height,c => {
       c.scale(k,k);
       c.lineWidth = 13;
       c.lineJoin = 'round';
@@ -2328,14 +2542,22 @@
       c.fillStyle = wash;
       c.fillRect(0,0,600,420);
     });
-    const cloth = sheet(under.width,under.height+112);
-    return {left:Math.round(left),top:Math.round(top),rootX,ribbons,under,cloth};
+    return {left:Math.round(left),top:Math.round(top),rootX,ribbons,under};
+  }
+
+  // Lean a picture over the line it stands on.
+  function lean(image,x,y,w,h,slope,root) {
+    brush.save();
+    brush.transform(1,0,-slope,1,slope*root,0);
+    brush.drawImage(image,x,y,w,h);
+    brush.restore();
   }
 
   function silk(t,power) {
-    const {left,top,rootX,ribbons,under,cloth} = scenery.silk ??= cutSilk();
-    const c = cloth.getContext('2d');
-    c.clearRect(0,0,cloth.width,cloth.height);
+    const {left,top,rootX,ribbons,under} = scenery.silk ??= cutSilk();
+    const y = top-(home.mobile ? 625 : 0);
+    brush.drawImage(under,left,top);
+    brush.save();
     // Shear a short strip between two samples of the same wave. Neighbouring
     // strips share the exact edge even as the free end changes direction.
     for (const [j,{piece,start,end,length,h}] of ribbons.entries()) {
@@ -2345,14 +2567,12 @@
         const u = clamp((i+w-.5-rootX)/length);
         const gust = seaGust(.74+.18*u,t-.09*u-.11*j);
         const lift = power*smooth(.025,.98,u)*((18-3*j)*Math.sin(5.4*t-4.8*u-1.19*j)-21*gust);
-        c.setTransform(1,(lift-previous)/w,0,1,i,56+previous);
-        c.drawImage(piece,i,0,w,h,0,0,w,h);
+        brush.setTransform(1,(lift-previous)/w,0,1,left+i,y+previous);
+        brush.drawImage(piece,i,0,w,h,0,0,w,h);
         previous = lift;
       }
     }
-    c.resetTransform();
-    brush.drawImage(under,left,top);
-    brush.drawImage(cloth,left,top-56);
+    brush.restore();
   }
 
   // The birds and the boat are printed into the paper. Lift them from
@@ -2364,7 +2584,7 @@
     const gulls = mobile
       ? [[356,834,34,-.31],[440,792,31,-.12],[418,856,20,-.19]]
       : [[1264,146,36,-.31],[1368,94,31,-.12],[1327,167,19,-.19]];
-    const sky = sheet(w,h,c => {
+    const sky = still(w,h,c => {
       c.drawImage(coverArt,-x,-y);
       for (const [cx,cy,r] of gulls) {
         const air = sheet(104,56,b => {
@@ -2393,24 +2613,31 @@
       c.fillStyle = haze;
       c.fillRect(0,0,w,h);
     });
-    return {x,y,sky,mask,gulls,bank:sheet(w,h).getContext('2d')};
+    // Everything the drifting clouds must leave alone, ready to lay over them:
+    // the haze beside the sun and the shoreline.
+    const rim = still(w,h,c => {
+      c.drawImage(sky,0,0);
+      c.globalCompositeOperation = 'destination-out';
+      c.drawImage(mask,0,0);
+    });
+    return {x,y,w,h,sky,rim,gulls,shore:mobile ? 258 : 212};
   }
 
   function skyWind(t,power) {
-    const {sky,mask,x,y,gulls,bank} = scenery.sky;
+    const {x,y,w,h,sky,rim,gulls,shore} = scenery.sky;
     const left = 1-smooth(dawn-.45,duration-.12,t);
     const drift = 147*left;
     // Hold the shoreline and sun fixed while the upper edge of the cloud
     // bank travels much faster than the haze at the horizon.
-    bank.globalCompositeOperation = 'copy';
-    bank.drawImage(mask,0,0);
-    bank.globalCompositeOperation = 'source-in';
-    bank.drawImage(sky,-drift,-14*left,sky.width+drift,sky.height+14*left);
-    bank.globalCompositeOperation = 'destination-over';
-    bank.drawImage(sky,0,0,226,239,0,0,226,239);
-    // Erase the stationary gulls in the feathered edge of the cloud mask.
-    brush.drawImage(sky,0,0,226,239,x,y,226,239);
-    brush.drawImage(bank.canvas,x,y);
+    if (left) {
+      const kx = w/(w+drift), ky = h/(h+14*left);
+      brush.drawImage(sky,drift*kx,14*left*ky,w*kx,h*ky,x,y,w,h);
+      brush.drawImage(rim,0,0,168,h,x,y,168,h);
+      brush.drawImage(rim,168,shore,w-168,h-shore,x+168,y+shore,w-168,h-shore);
+    } else {
+      // Nothing moves but the gulls. Lift them out of the painting.
+      brush.drawImage(sky,0,0,226,239,x,y,226,239);
+    }
     for (const [i,[gx,gy,r,angle]] of gulls.entries()) {
       const glide = left*(1-.08*i);
       const beat = 8*(t-dawn)+i*2.47;
@@ -2441,7 +2668,7 @@
   }
 
   function cutBeam() {
-    return sheet(696,234,c => {
+    return still(696,234,c => {
       c.translate(670,117);
       const light = c.createLinearGradient(-657,0,0,0);
       light.addColorStop(0,'#ffe69700');
@@ -2480,12 +2707,12 @@
     const hull = new Path2D(mobile
       ? 'M-34 -8L-27 -9L4 -78L5 -85L8 -85L8 -75L26 -12L35 -12L28 1L-26 3Z'
       : 'M-35 -8L-30 -10L6 -77L7 -86L10 -86L10 -75L28 -10L36 -10L29 1L-29 4Z');
-    const sail = sheet(84,100,c => {
+    const sail = still(84,100,c => {
       c.translate(42,90);
       c.clip(hull);
       c.drawImage(coverArt,-x,-y);
     });
-    const water = sheet(118,132,c => {
+    const water = still(118,132,c => {
       c.save();
       c.translate(59,105);
       c.transform(1,mobile ? -.012 : -.058,0,1,0,0);
@@ -2523,7 +2750,7 @@
   // Straighten one painted breaker into a strip, preserving the paper
   // grain, white lip and transparent blue underside of the original wave.
   function cutBreaker() {
-    const ink = sheet(550,96,c => {
+    const ink = still(550,96,c => {
       c.setTransform(1,.106,0,1,0,29-733);
       c.drawImage(panorama,0,0);
       c.resetTransform();
@@ -2549,55 +2776,58 @@
     // Each swell samples just one frame. Avoid uploading the entire
     // 3300 × 1600 atlas to draw a single crest.
     const frames = [];
-    return i => frames[i] ??= sheet(550,200,c => {
-      c.translate(0,103);
-      curl(c,ink,(i+.5)/48);
-    });
+    return i => frames[i] ??= curl(ink,(i+.5)/48);
   }
 
   // The crest runs along the shore while the face of the wave travels
   // towards the viewer. Spray separates at the steepest part of the curl.
-  function breaker(c,t,power,x,y,w,slope,height) {
+  function breaker(t,power,x,y,w,slope,height) {
     const phase = seed(t*.69);
     const strength = power*smooth(0,.21,phase)*(1-smooth(.68,1,phase));
     if (strength<.005) return;
-    c.save();
-    c.translate(x,y);
-    c.transform(w/550,slope*w/550,0,height,0,0);
-    c.translate(224*(phase-.5),72*(phase-.42));
-    c.globalAlpha = strength;
-    const i = Math.floor(phase*48);
-    const foam = scenery.foam ??= cutBreaker();
-    c.drawImage(foam(i),0,-103);
-    c.restore();
+    const {tile,top} = (scenery.foam ??= cutBreaker())(Math.floor(phase*48));
+    brush.save();
+    brush.translate(x,y);
+    brush.transform(w/550,slope*w/550,0,height,0,0);
+    brush.globalAlpha = strength;
+    brush.drawImage(tile,224*(phase-.5),72*(phase-.42)+top);
+    brush.restore();
   }
 
-  function curl(c,foam,phase) {
-    const rise = Math.sin(Math.PI*phase);
+  function curl(foam,phase) {
+    const rise = Math.sin(Math.PI*phase), stretch = 1+rise*.24;
     const wave = u => (7*Math.sin(u*.024-11*phase)+4*Math.sin(u*.052-17*phase)
       - 29*pulse(u,416*phase+37,121))*rise;
-    for (let i=0;i<550;i+=11) {
-      const a = wave(i), b = wave(i+11);
-      c.save();
-      c.transform(1,(b-a)/11,0,1+rise*.24,i,a);
-      c.drawImage(foam,i,0,11,96,0,-29,11.55,96);
-      c.restore();
-    }
+    const crest = Array.from({length:51},(_,i) => wave(i*11));
     // A falling trail of larger drops breaks into small flecks.
-    c.fillStyle = night ? '#ffefbb' : '#ffffed';
-    c.beginPath();
+    const drops = [];
     for(let i=0;i<95;++i) {
       const u = seed(i*.6211);
       const age = (phase-.72*u)*3.47;
       if (age<=0 || age>=1) continue;
-      const dx = 428*u+43+63*age;
+      const x = 428*u+43+63*age;
       const lift = 4*age*(1-age);
-      const dy = wave(dx)-lift*(12+54*seed(i*.382))-4;
-      const r = lift*(.73+2.19*seed(.677*i));
-      c.moveTo(dx+r,dy);
-      c.ellipse(dx,dy,r*(1.64-age),r*.73,age-.79,0,tau);
+      const y = wave(x)-lift*(12+54*seed(i*.382))-4;
+      drops.push({x,y,r:lift*(.73+2.19*seed(.677*i)),age});
     }
-    c.fill();
+    // Cut the picture to the paint. Empty rows cost as much as the wave.
+    const top = Math.floor(Math.min(...crest.map(y => y-29*stretch),...drops.map(({y,r}) => y-1.7*r)))-1;
+    const bottom = Math.ceil(Math.max(...crest)+(night?52:68)*stretch)+1;
+    const tile = still(550,bottom-top,c => {
+      for (let i=0;i<50;i++) {
+        c.setTransform(1,(crest[i+1]-crest[i])/11,0,stretch,i*11,crest[i]-top);
+        c.drawImage(foam,i*11,0,11,96,0,-29,11.55,96);
+      }
+      c.setTransform(1,0,0,1,0,-top);
+      c.fillStyle = night ? '#ffefbb' : '#ffffed';
+      c.beginPath();
+      for (const {x,y,r,age} of drops) {
+        c.moveTo(x+r,y);
+        c.ellipse(x,y,r*(1.64-age),r*.73,age-.79,0,tau);
+      }
+      c.fill();
+    });
+    return {tile,top};
   }
 
   function surf(t,power) {
@@ -2633,28 +2863,30 @@
     }
     // The water is first on the empty canvas. Mask all strips and glints
     // together so the shoreline only has to be applied once per frame.
+    // Rub out what lies outside it: keeping the inside would cost a layer as
+    // large as the painting.
     brush.globalAlpha = 1;
-    brush.globalCompositeOperation = 'destination-in';
+    brush.globalCompositeOperation = 'destination-out';
     brush.fillStyle = '#000';
-    brush.fill(new Path2D(mobile
-      ? 'M0 1145L136 1146L299 1150V1181L147 1178L189 1280L0 1364Z M843 1126H1024V1158L820 1228Z'
-      : 'M0 650L479 612L920 550H1052L1092 605L852 652L491 793H0Z M1750 486H1983L1718 572L1686 519Z'));
+    brush.fill(shape(mobile
+      ? 'M-9 1080H420V1420H-9Z M0 1145L136 1146L299 1150V1181L147 1178L189 1280L0 1364Z M740 1080H1033V1260H740Z M843 1126H1024V1158L820 1228Z'
+      : 'M-9 470H1200V802H-9Z M0 650L479 612L920 550H1052L1092 605L852 652L491 793H0Z M1600 440H1992V640H1600Z M1750 486H1983L1718 572L1686 519Z'),'evenodd');
     brush.restore();
     sailing(t+dawn,power);
     brush.save();
     // Allow spray to lift above the water, but stop at the laptop.
-    brush.clip(new Path2D(mobile
+    brush.clip(shape(mobile
       ? 'M0 1174L144 1173L192 1288L0 1357Z M841 1098L1024 1090V1169L825 1221Z'
       : 'M0 583L1037 504L1088 611L867 648L489 793H0Z M1749 446H1983L1725 576L1701 510Z'));
     if (mobile) {
-      breaker(brush,t+.38,power,-71,1252,349,-.105,1.15);
-      breaker(brush,t-.21,power,-176,1272,343,-.076,.71);
-      breaker(brush,t+.63,power,night?866:777,1153,night?212:274,-.04,.58);
+      breaker(t+.38,power,-71,1252,349,-.105,1.15);
+      breaker(t-.21,power,-176,1272,343,-.076,.71);
+      breaker(t+.63,power,night?866:777,1153,night?212:274,-.04,.58);
     } else {
-      breaker(brush,t+.11,power,435,648,692,-.108,.87);
-      breaker(brush,t+.37,power,-97,744,785,-.113,1.37);
-      breaker(brush,t-.23,power,36,789,665,-.109,1.14);
-      breaker(brush,t+.63,power,night?1782:1634,528,night?307:431,-.061,.69);
+      breaker(t+.11,power,435,648,692,-.108,.87);
+      breaker(t+.37,power,-97,744,785,-.113,1.37);
+      breaker(t-.23,power,36,789,665,-.109,1.14);
+      breaker(t+.63,power,night?1782:1634,528,night?307:431,-.061,.69);
     }
     brush.restore();
   }
@@ -2676,7 +2908,7 @@
       [1661,471,322,322,'M1679 614L1756 554L1987 474V801H1661Z']
     ];
     return beds.map(([x,y,w,h,d]) => {
-      const layer = sheet(w,h,c => {
+      const layer = still(w,h,c => {
         c.translate(-x,-y);
         c.drawImage(coverArt,0,0);
         cutout(c,new Path2D(d),10);
@@ -2691,8 +2923,10 @@
     const colors = night
       ? ['#11303a','#0a4e52','#6c8138','#d48f25','#ffe38c']
       : ['#26705f','#70b368','#c5d634','#ffd33b','#fff3a9'];
-    return Array.from({length:7},(_,i) => sheet(428,340,c => {
-      c.setTransform(2,0,0,2,4,329);
+    // Leave out the empty paper above and beside each clump.
+    const crops = [[307,48],[318,148],[326,12],[335,14],[320,36],[336,143],[378,31]];
+    return crops.map(([right,top],i) => ({top,tile:still(right,340-top,c => {
+      c.setTransform(2,0,0,2,4,329-top);
       for (let j=0;j<14;j++) {
         const k = i*14+j;
         const x = seed(k*.618034)*91;
@@ -2728,27 +2962,23 @@
         c.stroke(new Path2D('M9 0Q18 0 24 2'));
         c.restore();
       }
-    }));
+    })}));
   }
 
-  function grassWind(c,t,power,x,y,w,slope,length,count) {
+  function grassWind(t,power,x,y,w,slope,length,count) {
     const tufts = scenery.tufts ??= cutTufts();
     const patches = Math.ceil(count/13);
-    c.save();
-    c.globalAlpha = .93*power;
+    brush.globalAlpha = .93*power;
     for(let i=0;i<patches;i++) {
       const bx = x+w*i/patches;
       const by = y+(bx-x)*slope+length*(.19+.27*seed(.431*i));
       const gust = seaGust(bx/scenery.w,t-.084*seed(i*.77));
       const bend = .46*gust+.081*Math.sin(t*11+.36*i);
-      const size = length*(.0067+.0025*seed(.911*i));
-      c.save();
-      c.translate(bx,by);
-      c.transform(size,0,-size*bend,size*(1-.37*bend),0,0);
-      c.drawImage(tufts[(i+patches)%tufts.length],-2,-164.5,214,170);
-      c.restore();
+      const size = length*(.0067+.0025*seed(.911*i)), tall = 1-.37*bend;
+      const {tile,top} = tufts[(i+patches)%tufts.length];
+      lean(tile,bx-2*size,by+(top/2-164.5)*size*tall,tile.width/2*size,tile.height/2*size*tall,bend/tall,by);
     }
-    c.restore();
+    brush.globalAlpha = 1;
   }
 
   function meadow(t,power) {
@@ -2756,21 +2986,17 @@
     for(const {x,y,w,h,layer} of beds) {
       const xx = (x+w/2)/scenery.w;
       const wind = seaGust(xx,t-.065)+.29*Math.sin(12*t-15*xx);
-      const lean = .193*wind*power;
-      brush.save();
-      brush.translate(x,y+h);
-      brush.transform(1,0,-lean,1-.35*lean,0,0);
-      brush.drawImage(layer,0,-h);
-      brush.restore();
+      const bend = .193*wind*power, tall = 1-.35*bend;
+      lean(layer,x,y+h-h*tall,w,h*tall,bend/tall,y+h);
     }
     if (home.mobile) {
-      grassWind(brush,t,power,-50,1421,197,-.50,115,58);
-      grassWind(brush,t,power,773,1308,275,-.17,145,78);
-      grassWind(brush,t,power,25,1551,957,-.02,95,128);
+      grassWind(t,power,-50,1421,197,-.50,115,58);
+      grassWind(t,power,773,1308,275,-.17,145,78);
+      grassWind(t,power,25,1551,957,-.02,95,128);
     } else {
-      grassWind(brush,t,power,535,795,523,-.266,99,95);
-      grassWind(brush,t,power,1665,646,347,-.33,121,71);
-      grassWind(brush,t,power,822,807,1195,-.036,78,147);
+      grassWind(t,power,535,795,523,-.266,99,95);
+      grassWind(t,power,1665,646,347,-.33,121,71);
+      grassWind(t,power,822,807,1195,-.036,78,147);
     }
   }
 
@@ -2891,7 +3117,7 @@
       if (!home.mobile) {
         // Extend the same sunlit keys, one row farther from the viewer.
         ctx.save();
-        ctx.clip(new Path2D('M-4 -9Q10 -13 31 -10L51 -5Q23 3 1 -3Z'));
+        ctx.clip(shape('M-4 -9Q10 -13 31 -10L51 -5Q23 3 1 -3Z'));
         ctx.drawImage(coverArt,x-41,y-2,44,14,-4,-13,44,14);
         ctx.restore();
       }
@@ -2937,6 +3163,7 @@
     }
     scenery.reused = false;
     scenery.lastPaint = breeze;
+    calm();
     brush.clearRect(0,top,w,h-top);
     surf(t-dawn,power);
     skyWind(t,power);
@@ -2999,6 +3226,7 @@
 
   hero.addEventListener('pointermove', event => {
     if (!homeFrame || event.pointerType !== 'mouse') return;
+    stir(event.clientX);
     const bounds = coast.getBoundingClientRect();
     const unit = bounds.width/scenery.w;
     const x = event.clientX - bounds.left - (home.mobile ? 399 : 1310)*unit;
@@ -3038,6 +3266,55 @@
     typeKey(t);
     ctx.restore();
     lantern(t,view);
+    if (taps.length) ripples(t);
+  }
+
+  // A hand or a tap sets a few petals adrift, or sparks at night. They ride
+  // off on its push, then the sea breeze takes over and lets them down.
+  const petals = [];
+  function scatter(x, y, push, count = 1) {
+    // In proportion to the kitten: small on the steps, large by the sea.
+    const unit = time < dawn ? scale : 2.4 * home.px;
+    // A tap opens like a flower. Along a stroke, no two petals rise alike.
+    const loose = count > 1 ? 0 : 1;
+    for (let i = 0; i < count; i++) {
+      if (petals.length > 30) petals.shift();
+      const a = count > 1 ? i / count * tau : -Math.PI * (.2 + .6 * Math.random());
+      const speed = (70 + (90 + 120 * loose) * Math.random()) * scale;
+      petals.push({
+        x: x + 34 * loose * unit * (Math.random() - .5), y: y + 34 * loose * unit * (Math.random() - .5),
+        vx: speed * Math.cos(a) + push, vy: speed * Math.sin(a) - 50 * scale,
+        turn: Math.random() * tau, size: unit * (1.05 + .7 * Math.random()), age: 0,
+        color: ['#ffc425', '#ff9a3c', '#fff6d8'][Math.floor(Math.random() * 3)]
+      });
+    }
+  }
+  function drift(t) {
+    // Nothing floats in front of the paw or in the dark behind it.
+    if (t > touch - .05 && t < dawn) petals.length = 0;
+    for (let i = petals.length - 1; i >= 0; i--) {
+      const p = petals[i];
+      p.age += tick / 1.7;
+      if (p.age >= 1) {
+        petals.splice(i, 1);
+        continue;
+      }
+      p.vx += (30 * scale - p.vx) * 1.9 * tick;
+      p.vy += (46 * scale - p.vy) * 1.9 * tick;
+      p.x += (p.vx + 26 * scale * Math.sin(p.turn + 8 * p.age)) * tick;
+      p.y += p.vy * tick;
+      const roll = Math.cos(p.turn + 10 * p.age);
+      ctx.save();
+      ctx.globalAlpha = smooth(0, .06, p.age) * (1 - smooth(.55, 1, p.age));
+      if (night) star(p.x, p.y, p.size * (6 + 2 * roll), '#ffe79a', p.turn);
+      else {
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.turn + 4 * p.age);
+        ctx.scale(p.size * (.3 + .7 * Math.abs(roll)), p.size);
+        fill('M0-7Q6-2 1 6Q0 8-1 6Q-6-2 0-7Z', p.color);
+      }
+      ctx.restore();
+    }
   }
 
   const taps = [];
@@ -3058,6 +3335,28 @@
     }
   }
 
+  // Face to face, the kitten tips its head to the visitor and reaches for
+  // it. Without one it looks straight ahead and meets the glass in the middle.
+  function greetVisitor(t, pose, target, bug) {
+    if (t < 2.69) return;
+    const lean = guest.near * frontal(t) * (1 - smooth(touch - .12, touch + .06, t));
+    const nx = Math.tanh((target.x - pose[0]) / 80), ny = Math.tanh((target.y - pose[1]) / 80);
+    pose[0] += 5 * lean * nx;
+    pose[1] += 4 * lean * ny;
+    pose[2] += 7 * lean * nx;
+    guest.reach = 0;
+    if (t > 3.5) {
+      const x = target.x - pose[11], y = target.y - pose[12] + 10, far = Math.hypot(x, y) || 1;
+      const aim = guest.near * smooth(3.55, touch - .05, t) * 46 * Math.tanh(far / 46) / far;
+      pose[11] += guest.reach = x * aim;
+      pose[12] += y * aim;
+    }
+    // The light behind the paw must not follow a pointer that moves on.
+    if (t > touch - .05) return;
+    const inside = v => Math.min(.86, Math.max(.14, v));
+    contact = {x: mix(.5, inside(bug.x / width), guest.near), y: mix(.5, inside(bug.y / height), guest.near)};
+  }
+
   function ascent(t) {
     const {step, lift, pose} = motion(t);
     const [phone, desktop] = sample([[0,0,0],[.43,0,0],[.60,.03,.01],[.98,.245,.13],[1.12,.317,.21],
@@ -3074,10 +3373,9 @@
     const catY = bottom + ((3 - step) * rise - lift) * unit;
     const view = viewAt(t, catX, catY, unit);
     const followWing = t >= 2.64 ? view : null;
+    steer(t, chase(t, left, bottom, unit, followWing));
     const bug = insectPosition(t, left, bottom, unit, followWing);
-    ctx.fillStyle = paper;
-    ctx.fillRect(0, 0, width, height);
-    light(t);
+    background(t);
     wind(t);
     ctx.save();
     ctx.translate(view.x, view.y);
@@ -3100,6 +3398,7 @@
       cliffFlowers(t,true);
       ctx.restore();
     }
+    greetVisitor(t, pose, target, bug);
     kitten(pose, t, target, lift);
     dreams(t);
     ctx.restore();
@@ -3112,7 +3411,7 @@
       ctx.scale(view.r / unit, view.r / unit);
       ctx.translate(-catX, -catY);
     } else {
-      const zoom = mix(view.r / unit, 1, smooth(2.66, 3.48, t)) * (1 - smooth(3.82,touch+.06,t));
+      const zoom = mix(view.r / unit, 1 + .8 * guest.near, smooth(2.66, 3.48, t)) * (1 - smooth(3.82,touch+.06,t));
       ctx.translate(bug.x, bug.y);
       ctx.scale(zoom, zoom);
       ctx.translate(-bug.x, -bug.y);
@@ -3123,43 +3422,44 @@
     if (taps.length) ripples(t);
   }
 
-  // Keep animated custom properties local. Inheriting these on <html>
-  // invalidates the whole journal for every frame of the signature.
+  // Keep animated custom properties on the elements that use them. Set any
+  // higher, they restyle and repaint the whole coast in every frame.
   let pageOpacity;
   function revealPage(opacity) {
     if (opacity === pageOpacity) return;
     pageOpacity = opacity;
-    hero.style.setProperty('--page-in', opacity);
+    for (const part of fades) part.style.setProperty('--page-in', opacity);
     for (const section of pageSections) section.style.opacity = opacity;
   }
 
   function draw(t) {
     ink = pigment(false, t >= blackout);
+    // Let the page through a moment early, while the paw still hides it.
+    stage.classList.toggle('clear', t >= touch);
     ctx.clearRect(0, 0, width, height);
     if (t < blackout) {
       ascent(t);
       ctx.save();
       ctx.globalAlpha = 1 - smooth(touch, blackout, t);
-      ctx.fillStyle = grain;
-      ctx.fillRect(0, 0, width, height);
+      ctx.drawImage(grain, 0, 0, width, height);
       ctx.restore();
     } else {
       crossing(t);
     }
     if (t > touch+.11 && t < blackout+.88) pawWindow(t);
+    if (petals.length) drift(t);
     if (!wakeButton.hidden) return;
     const lineIn = t>dawn-.07 ? leaveCoast(t) : 0;
-    revealPage(t < blackout ? 1 : smooth(signature-.51,duration-.09,t));
+    revealPage(smooth(signature-.51,duration-.09,t));
     if (t > signature-.59) {
-      hero.style.setProperty('--title-in', smooth(signature-.59,signature-.05,t));
-      hero.style.setProperty('--line-in', lineIn);
+      title.style.setProperty('--title-in', smooth(signature-.59,signature-.05,t));
+      inkline.style.setProperty('--line-in', lineIn);
       const raysIn = smooth(signature+.40,duration,t);
       for (const ray of rays) ray.style.setProperty('--rays-in', raysIn);
     }
-    if (progress.value < 1) {
-      progress.value = clamp((t - sleeping) / (2.69 - sleeping));
-      progress.style.opacity = 1 - smooth(2.33, 2.69, t);
-    }
+    // Full just before Skip leaves, with the homepage already on its way.
+    progress.value = clamp((t - sleeping) / (keystroke + .3 - sleeping));
+    played.style.setProperty('--played', progress.value);
     stage.style.setProperty('--control-opacity', 1 - smooth(3.88,4.17,t)
       + smooth(dawn+.44,dawn+.75,t) - smooth(keystroke+.22,keystroke+.65,t));
     if (t > signature-.16 && page.dataset.opening !== 'exiting') page.dataset.opening = 'exiting';
@@ -3237,16 +3537,19 @@
     controls?.abort();
     cancelAnimationFrame(frame);
     delete page.dataset.opening;
+    stage.classList.remove('clear');
     releaseCoast(true);
     skyButton.hidden = wakeButton.hidden = true;
-    taps.length = 0;
-    progress.style.removeProperty('opacity');
+    taps.length = petals.length = 0;
     stage.style.removeProperty('--control-opacity');
     pageOpacity = undefined;
     for (const section of pageSections) section.style.removeProperty('opacity');
-    for (const key of ['title', 'page', 'line']) hero.style.removeProperty('--' + key + '-in');
+    title.style.removeProperty('--title-in');
+    inkline.style.removeProperty('--line-in');
+    for (const part of fades) part.style.removeProperty('--page-in');
     for (const ray of rays) ray.style.removeProperty('--rays-in');
-    canvas.width = canvas.height = 0;
+    canvas.width = canvas.height = backdrop.width = backdrop.height = 0;
+    grain = hung = null;
     controls = started = lastFrame = undefined;
     syncHome();
   }
@@ -3255,17 +3558,19 @@
     try {
       const waiting = !wakeButton.hidden;
       if (resized || night !== page.hasAttribute('data-night')) {
-        grain ??= paperGrain();
         measure();
+        layGrain();
         resized = false;
-      } else if (waiting && now - lastFrame < 1000 / 32) {
+      } else if (waiting && guest.near < .01 && now - lastFrame < 1000 / 32) {
+        // The sleeping kitten needs few frames until a visitor comes near.
         frame = requestAnimationFrame(animate);
         return;
       }
+      tick = Math.min(.05, now / 1000 - (breeze || now / 1000));
       breeze = now / 1000;
       if (waiting) {
         lastFrame = now;
-        pet = mix(pet, now - petAt < 740 ? 1 : 0, .20);
+        pet = mix(pet, now - petAt < 740 ? 1 : 0, 1 - Math.exp(-7 * tick));
         draw(sleeping);
         frame = requestAnimationFrame(animate);
         return;
@@ -3309,14 +3614,15 @@
     let restoring = !event && navigationType === 'reload';
     if (scrollY > 1) window.scrollTo({ top: 0, behavior: 'instant' });
     page.dataset.opening = 'sleeping';
-    revealPage(1);
+    // Nothing on the page needs drawing until the kitten has signed it.
+    revealPage(0);
     releaseCoast();
     skyButton.hidden = wakeButton.hidden = false;
     if (event?.detail === 0) wakeButton.focus({preventScroll: true});
     time = sleeping;
     petAt = -Infinity;
     pet = skyHover = 0;
-    progress.value = 0;
+    greet();
     controls = new AbortController();
     const options = { signal: controls.signal };
     const requestMeasure = () => { resized = true; };
@@ -3360,17 +3666,45 @@
     }
     wakeButton.addEventListener('pointermove', stroke, options);
     wakeButton.addEventListener('pointerdown', stroke, options);
+    // A finger leaves the glass at once. Let the butterfly stay with it a moment.
+    function lead(event) {
+      const {clientX: x, clientY: y} = event;
+      const swept = guest.until > performance.now() ? x - guest.x : 0;
+      if (time >= dawn && time < signature - .3) {
+        stir(x);
+        // One petal for every stretch of meadow the hand has crossed.
+        guest.swept += Math.abs(swept);
+        if (guest.swept > 84 * scale) {
+          guest.swept = 0;
+          scatter(x, y, Math.max(-320, Math.min(320, swept * 9)) * scale);
+        }
+      }
+      guest.x = x;
+      guest.y = y;
+      guest.until = event.pointerType === 'mouse' ? Infinity : performance.now() + 1500;
+    }
+    stage.addEventListener('pointermove', lead, options);
+    stage.addEventListener('pointerdown', lead, options);
+    stage.addEventListener('pointerleave', event => {
+      if (event.pointerType === 'mouse') guest.until = 0;
+    }, options);
     skyButton.addEventListener('click', event => {
       scheduleWake(true);
       switchTheme(event);
     }, options);
     canvas.addEventListener('click', event => {
       if (!wakeButton.hidden) return wake();
-      if (time > 2.9) return;
       if (taps.length >= 6) taps.shift();
       taps.push({x:event.clientX/width,y:event.clientY/height,at:time});
-      const step = jumps.filter(jump => time >= jump.end).length;
-      music?.play([[76,78,80,83][step]]);
+      scatter(event.clientX, event.clientY, 0, 6);
+      // A tap as the kitten holds up its paw is a high five.
+      if (time > 3 && time < touch + .05) {
+        guest.met = true;
+        return music?.play([76, 81, 85], .05);
+      }
+      // Each scene answers a note higher, in the key of the recording.
+      const scene = [...jumps.map(jump => jump.end), 3, dawn].filter(start => time >= start).length;
+      music?.play([[76, 78, 80, 83, 85, 88][scene]]);
     }, options);
     document.fonts.ready.then(requestMeasure);
     requestMeasure();

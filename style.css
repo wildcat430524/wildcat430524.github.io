@@ -153,19 +153,27 @@ nav.inked a::after { content: none; }
 .hero {
   position: relative;
   isolation: isolate;
-  --foot: linear-gradient(to top, var(--paper) 4px, transparent 4px);
-  background: var(--foot), var(--sky);
   overflow: clip;
   padding-block: max(13vw, 120px) max(14vw, 130px);
   min-height: 45vw;
+  --backdrop: linear-gradient(var(--sky), var(--sky));
+}
+/* On a layer of its own: the opening moves .hero in every frame, and its own background would be painted anew each time. */
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  --foot: linear-gradient(to top, var(--paper) 4px, transparent 4px);
+  background: var(--foot), var(--backdrop);
 }
 @media (min-width: 731px), (min-width: 480px) and (orientation: landscape) {
   :root:not([data-night]) .hero {
     /* The painting's own top row, so the same sky carries on behind the header. */
-    background: var(--foot), url("assets/grain.webp"), linear-gradient(90deg, #faf2e5 56%, #f7f2e7 59%, #e0ecef 62%, #bae2f2 65%, #68cdf8 70%, #2cbbf8 75%, #18aff3 81%, #04a2ed 86%, #018fe4 91%, #0094e6);
+    --backdrop: url("assets/grain.webp"), linear-gradient(90deg, #faf2e5 56%, #f7f2e7 59%, #e0ecef 62%, #bae2f2 65%, #68cdf8 70%, #2cbbf8 75%, #18aff3 81%, #04a2ed 86%, #018fe4 91%, #0094e6);
   }
   [data-night] .hero {
-    background: var(--foot), #01163c;
+    --backdrop: linear-gradient(#01163c, #01163c);
   }
 }
 .coast {
@@ -175,7 +183,22 @@ nav.inked a::after { content: none; }
   aspect-ratio: 2.5;
   background: url("assets/work-day.webp") center bottom / 100% 100% no-repeat;
   /* Stop short of the last rows, so no colour can show below the paper while the scene is moving. */
-  mask-image: linear-gradient(transparent, black 2.4%, black calc(100% - 3px), transparent calc(100% - 3px));
+  clip-path: inset(0 0 3px);
+}
+/* The top of the painting fades into the sky behind the header. Only this strip needs a mask: one on the whole scene
+   would cost an extra pass over all of it whenever the sea or the camera moves. */
+.coast::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2.4%;
+  background: var(--backdrop);
+  mask-image: linear-gradient(black, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* A layer with nothing but the painting keeps its full resolution, and is never painted again while the scene moves.
+     Only then: a picture that stays still is sharper without one. */
+  .coast, .coast::after { will-change: opacity; }
 }
 [data-night] .coast { background-image: url("assets/work-night-v2.webp"); }
 .evening i {
@@ -283,7 +306,13 @@ footer a:is(:hover, :focus-visible) .up { translate: 0 -3px; }
 [data-opening] main { overflow-x: clip; }
 /* Trim the subpixel seam below the paper edge as the illustration moves. */
 [data-opening] .hero { will-change: transform; clip-path: inset(0 0 2px); }
-[data-opening="pending"] .opening, [data-opening="sleeping"] .opening { background: var(--sheet); }
+@media (min-width: 731px), (min-width: 480px) and (orientation: landscape) {
+  /* The painting hides most of its own sky by day. Leave that part out, so that the first zoom has little to paint. */
+  :root[data-opening]:not([data-night]) .hero::before { bottom: 36vw; }
+}
+/* Until the light opens, the drawing covers the whole page. An opaque backing saves the browser from compositing
+   the homepage underneath it. */
+[data-opening] .opening:not(.clear) { background: var(--sheet); }
 [data-opening="exiting"] .opening { pointer-events: none; }
 .opening canvas { display: block; width: 100%; height: 100%; }
 /* While the kitten sleeps, the name and a hint stand below it. --u is one unit of the drawing (see measure() in
@@ -324,11 +353,7 @@ footer a:is(:hover, :focus-visible) .up { translate: 0 -3px; }
   font-size: max(13px, 7.1 * var(--u) + .04 * var(--air));
   font-weight: 600;
   line-height: 1.3;
-  opacity: 0;
-  transition: opacity .12s;
 }
-/* Leave first: the progress bar appears in the same place. */
-[data-opening="sleeping"] .cover-hint { opacity: 1; }
 [data-opening="sleeping"] .cover-name { animation: cover-in .8s .25s var(--settle) backwards; }
 [data-opening="sleeping"] .cover-name svg { animation: cover-line .55s .65s cubic-bezier(.5,0,.2,1) backwards; }
 [data-opening="sleeping"] .cover-hint { animation: cover-in .8s 1.1s var(--settle) backwards; }
@@ -351,11 +376,21 @@ footer a:is(:hover, :focus-visible) .up { translate: 0 -3px; }
   opacity: var(--control-opacity, 1);
   transition: color .2s, scale .2s;
 }
-.skip-intro { right: max(3vw, 14px); }
+.skip-intro { right: max(3vw, 14px); isolation: isolate; }
+/* A brush line, like the one under the name, is drawn as the intro plays. */
+.skip-intro .stroke {
+  left: 15px;
+  bottom: 6px;
+  width: calc(100% - 30px);
+  height: 5px;
+  clip-path: inset(0 calc((1 - var(--played, 0)) * 100%) 0 0);
+}
 .opening .audio { left: max(3vw, 14px); }
 .opening button:not([hidden]):is(:hover, [aria-pressed="true"]) { color: var(--ocean); }
 .opening .icon { width: 18px; height: 18px; }
 .opening button { touch-action: manipulation; }
+/* A sideways stroke leads the butterfly or pets the kitten. Scrolling still leaves the intro. */
+.opening :is(canvas, .wake-kitten) { touch-action: pan-y pinch-zoom; }
 .wake-kitten, .dream-sky {
   position: absolute;
   translate: -50% 0;
@@ -363,31 +398,22 @@ footer a:is(:hover, :focus-visible) .up { translate: 0 -3px; }
 }
 .dream-sky { translate: -50% -50%; border-radius: 50%; }
 [data-opening="sleeping"] canvas { cursor: pointer; }
-[data-opening="sleeping"] .intro-progress { opacity: 0; }
+/* For assistive technology. On screen the line under Skip shows the same value. */
 .intro-progress {
   position: absolute;
-  bottom: max(5vh, 16px + env(safe-area-inset-bottom));
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(350px, 66vw);
-  height: 4px;
-  opacity: var(--control-opacity, 1);
-  appearance: none;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
   pointer-events: none;
-  border: 0;
-  border-radius: 4px;
-  overflow: hidden;
-  background: color-mix(in srgb, var(--muted) 20%, transparent);
 }
-.intro-progress::-webkit-progress-bar { background: transparent; }
-.intro-progress::-webkit-progress-value { background: var(--sun); border-radius: 4px; }
-.intro-progress::-moz-progress-bar { background: var(--sun); border-radius: 4px; }
 @media (max-height: 540px) {
   .opening :is(.skip-intro, .audio):not([hidden]) { top: 8px; height: 36px; padding-inline: 12px; }
 }
 [data-opening] header, [data-opening] main > :not(.hero), [data-opening] footer {
   opacity: var(--page-in, 0);
 }
+/* Fade finished layers in, rather than painting them again at every opacity. */
+[data-opening] :is(header, main > :not(.hero), footer, h1, .replay, .sundial, .intro p, .actions) { will-change: opacity; }
 [data-opening] h1 { opacity: var(--title-in, 0); }
 [data-opening] :is(.replay, .sundial) { opacity: var(--page-in, 0); }
 [data-opening] .intro :is(p, .actions) { opacity: var(--page-in, 0); translate: 0 calc((1 - var(--page-in, 0)) * 10px); }
@@ -1158,8 +1184,8 @@ dialog .actions { margin-top: 15px; }
     background-size: 100% auto;
     aspect-ratio: auto;
     height: 120vw;
-    mask-image: linear-gradient(transparent, black 20%, black calc(100% - 3px), transparent calc(100% - 3px));
   }
+  .coast::after { height: 20%; }
   [data-night] .coast { background-image: url("assets/work-night-mobile-v2.webp"); }
   .hero .shore {
     aspect-ratio: 1024 / 150;
